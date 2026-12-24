@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { DictionaryStatus } from "../typing/DictionaryStatus";
 import { NiyeaySymbol } from "../window/NiyeaySymbol";
 import { Disclosure } from "./Disclosure";
+import { ExternalLink } from "./ExternalLink";
 import { Page } from "./Page";
 import { noticesFrom } from "./notices";
+import { VOICE_MODEL } from "./voiceModel";
 
 /** Keep in step with `about.rs`. */
 interface Licenses {
@@ -42,6 +44,10 @@ export function AboutPage() {
         <dt className="text-muted">Dictionary</dt>
         <dd>
           <DictionaryStatus />
+        </dd>
+        <dt className="text-muted">AI model for voice</dt>
+        <dd>
+          <ExternalLink to="voiceModel">{VOICE_MODEL.name}</ExternalLink>
         </dd>
         <dt className="text-muted">License</dt>
         <dd>Apache 2.0, open source</dd>

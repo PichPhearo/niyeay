@@ -294,7 +294,8 @@ mod tests {
 
     /// Needs the model and a sound file of 16 kHz, one channel, 16 bits, without
     /// a header. Run it with `cargo test -p desktop real_service -- --ignored`.
-    /// `NIYEAY_VOICE_INSTALLED` can name the folder of an installation.
+    /// `NIYEAY_VOICE_MODEL` names the model, or `NIYEAY_VOICE_INSTALLED` the folder
+    /// of an installation.
     #[test]
     #[ignore = "needs the voice model and NIYEAY_VOICE_SOUND"]
     fn real_service_writes_text_and_ends() {

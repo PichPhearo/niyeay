@@ -18,7 +18,7 @@ Voice typing needs Python, two libraries and a model, together 424 MB. Most user
 - Python is the small "embeddable" version. It is not installed in Windows, and its `_pth` file limits it to its own folders, because it otherwise mixed in parts of another Python on the computer and crashed.
 - The code of the service is part of Niyeay and is written next to Python when it starts, so both always fit together.
 - "Remove" deletes only this folder.
-- A development copy uses `services/voice/.venv` and its model first, and cannot remove them.
+- A development copy installs and removes voice typing like that of a user. Only if `NIYEAY_VOICE_MODEL` names a model, it uses `services/voice/.venv` with that one, and cannot remove it.
 - New libraries: `ureq` (downloads), `zip` and `sha2`. All are MIT or Apache-2.0.
 
 ## Consequences

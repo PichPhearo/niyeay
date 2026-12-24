@@ -2,7 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { Button } from "../Button";
 import type { InstallState } from "../voice/useVoiceSetup";
+import { ExternalLink } from "./ExternalLink";
 import { megabytes, progressText } from "./bytes";
+import { VOICE_MODEL } from "./voiceModel";
 
 interface Props {
   install: InstallState;
@@ -32,6 +34,10 @@ export function VoiceInstall({ install, downloadSize }: Props) {
       <p className="mt-1 text-muted">
         Voice typing needs one download of {megabytes(downloadSize)}. After that it works without
         the internet, and your voice never leaves this computer.
+      </p>
+      <p className="mt-3 text-muted">
+        AI model: <ExternalLink to="voiceModel">{VOICE_MODEL.name}</ExternalLink> by{" "}
+        {VOICE_MODEL.author}, {VOICE_MODEL.license} license
       </p>
       {stage === "idle" ? (
         <>
@@ -76,8 +82,11 @@ export function VoiceInstall({ install, downloadSize }: Props) {
         </div>
       )}
       <p className="mt-6 text-[13px] leading-5 text-muted">
-        The files come from huggingface.co, python.org and pypi.org. Niyeay checks each one before
-        it is used. You can close this window during the download.
+        The model runs with <ExternalLink to="python">Python</ExternalLink>,{" "}
+        <ExternalLink to="numPy">NumPy</ExternalLink> and{" "}
+        <ExternalLink to="onnxRuntime">ONNX Runtime</ExternalLink>. All files come from their
+        makers, and Niyeay checks each one before it is used. You can close this window during the
+        download.
       </p>
     </section>
   );

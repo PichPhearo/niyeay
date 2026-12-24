@@ -1,15 +1,17 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { Button } from "../Button";
+import { ExternalLink } from "./ExternalLink";
 import { SettingRow } from "./SettingRow";
 import { megabytes } from "./bytes";
+import { VOICE_MODEL } from "./voiceModel";
 
 interface Props {
   size: number;
   canRemove: boolean;
 }
 
-/** Shows how much space the voice model needs, and removes it after asking once more. */
+/** Shows which AI model writes the speech, and removes it after asking once more. */
 export function VoiceFiles({ size, canRemove }: Props) {
   const [isAsking, setIsAsking] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
@@ -30,11 +32,15 @@ export function VoiceFiles({ size, canRemove }: Props) {
   return (
     <SettingRow
       id="voice-files"
-      title="Voice model"
+      title="AI model"
       description={
-        canRemove
-          ? `Installed, ${megabytes(size)}. Typing works without it.`
-          : `Installed, ${megabytes(size)}. This development copy uses the one in the source code folder.`
+        <>
+          <span className="block text-ink">
+            <ExternalLink to="voiceModel">{VOICE_MODEL.name}</ExternalLink> by {VOICE_MODEL.author}
+          </span>
+          {megabytes(size)}, {VOICE_MODEL.license} license.{" "}
+          {canRemove ? "Typing works without it." : "Chosen with NIYEAY_VOICE_MODEL."}
+        </>
       }
       error={error}
     >

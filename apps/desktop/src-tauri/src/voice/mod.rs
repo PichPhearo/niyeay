@@ -15,7 +15,7 @@ mod sound;
 
 use std::{
     env, fmt,
-    path::{Path, PathBuf},
+    path::Path,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     thread,
     time::{Duration, Instant},
@@ -178,24 +178,26 @@ impl Service {
     }
 }
 
-/// Finds the service: that of a development copy, or the installed one.
+/// Finds the installed service, or the one that a developer asked for.
 fn find_service(app: &AppHandle) -> Option<Place> {
     development_service().or_else(|| install::installed(&setup::folder(app)?))
 }
 
-/// The service and model in the source code folder.
+/// The service in the source code folder with the model that `NIYEAY_VOICE_MODEL`
+/// names. Without that, a development copy works like that of a user, who can
+/// install and remove voice typing.
 fn development_service() -> Option<Place> {
     if !cfg!(debug_assertions) {
         return None;
     }
+    let model = env::var_os("NIYEAY_VOICE_MODEL")?;
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../services/voice");
     let python = folder.join(if cfg!(windows) {
         ".venv/Scripts/python.exe"
     } else {
         ".venv/bin/python"
     });
-    let model = env::var_os("NIYEAY_VOICE_MODEL")
-        .map_or_else(|| folder.join("models/krama-v3"), PathBuf::from);
+    let model = folder.join(model);
     (python.is_file() && model.is_dir()).then(|| Place {
         python,
         source: Some(folder.join("src")),
@@ -231,7 +233,7 @@ pub struct VoiceSetup {
     download_size: u64,
     /// How many bytes the installed files need.
     installed_size: Option<u64>,
-    /// The model is in the source code folder, so Niyeay must not remove it.
+    /// A developer chose the model, so Niyeay must not remove it.
     is_development: bool,
     install: InstallState,
 }

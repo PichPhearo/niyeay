@@ -18,7 +18,11 @@ $env:PYTHONPATH = "src"
 uv run python -m niyeay_voice --model models/krama-v3 --check
 ```
 
-The folder can be a link to another drive. `NIYEAY_VOICE_MODEL` names a different folder. If that folder does not exist, a development copy behaves as if voice typing was not installed, so the page "Voice" offers the download.
+The folder can be a link to another drive. Niyeay normally uses what was installed on the page "Voice", also in development. To use this folder and the code in `src` instead, name it before you start Niyeay:
+
+```powershell
+$env:NIYEAY_VOICE_MODEL = "models/krama-v3"
+```
 
 ## Messages
 

@@ -26,7 +26,7 @@ export interface VoiceSetup {
   downloadSize: number;
   /** How many bytes the installed files need. */
   installedSize: number | null;
-  /** The model is in the source code folder, so Niyeay does not remove it. */
+  /** A developer chose the model, so Niyeay does not remove it. */
   isDevelopment: boolean;
   install: InstallState;
 }

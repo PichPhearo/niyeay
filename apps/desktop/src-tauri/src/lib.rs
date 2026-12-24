@@ -4,6 +4,7 @@ mod click_area;
 mod external_window;
 mod home_window;
 mod insertion;
+mod links;
 mod own_words;
 mod picks;
 mod preferences;
@@ -85,6 +86,7 @@ pub fn run() {
             voice::finish_recording,
             voice::cancel_recording,
             home_window::open_home,
+            links::open_link,
             preferences::preferences,
             preferences::set_theme,
             preferences::set_sounds,

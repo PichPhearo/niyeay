@@ -99,13 +99,10 @@ export function VoicePage() {
         </>
       )}
       {setup?.status === "ready" && (
-        <div className="mt-6 flex max-w-prose flex-col gap-2 text-[13px] leading-5 text-muted">
-          <p>
-            Voice typing works on your computer. Your recordings are never saved or sent. Its memory
-            is free again after five minutes without use.
-          </p>
-          <p>The voice model is Krama Khmer ASR v3 by Nukthean, Apache 2.0.</p>
-        </div>
+        <p className="mt-6 max-w-prose text-[13px] leading-5 text-muted">
+          Voice typing works on your computer. Your recordings are never saved or sent. Its memory
+          is free again after five minutes without use.
+        </p>
       )}
     </Page>
   );

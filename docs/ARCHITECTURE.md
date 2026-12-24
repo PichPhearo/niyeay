@@ -79,6 +79,7 @@ Not built yet: words without a known spelling, and the compiled dictionary file.
 - `home_window.rs` makes it when it is first opened, so typing alone does not need its memory. Closing it hides it.
 - It has no bar of Windows. `WindowBar.tsx` moves the window and has its buttons, for which `capabilities/home.json` gives the permission.
 - The page "Voice" lets the user choose a microphone and try it. The text it shows is not kept.
+- Links open in the browser of the user. The page only names one of the links in `links.rs`, so it cannot open other addresses.
 - The page "About" shows the licenses of Niyeay and of the works in `THIRD_PARTY_NOTICES.md`. Both files are part of the program (`about.rs`).
 - `preferences.rs` saves each change and sends it to both windows. Tauri sets the light or dark theme, and `styles.css` follows it.
 - `autostart.rs` writes the usual `Run` entry of Windows. Development builds cannot start with Windows, because they need the development server.
