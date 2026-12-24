@@ -14,6 +14,7 @@ import { VOICE_MODEL } from "./voiceModel";
 interface Licenses {
   niyeay: string;
   thirdParty: string;
+  libraries: string;
 }
 
 export function AboutPage() {
@@ -63,7 +64,7 @@ export function AboutPage() {
           <Disclosure title="Niyeay">
             <p className="whitespace-pre-wrap">{licenses.niyeay.trim()}</p>
           </Disclosure>
-          {noticesFrom(licenses.thirdParty).map(({ title, paragraphs }) => (
+          {[licenses.thirdParty, licenses.libraries].flatMap(noticesFrom).map(({ title, paragraphs }) => (
             <Disclosure key={title} title={title}>
               {paragraphs.map((paragraph, index) => (
                 <p key={index}>{paragraph}</p>

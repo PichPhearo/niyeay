@@ -52,6 +52,7 @@
 - [x] Shortcut for speaking: press or hold
 - [x] Question marks after spoken questions
 - [x] Install the voice service and model for users
+- [x] Build a setup file
 - [ ] Test the installation on a new Windows
 
 ## Phase 4 - Release
@@ -59,7 +60,7 @@
 - [ ] Hardware compatibility tests
 - [ ] Security review
 - [ ] Installation documentation
-- [ ] Add the licenses of all included libraries to the notices
+- [x] Add the licenses of all included libraries to the notices
 - [ ] Contribution guidelines
 - [ ] Public release
 

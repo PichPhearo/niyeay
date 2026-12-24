@@ -28,6 +28,8 @@ The interface, from `apps/desktop`: `npm test` and `npm run build`
 
 The voice service, from `services/voice`: `uv run pytest`
 
+After adding or updating a library, run `python scripts/list_libraries.py` from the repository root. It lists the licenses that the page "About" shows, and stops at a license that nobody has checked yet.
+
 ## Khmer language data
 
 - Never invent words, spellings or pronunciation rules.

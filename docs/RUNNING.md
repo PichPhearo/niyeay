@@ -1,6 +1,6 @@
 # Run and stop Niyeay
 
-This is the development way to run Niyeay on Windows.
+This is the development way to run Niyeay on Windows. [Make a release](RELEASING.md) explains how to build the setup file.
 
 ## Commands
 
