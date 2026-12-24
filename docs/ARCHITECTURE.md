@@ -38,7 +38,7 @@ Approved, built in stages. See [ADR 2](ADR/0002-dictionary-and-khmer-text.md), [
 - Keep dictionary sources as reviewable text files. See [the data guide](../data/dictionary/README.md).
 - Use SQLite only for what belongs to the user: settings, own words and picked words.
 
-Not built yet: words without a known spelling, and the compiled dictionary file.
+Not built yet: the compiled dictionary file.
 
 ## Typing screen
 
@@ -49,7 +49,7 @@ Not built yet: words without a known spelling, and the compiled dictionary file.
 - Typed text is never sent anywhere. Only a word that the user picks instead of the first suggestion is saved, if "Remember my choices" is on. `picks.rs` does that.
 - Words from "My Words" are used at once. `own_words.rs` saves them and gives them to the engine.
 - "My Words" can be exported and imported as a CSV file (`words_file.rs`). An import never removes or reorders a word of the user. Rust opens the file dialog, so the pages have no access to files.
-- Development builds use `data/local/chhunneng` if it exists. Release builds contain only `data/dictionary`.
+- The word list is built into the app from `data/dictionary`, in development builds as well. See [ADR 13](ADR/0013-publishable-word-list.md).
 - The content security policy allows only the app's own files.
 
 ## Voice service
@@ -75,7 +75,7 @@ Not built yet: words without a known spelling, and the compiled dictionary file.
 
 ## Main window
 
-- The main window (`home.html`, `src/home`) has the pages General, My Words, Voice and About. In the code it is called `home`, because the floating window has the name `main`.
+- The main window (`home.html`, `src/home`) has the pages General, Typing, My Words, Voice and About. In the code it is called `home`, because the floating window has the name `main`.
 - `home_window.rs` makes it when it is first opened, so typing alone does not need its memory. Closing it hides it.
 - It has no bar of Windows. `WindowBar.tsx` moves the window and has its buttons, for which `capabilities/home.json` gives the permission.
 - The page "Voice" lets the user choose a microphone and try it. The text it shows is not kept.
@@ -83,6 +83,8 @@ Not built yet: words without a known spelling, and the compiled dictionary file.
 - The page "About" shows the licenses of Niyeay and of the works in `THIRD_PARTY_NOTICES.md`. Both files are part of the program (`about.rs`).
 - `preferences.rs` saves each change and sends it to both windows. Tauri sets the light or dark theme, and `styles.css` follows it.
 - `autostart.rs` writes the usual `Run` entry of Windows. Development builds cannot start with Windows, because they need the development server.
+- The pages, the typing box and the tray menu are in English or Khmer. `src/language/khmer.ts` has every text with its Khmer one. The English text is the key, so the code stays easy to read and a missing translation does not compile. Rust sends its messages in English, and the pages translate them. A test finds translations of messages that no longer exist. Rust itself only knows the few texts that are not on a page: the tray menu and the file dialogs.
+- Settings that need an explanation have a help button (`Help.tsx`) with one or two small films (`home/films`). They are not videos: `Film.tsx` goes through a list of steps and draws each one with the real parts of the typing box, so they look like the app. The suggestions in `words.ts` came from the engine.
 - For the shortcut and for inserting text, the main window counts as another program. The user can fill its fields with the typing box.
 
 ## Window forms

@@ -12,6 +12,7 @@
 - [ ] Research Romanized Khmer conventions
 - [ ] Define transliteration rules
 - [x] Build dictionary module
+- [x] Add a large word list that may be published
 - [x] Implement candidate generation
 - [x] Implement candidate ranking
 - [x] Support automatic conversion
@@ -37,6 +38,7 @@
 - [x] Shortcut that can be changed
 - [x] Start with Windows
 - [x] Convert selected text in any program
+- [x] Choose English or Khmer for the app
 - [ ] Improved text insertion
 
 ## Phase 3 - Voice Recognition
@@ -48,6 +50,7 @@
 - [x] Add transcription interface
 - [x] Choose and try a microphone
 - [x] Shortcut for speaking: press or hold
+- [x] Question marks after spoken questions
 - [x] Install the voice service and model for users
 - [ ] Test the installation on a new Windows
 

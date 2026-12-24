@@ -1,7 +1,6 @@
 //! Connects the typing screen to the transliteration engine.
 
 use std::{
-    path::Path,
     sync::{Arc, Mutex, OnceLock, PoisonError, RwLock},
     thread,
 };
@@ -206,22 +205,13 @@ impl Suggestions {
 
     fn lock(&self) -> Result<&RwLock<Loaded>, String> {
         self.0
-            .get_or_init(|| match load_dictionary() {
+            .get_or_init(|| match built_in_dictionary() {
                 Ok(dictionary) => Ok(RwLock::new(Loaded::new(&dictionary))),
                 Err(error) => Err(format!("The dictionary could not be loaded: {error}")),
             })
             .as_ref()
             .map_err(Clone::clone)
     }
-}
-
-fn load_dictionary() -> Result<Dictionary, LoadError> {
-    // Development builds prefer the larger local list, which is not published.
-    let local = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../data/local/chhunneng");
-    if cfg!(debug_assertions) && local.is_dir() {
-        return Dictionary::load(&local);
-    }
-    built_in_dictionary()
 }
 
 fn built_in_dictionary() -> Result<Dictionary, LoadError> {

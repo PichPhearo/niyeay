@@ -13,7 +13,7 @@ Niyeay finds a word by its known spellings ([ADR 3](0003-matching-by-known-spell
 - These spellings have the kind `guess`. The engine adds a small cost to them (`guess`), so a real spelling wins when both fit.
 - A word is left out when it differs in one sign from a word that is at least five times as common and is typed the same. The counted text contains many misspellings, such as ពត៌មាន.
 - The importer takes a guess only for words without a real spelling. The script does not learn from guesses.
-- Guesses learned from the Chhunneng list stay in `data/local/`, like the list itself.
+- Guesses learned from the Chhunneng list stay in `data/local/`, like the list itself. [ADR 13](0013-publishable-word-list.md) changed this.
 
 ## Results
 

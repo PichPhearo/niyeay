@@ -1,6 +1,31 @@
-# Every "source" value in words.tsv and spellings.tsv must be listed here.
+# Every "source" value in the other files must be listed here. The full notices
+# are in THIRD_PARTY_NOTICES.md.
 
 [niyeay]
-name = "Niyeay project examples"
+name = "Niyeay contributors"
 license = "Apache-2.0"
 version = "2026-12-23"
+
+[samdei]
+name = "Samdei Type word language model: words and how often they occur"
+license = "Apache-2.0"
+version = "v4.0"
+url = "https://huggingface.co/samdei/samdei-type-mini"
+
+[samdei-lexicons]
+name = "Samdei Type Resources: chat spellings and place names"
+license = "CC0-1.0"
+version = "downloaded 2026-12-24"
+url = "https://huggingface.co/datasets/samdei/samdei-type-resources"
+
+[icu]
+name = "ICU Khmer dictionary, khmerdict.txt"
+license = "Unicode-3.0"
+version = "downloaded 2026-12-24"
+url = "https://github.com/unicode-org/icu"
+
+[chhunneng]
+name = "Khmer Text Transliteration by Chrea Chanchhunneng: Latin spellings, and rules and guesses learned from them"
+license = "MIT"
+version = "downloaded 2026-12-23"
+url = "https://github.com/Chhunneng/khmer-text-transliteration"

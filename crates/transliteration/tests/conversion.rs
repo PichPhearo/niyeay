@@ -183,10 +183,12 @@ fn backspace_restores_the_earlier_state() {
 fn project_dictionary_examples_convert() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/dictionary");
     let engine = Arc::new(Engine::new(&Dictionary::load(&folder).unwrap()));
-    for (typed, khmer) in [("knh", "ខ្ញុំ"), ("jg", "ចង់"), ("tv", "ទៅ"), ("rean", "រៀន")]
-    {
+    for (typed, khmer) in [("knh", "ខ្ញុំ"), ("tv", "ទៅ"), ("rean", "រៀន")] {
         assert_eq!(engine.convert(typed, 5)[0].text, khmer, "{typed}");
     }
+    // `jg` is also typed for two other words, so it only has to be offered.
+    let offered = engine.convert("jg", 3);
+    assert!(offered.iter().any(|candidate| candidate.text == "ចង់"));
 }
 
 /// The best suggestion for `typed` after words that were already converted.

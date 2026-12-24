@@ -17,7 +17,7 @@ Plain text files, saved as UTF-8. Columns are separated by one **tab**, not spac
 |---|---|
 | `latin` | How people type the word, using only `a` to `z` |
 | `khmer` | A word from `words.tsv` |
-| `kind` | `variant` spells out the sound, `shortcut` is a chat abbreviation, `guess` was worked out by a program and is not used in this folder |
+| `kind` | `variant` spells out the sound, `shortcut` is a chat abbreviation, `guess` was worked out by a program from the other spellings |
 | `source` | An identifier from `sources.toml` |
 | `status` | `unverified` or `verified` |
 
@@ -54,15 +54,21 @@ English words that stay as typed, one per line, using only `a` to `z`. Its sourc
 
 One section per source, with `name`, `license`, `version` and an optional `url`.
 
+## Where the data comes from
+
+Most of it was built from open sources, listed in `sources.toml` with their licences. [ADR 13](../../docs/ADR/0013-publishable-word-list.md) explains which part comes from where.
+
 ## Rules
 
 - Never invent words or spellings.
 - Check that a source's licence allows its use here before adding data from it.
 - Use `verified` only after two native Khmer speakers have agreed on the entry.
+- Use the source `niyeay` for entries you write yourself.
+- A `guess` can be wrong. If you know how a word is typed, replace its guesses with a `variant`.
 
-## Use your changes with the imported list
+## Build the files again
 
-Development builds use the larger list in `data/local/` if it exists. Run the import again, so that it contains your new words. `crates/dictionary/examples/import_chhunneng.rs` explains how. Give it `data/local/guesses.tsv` as well, or the [guessed spellings](../../docs/ADR/0006-guessed-spellings.md) are lost.
+You can simply edit the files. Building them again is only needed for a new version of a source. It keeps the entries with the source `niyeay` and replaces all others, so other corrections made by hand are lost. `crates/dictionary/examples/build_dictionary.rs` explains how.
 
 ## Check your changes
 

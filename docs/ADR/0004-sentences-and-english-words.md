@@ -19,7 +19,7 @@ The right word often depends on its neighbours: `der` can be ដើរ or ដែ
 
 - Names and brands that are not in the list can still be turned into Khmer. Esc keeps the typed letters.
 - An English word that is also a common Khmer spelling becomes Khmer. The original is always in the list.
-- The release dictionary has no word pairs yet, so sentence context only works with the local development data.
+- The release dictionary has no word pairs yet, so sentence context only works with the local development data. [ADR 13](0013-publishable-word-list.md) changed this.
 
 ## First results
 

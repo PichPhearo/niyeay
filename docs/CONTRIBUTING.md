@@ -33,15 +33,16 @@ The voice service, from `services/voice`: `uv run pytest`
 - Never invent words, spellings or pronunciation rules.
 - Record the source and licence of all data.
 - Ask native Khmer speakers to review language changes.
+- The Khmer texts of the app are in `apps/desktop/src/language/khmer.ts`. Corrections are welcome there.
 
-## Larger word list for local testing
+## Word list
 
-The dictionary in this repository is still very small. `crates/dictionary/examples/import_chhunneng.rs` explains how to import a larger list into `data/local/`. Git ignores that folder. Do not publish its contents: the origin of the data is not settled.
+The words are in `data/dictionary`. [Its guide](../data/dictionary/README.md) explains the files and how to add or correct words.
 
 Try the engine from the repository root:
 
 ```powershell
-cargo run --release -p niyeay-transliteration --example try_it -- data/local/chhunneng
+cargo run --release -p niyeay-transliteration --example try_it
 ```
 
 ## Do not commit
