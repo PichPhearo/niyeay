@@ -1,0 +1,135 @@
+import { invoke } from "@tauri-apps/api/core";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { playChime } from "./chime";
+import { Loudness } from "./loudness";
+
+/** Must stay below `LONGEST_SECONDS` in `recorder.rs`. */
+const LONGEST_SECONDS = 120;
+const LEVEL_EVERY_MS = 60;
+
+type Stage = "idle" | "starting" | "recording" | "writing";
+
+/**
+ * Records speech and turns it into text. The sound never reaches this page.
+ * `hasSounds` plays a chime at the start and at the end.
+ */
+export function useVoice(onText: (text: string) => void, hasSounds: boolean) {
+  const [isAvailable, setIsAvailable] = useState(false);
+  const [stage, setStage] = useState<Stage>("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [loudness] = useState(() => new Loudness());
+  /** The same as `stage`, but already up to date between two renders. */
+  const current = useRef<Stage>("idle");
+
+  const chime = useCallback(
+    (kind: "start" | "stop") => {
+      if (hasSounds) {
+        void playChime(kind);
+      }
+    },
+    [hasSounds],
+  );
+
+  const change = useCallback((next: Stage) => {
+    current.current = next;
+    setStage(next);
+  }, []);
+
+  useEffect(() => {
+    // A recording from before the page was loaded again has no stop button.
+    void invoke("cancel_recording").catch(() => undefined);
+    invoke<boolean>("has_voice").then(setIsAvailable, () => undefined);
+  }, []);
+
+  const cancel = useCallback(() => {
+    // While the microphone starts, `start` does this once it can.
+    if (current.current === "recording") {
+      void invoke("cancel_recording").catch(() => undefined);
+    }
+    if (current.current !== "writing") {
+      change("idle");
+      setError(null);
+    }
+  }, [change]);
+
+  const start = useCallback(async () => {
+    if (current.current !== "idle") {
+      return;
+    }
+    change("starting");
+    setError(null);
+    loudness.clear();
+    chime("start");
+    try {
+      await invoke("start_recording");
+      // Cancelled in the meantime. The type checker does not see `cancel`.
+      if ((current.current as Stage) === "idle") {
+        await invoke("cancel_recording");
+      } else {
+        change("recording");
+      }
+    } catch (reason) {
+      setError(String(reason));
+      change("idle");
+    }
+  }, [change, chime, loudness]);
+
+  const finish = useCallback(async () => {
+    if (current.current !== "recording") {
+      return;
+    }
+    change("writing");
+    chime("stop");
+    try {
+      const text = await invoke<string>("finish_recording");
+      if (text === "") {
+        setError("No speech was heard.");
+      } else {
+        onText(text);
+      }
+    } catch (reason) {
+      setError(String(reason));
+    } finally {
+      change("idle");
+    }
+  }, [change, chime, onText]);
+
+  useEffect(() => {
+    if (stage === "recording") {
+      const timer = setTimeout(() => void finish(), LONGEST_SECONDS * 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [stage, finish]);
+
+  useEffect(() => {
+    if (stage !== "recording") {
+      return;
+    }
+    let isWaiting = false;
+    const timer = setInterval(async () => {
+      if (isWaiting) {
+        return;
+      }
+      isWaiting = true;
+      try {
+        const level = await invoke<number | null>("recording_level");
+        if (level !== null) {
+          loudness.add(level);
+        } else if (current.current === "recording") {
+          // Niyeay turned the microphone off, as it does when it is hidden.
+          change("idle");
+        }
+      } catch (reason) {
+        if (current.current === "recording") {
+          cancel();
+          setError(String(reason));
+        }
+      } finally {
+        isWaiting = false;
+      }
+    }, LEVEL_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [stage, loudness, change, cancel]);
+
+  return { isAvailable, stage, error, loudness, start, finish, cancel };
+}

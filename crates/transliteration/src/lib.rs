@@ -1,0 +1,28 @@
+//! Offline Romanized Khmer to Khmer transliteration engine.
+//!
+//! - [`Composition`] suggests Khmer words for one word while it is typed.
+//! - [`Typing`] does the same, and also joins words that were typed in pieces.
+//! - [`Engine::convert_sentence`] chooses the words of a sentence together.
+//! - [`Engine::set_own_words`] adds the words of the user.
+//!
+//! Suggestions come from known spellings that are close to the typed letters,
+//! ranked by how common the word is and what comes before it. English words
+//! compete with them and stay as typed when they win.
+//!
+//! The crate is independent of Tauri, the user interface and any AI model.
+
+#![forbid(unsafe_code)]
+
+mod composition;
+mod engine;
+mod index;
+mod language;
+mod search;
+mod sentence;
+mod split;
+mod typing;
+
+pub use composition::Composition;
+pub use engine::{Candidate, CandidateSource, Engine, Weights};
+pub use sentence::SentenceWord;
+pub use typing::{EarlierWord, MAX_EARLIER_PIECES, Typing};

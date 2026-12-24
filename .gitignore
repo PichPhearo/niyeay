@@ -1,0 +1,47 @@
+# Node
+node_modules/
+dist/
+
+# Rust
+target/
+
+# Python
+__pycache__/
+.venv/
+venv/
+*.pyc
+
+# AI models
+/models/
+/services/voice/models/
+*.gguf
+*.safetensors
+*.onnx
+
+# Local data
+/data/local/
+*.sqlite
+*.db
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Editors
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build output
+build/
+release/
+
+# Logs
+*.log
+
+# Claude Code personal settings
+.claude/settings.local.json

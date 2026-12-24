@@ -1,0 +1,10 @@
+[package]
+name = "niyeay-transliteration"
+version = "0.1.0"
+description = "Offline Romanized Khmer to Khmer transliteration engine for Niyeay"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+niyeay-dictionary = { path = "../dictionary" }

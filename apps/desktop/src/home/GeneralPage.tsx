@@ -1,0 +1,88 @@
+import { usePreferences } from "../preferences/usePreferences";
+import type { Change } from "../preferences/usePreferences";
+import { playChime } from "../voice/chime";
+import { Page } from "./Page";
+import { SettingRow } from "./SettingRow";
+import { ShortcutField } from "./ShortcutField";
+import { Switch } from "./Switch";
+import { ThemeChoice } from "./ThemeChoice";
+
+export function GeneralPage() {
+  const { preferences, problem, change } = usePreferences();
+  const errorOf = (command: Change) => (problem?.change === command ? problem.message : null);
+
+  return (
+    <Page title="General">
+      {problem?.change === null && (
+        <p role="alert" className="text-danger">
+          {problem.message}
+        </p>
+      )}
+      {preferences && (
+        <>
+          <SettingRow
+            id="startup"
+            title="Start with Windows"
+            description={
+              preferences.canStartWithWindows
+                ? "Niyeay is ready as soon as you sign in."
+                : "Only works in an installed copy of Niyeay, not in a development build."
+            }
+            error={errorOf("set_start_with_windows")}
+          >
+            <Switch
+              id="startup"
+              isOn={preferences.startsWithWindows}
+              disabled={!preferences.canStartWithWindows}
+              onChange={(on) => void change("set_start_with_windows", { on })}
+            />
+          </SettingRow>
+          <SettingRow
+            id="theme"
+            title="Theme"
+            description="System follows the colours of Windows."
+            error={errorOf("set_theme")}
+          >
+            <ThemeChoice
+              id="theme"
+              theme={preferences.theme}
+              onChange={(theme) => void change("set_theme", { theme })}
+            />
+          </SettingRow>
+          <SettingRow
+            id="sounds"
+            title="Sound effects"
+            description="Short sounds when voice typing starts and stops."
+            error={errorOf("set_sounds")}
+          >
+            <Switch
+              id="sounds"
+              isOn={preferences.sounds}
+              onChange={async (on) => {
+                if ((await change("set_sounds", { on })) && on) {
+                  void playChime("start");
+                }
+              }}
+            />
+          </SettingRow>
+          <SettingRow
+            id="shortcut"
+            title="Keyboard shortcut"
+            description="Opens the typing box from any app."
+            error={
+              errorOf("set_shortcut") ??
+              (preferences.shortcutTaken
+                ? "Another app already uses this shortcut. Choose another one."
+                : null)
+            }
+          >
+            <ShortcutField
+              shortcut={preferences.shortcut}
+              onChange={(shortcut) => void change("set_shortcut", { shortcut })}
+            />
+          </SettingRow>
+        </>
+      )}
+    </Page>
+  );
+}

@@ -1,0 +1,12 @@
+[package]
+name = "niyeay-user-data"
+version = "0.1.0"
+description = "Settings and own words of a Niyeay user, kept in SQLite"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+niyeay-dictionary = { path = "../dictionary" }
+# "bundled" builds SQLite into Niyeay, so users need to install nothing.
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }

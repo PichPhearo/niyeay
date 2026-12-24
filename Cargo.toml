@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "apps/desktop/src-tauri",
+    "crates/transliteration",
+    "crates/dictionary",
+    "crates/user-data",
+]
+
+[workspace.package]
+edition = "2024"
+license = "Apache-2.0"
+
+# Cargo only reads profiles from the workspace root.
+
+# Full debugging information makes `target` several gigabytes larger. Error
+# messages still show the lines of our own code. For a debugger, use
+# `debug = true` here for a while.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# The search is too slow for typing without optimization, even in development.
+[profile.dev.package.niyeay-transliteration]
+opt-level = 3
+
+[profile.dev.package.niyeay-dictionary]
+opt-level = 3
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

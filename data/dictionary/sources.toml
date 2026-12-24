@@ -1,0 +1,6 @@
+# Every "source" value in words.tsv and spellings.tsv must be listed here.
+
+[niyeay]
+name = "Niyeay project examples"
+license = "Apache-2.0"
+version = "2026-12-23"

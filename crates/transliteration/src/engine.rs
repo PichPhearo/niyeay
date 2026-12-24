@@ -1,0 +1,345 @@
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Arc,
+};
+
+use niyeay_dictionary::{Dictionary, OwnWord};
+
+use crate::{
+    Composition,
+    index::{Index, WordId},
+    language::Context,
+    search::{Layer, Tolerance},
+    split::splits,
+};
+
+/// The longest Khmer word looked for before the caret, in characters.
+const MAX_CONTEXT_LETTERS: usize = 30;
+
+/// The cost of the first own word for exactly the typed letters. Far below any
+/// other cost, so that the user always gets what they asked for.
+const OWN_WORD_COST: f32 = -1000.0;
+/// Added for each own word after the first. More than the words around it can
+/// change, so that the order of the user stays.
+const NEXT_OWN_WORD_COST: f32 = 100.0;
+
+/// How strongly each signal counts. Costs are added up; the lowest total wins.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Weights {
+    /// Preference for likely words.
+    pub rarity: f32,
+    /// How much the previous word counts against the word on its own, 0 to 1.
+    pub context: f32,
+    /// Cost of a differing letter that no spelling rule explains.
+    pub unknown_difference: f32,
+    /// Extra cost of a spelling that was only guessed.
+    pub guess: f32,
+    /// Extra cost of a word that is spelled differently, when the typed text
+    /// is a known spelling of another word.
+    pub not_exact: f32,
+    /// Cost of suggesting a word before it is fully typed.
+    pub unfinished: f32,
+    /// Extra cost for every letter still to be typed.
+    pub missing_letter: f32,
+    /// Cost of reading the letters as one more word.
+    pub missing_space: f32,
+    /// Cost of a space that is inside a word, for each space.
+    pub space_inside: f32,
+    /// Cost of keeping a word from the English list as typed.
+    pub english: f32,
+    /// Cost of keeping any other word as typed.
+    pub unknown_word: f32,
+    /// Taken off when the word starts with a capital letter, and once more
+    /// when it has several.
+    pub capital: f32,
+}
+
+impl Default for Weights {
+    fn default() -> Self {
+        Self {
+            rarity: 0.6,
+            context: 0.5,
+            unknown_difference: 4.0,
+            guess: 0.3,
+            not_exact: 1.5,
+            unfinished: 2.0,
+            missing_letter: 0.7,
+            missing_space: 6.0,
+            space_inside: 1.0,
+            english: 6.0,
+            unknown_word: 13.0,
+            capital: 2.5,
+        }
+    }
+}
+
+/// How a candidate was found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CandidateSource {
+    /// The user added the word for exactly the typed text.
+    OwnWord,
+    /// The typed text is a known spelling of the word.
+    KnownSpelling,
+    /// The typed text is close to a known spelling.
+    SimilarSpelling,
+    /// The typed text is the beginning of the word.
+    Completion,
+    /// The typed text is several words without spaces.
+    SeveralWords,
+    /// The text exactly as the user typed it.
+    Original,
+}
+
+/// One suggestion.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Candidate {
+    /// The text to insert.
+    pub text: String,
+    pub source: CandidateSource,
+    /// For ordering only: lower is better. It is not a probability.
+    pub cost: f32,
+    /// How many earlier words this one replaces, because they were typed as
+    /// pieces of it. Only [`Typing`](crate::Typing) gives more than 0.
+    pub joins: usize,
+}
+
+/// A Khmer text that may be meant, before the best are chosen.
+#[derive(Debug, Clone)]
+pub(crate) struct Ranked {
+    pub cost: f32,
+    pub text: String,
+    pub source: CandidateSource,
+    pub joins: usize,
+}
+
+/// Khmer words that may be meant by the typed letters.
+#[derive(Debug, Clone)]
+pub(crate) struct Match {
+    pub words: Vec<WordId>,
+    /// Everything except how likely the words are.
+    pub difference: f32,
+    pub source: CandidateSource,
+}
+
+/// Converts Romanized Khmer. Create one and share it.
+#[derive(Debug)]
+pub struct Engine {
+    pub(crate) index: Index,
+    english: HashSet<String>,
+    weights: Weights,
+}
+
+impl Engine {
+    #[must_use]
+    pub fn new(dictionary: &Dictionary) -> Self {
+        Self::with_weights(dictionary, Weights::default())
+    }
+
+    #[must_use]
+    pub fn with_weights(dictionary: &Dictionary, weights: Weights) -> Self {
+        Self {
+            index: Index::new(dictionary, &weights),
+            english: dictionary.english().clone(),
+            weights,
+        }
+    }
+
+    /// Replaces the words that the user added. The first text of an own word is
+    /// always the best candidate for its letters. Otherwise own words behave
+    /// like those of the dictionary. This is much faster than a new engine.
+    pub fn set_own_words(&mut self, words: &[OwnWord]) {
+        self.index.set_own_words(words, &self.weights);
+    }
+
+    /// Suggests up to `limit` Khmer words for one typed word without context.
+    /// See [`Composition::candidates`].
+    #[must_use]
+    pub fn convert(self: &Arc<Self>, text: &str, limit: usize) -> Vec<Candidate> {
+        Composition::of(self, text).candidates(limit)
+    }
+
+    pub(crate) fn tolerance(&self) -> Tolerance {
+        Tolerance {
+            unknown_difference: self.weights.unknown_difference,
+            max_cost: f32::INFINITY,
+        }
+    }
+
+    /// The single words matching a search result. Each is listed once.
+    pub(crate) fn single_words(&self, layer: &Layer) -> Vec<Match> {
+        let mut single: HashMap<WordId, (f32, CandidateSource)> = HashMap::new();
+        let mut offer = |word: WordId, difference: f32, source: CandidateSource| {
+            let known = single.entry(word).or_insert((difference, source));
+            if difference < known.0 {
+                *known = (difference, source);
+            }
+        };
+        for &(id, difference) in layer {
+            // Any difference costs something, so these are the exact letters.
+            if difference == 0.0 {
+                let mut cost = OWN_WORD_COST;
+                for &word in self.index.own_words(id) {
+                    offer(word, cost, CandidateSource::OwnWord);
+                    cost += NEXT_OWN_WORD_COST;
+                }
+            }
+            let node = self.index.node(id);
+            for &(word, extra) in &node.words {
+                let difference = difference + extra;
+                let source = if difference == 0.0 {
+                    CandidateSource::KnownSpelling
+                } else {
+                    CandidateSource::SimilarSpelling
+                };
+                offer(word, difference, source);
+            }
+            for &(word, cost) in &node.completions {
+                let missing = cost - self.index.language.cost_alone(word);
+                let difference = difference + self.weights.unfinished + missing;
+                offer(word, difference, CandidateSource::Completion);
+            }
+        }
+        let is_exact = |source| {
+            matches!(
+                source,
+                CandidateSource::OwnWord | CandidateSource::KnownSpelling
+            )
+        };
+        let has_exact = single.values().any(|&(_, source)| is_exact(source));
+        single
+            .into_iter()
+            .map(|(word, (difference, source))| Match {
+                words: vec![word],
+                difference: if has_exact && !is_exact(source) {
+                    difference + self.weights.not_exact
+                } else {
+                    difference
+                },
+                source,
+            })
+            .collect()
+    }
+
+    /// Readings of the letters as several words.
+    pub(crate) fn several_words(&self, typed: &[u8]) -> Vec<Match> {
+        splits(&self.index, &self.weights, typed)
+            .into_iter()
+            .map(|split| Match {
+                words: split.words,
+                difference: split.difference,
+                source: CandidateSource::SeveralWords,
+            })
+            .collect()
+    }
+
+    pub(crate) fn cost_after(&self, context: Context, found: &Match) -> f32 {
+        if found.source == CandidateSource::OwnWord {
+            // The user's order counts, not how likely the words are.
+            return found.difference;
+        }
+        let mut context = context;
+        let mut cost = found.difference;
+        for &word in &found.words {
+            cost += self.index.language.cost(context, word);
+            context = Context::After(word);
+        }
+        cost
+    }
+
+    #[expect(clippy::cast_precision_loss, reason = "a small number")]
+    pub(crate) fn space_inside_cost(&self, spaces: usize) -> f32 {
+        self.weights.space_inside * spaces as f32
+    }
+
+    /// The best `limit` texts, best first, and the original text: first when
+    /// it is probably meant, and last otherwise.
+    pub(crate) fn list(
+        &self,
+        mut ranked: Vec<Ranked>,
+        original: &str,
+        limit: usize,
+    ) -> Vec<Candidate> {
+        ranked.sort_by(|a, b| a.cost.total_cmp(&b.cost).then_with(|| a.text.cmp(&b.text)));
+        let mut candidates: Vec<Candidate> = Vec::with_capacity(limit + 1);
+        for Ranked {
+            cost,
+            text,
+            source,
+            joins,
+        } in ranked
+        {
+            if candidates.len() == limit {
+                break;
+            }
+            // A compound can be both one word and several.
+            if candidates.iter().all(|known| known.text != text) {
+                candidates.push(Candidate {
+                    text,
+                    source,
+                    cost,
+                    joins,
+                });
+            }
+        }
+        let original = Candidate {
+            text: original.to_owned(),
+            source: CandidateSource::Original,
+            cost: self.original_cost(original),
+            joins: 0,
+        };
+        let is_best = candidates
+            .first()
+            .is_none_or(|best| original.cost < best.cost);
+        candidates.insert(if is_best { 0 } else { candidates.len() }, original);
+        candidates
+    }
+
+    pub(crate) fn text(&self, found: &Match) -> String {
+        let words = found.words.iter();
+        words
+            .map(|&w| self.index.khmer[w as usize].as_str())
+            .collect()
+    }
+
+    /// The cost of keeping `text`, made of the letters A to Z, as typed.
+    pub(crate) fn original_cost(&self, text: &str) -> f32 {
+        let known = self.english.contains(&text.to_ascii_lowercase());
+        let cost = if known {
+            self.weights.english
+        } else {
+            self.weights.unknown_word
+        };
+        let capitals = text.bytes().filter(u8::is_ascii_uppercase).count();
+        let starts_with_capital = text.starts_with(|c: char| c.is_ascii_uppercase());
+        let mut signs = 0.0;
+        if starts_with_capital {
+            signs += 1.0;
+        }
+        if capitals > 1 {
+            signs += 1.0;
+        }
+        cost - signs * self.weights.capital
+    }
+
+    /// Works out what the text before a word says about that word.
+    pub(crate) fn context_after(&self, before: &str) -> Context {
+        let before = before.trim_end_matches([' ', '\u{200B}']);
+        let Some(last) = before.chars().next_back() else {
+            return Context::SentenceStart;
+        };
+        if matches!(last, '\n' | '។' | '៕' | '?' | '!') {
+            return Context::SentenceStart;
+        }
+        let starts: Vec<usize> = before
+            .char_indices()
+            .rev()
+            .take(MAX_CONTEXT_LETTERS)
+            .map(|(start, _)| start)
+            .collect();
+        starts
+            .into_iter()
+            .rev() // the longest word first
+            .find_map(|start| self.index.word_id(&before[start..]))
+            .map_or(Context::Unknown, Context::After)
+    }
+}

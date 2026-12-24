@@ -1,0 +1,417 @@
+//! Behaviour of the engine on a small dictionary.
+
+use std::{path::Path, sync::Arc};
+
+use niyeay_dictionary::{Dictionary, DictionaryFiles, OwnWord};
+use niyeay_transliteration::{
+    Candidate, CandidateSource, Composition, EarlierWord, Engine, SentenceWord, Typing,
+};
+
+fn engine() -> Arc<Engine> {
+    let dictionary = Dictionary::parse(DictionaryFiles {
+        words: "khmer\tfrequency\tsource\tstatus\n\
+                ខ្ញុំ\t900\ttest\tverified\n\
+                ទៅ\t500\ttest\tverified\n\
+                ចង់\t300\ttest\tverified\n\
+                ដើរ\t50\ttest\tverified\n\
+                ដែរ\t400\ttest\tverified\n",
+        spellings: "latin\tkhmer\tkind\tsource\tstatus\n\
+                    knhom\tខ្ញុំ\tvariant\ttest\tverified\n\
+                    knh\tខ្ញុំ\tshortcut\ttest\tverified\n\
+                    tov\tទៅ\tvariant\ttest\tverified\n\
+                    chong\tចង់\tvariant\ttest\tverified\n\
+                    der\tដើរ\tvariant\ttest\tverified\n\
+                    der\tដែរ\tvariant\ttest\tverified\n",
+        rules: "typed\tknown\tcost\tsource\tstatus\n\
+                j\tch\t0.8\ttest\tverified\n\
+                \th\t2\ttest\tverified\n",
+        pairs: "first\tsecond\tcount\tsource\n\
+                ខ្ញុំ\tដើរ\t450\ttest\n\
+                \tខ្ញុំ\t100\ttest\n",
+        english: "game\nder\nplay\n",
+        sources: "[test]\nname = \"Test\"\nlicense = \"CC0-1.0\"\nversion = \"1\"\n",
+    })
+    .unwrap();
+    Arc::new(Engine::new(&dictionary))
+}
+
+fn texts(candidates: &[Candidate]) -> Vec<&str> {
+    candidates.iter().map(|c| c.text.as_str()).collect()
+}
+
+#[test]
+fn finds_known_spellings_and_shortcuts() {
+    for typed in ["knhom", "knh"] {
+        let best = &engine().convert(typed, 5)[0];
+        assert_eq!(best.text, "ខ្ញុំ");
+        assert_eq!(best.source, CandidateSource::KnownSpelling);
+    }
+}
+
+#[test]
+fn rules_match_other_spelling_habits() {
+    let best = &engine().convert("jong", 5)[0];
+    assert_eq!(best.text, "ចង់");
+    assert_eq!(best.source, CandidateSource::SimilarSpelling);
+}
+
+#[test]
+fn tolerates_typing_mistakes() {
+    for typed in ["knhim", "knhm", "knhoom"] {
+        assert_eq!(engine().convert(typed, 5)[0].text, "ខ្ញុំ", "{typed}");
+    }
+}
+
+#[test]
+fn ambiguous_spellings_give_the_common_word_first() {
+    assert_eq!(texts(&engine().convert("der", 2)), ["ដែរ", "ដើរ", "der"]);
+}
+
+#[test]
+fn completes_unfinished_words() {
+    let candidates = engine().convert("cho", 5);
+    assert_eq!(candidates[0].text, "ចង់");
+    assert_eq!(candidates[0].source, CandidateSource::Completion);
+}
+
+#[test]
+fn original_text_is_always_offered() {
+    for typed in ["Knhom", "wifi", "zzzzzzzzzzzz", "ok!", "ខ្មែរ", "a1b"] {
+        let candidates = engine().convert(typed, 3);
+        let originals = candidates
+            .iter()
+            .filter(|c| c.source == CandidateSource::Original);
+        assert_eq!(
+            originals.map(|c| c.text.as_str()).collect::<Vec<_>>(),
+            [typed]
+        );
+        assert!(candidates.len() <= 4);
+    }
+    assert!(engine().convert("", 3).is_empty());
+}
+
+#[test]
+fn english_words_stay_as_typed() {
+    for typed in ["game", "Game", "GAME", "play"] {
+        let best = &engine().convert(typed, 5)[0];
+        assert_eq!(
+            (best.text.as_str(), best.source),
+            (typed, CandidateSource::Original)
+        );
+    }
+}
+
+#[test]
+fn khmer_spellings_win_over_english_words() {
+    let candidates = engine().convert("der", 5);
+    assert_eq!(candidates[0].text, "ដែរ");
+    assert_eq!(candidates.last().unwrap().text, "der");
+}
+
+#[test]
+fn text_far_from_any_word_stays_as_typed() {
+    assert_eq!(engine().convert("zzzzzzzzzzzz", 5)[0].text, "zzzzzzzzzzzz");
+}
+
+#[test]
+fn finds_words_typed_without_spaces() {
+    let best = &engine().convert("knhomtov", 5)[0];
+    assert_eq!(best.text, "ខ្ញុំទៅ");
+    assert_eq!(best.source, CandidateSource::SeveralWords);
+}
+
+#[test]
+fn the_word_before_changes_the_order() {
+    let engine = engine();
+    let mut composition = Composition::new(engine);
+    "der".chars().for_each(|c| composition.push(c));
+    assert_eq!(composition.candidates_after("game ", 1)[0].text, "ដែរ");
+    for before in ["ខ្ញុំ", "ទៅខ្ញុំ ", "abcខ្ញុំ"] {
+        assert_eq!(
+            composition.candidates_after(before, 1)[0].text,
+            "ដើរ",
+            "{before}"
+        );
+    }
+}
+
+#[test]
+fn sentences_are_converted_together() {
+    use SentenceWord::{Fixed, Typed};
+    let engine = engine();
+    let convert = |words: &[SentenceWord<'_>]| engine.convert_sentence("", words);
+    assert_eq!(convert(&[Typed("knhom"), Typed("der")]), ["ខ្ញុំ", "ដើរ"]);
+    assert_eq!(convert(&[Typed("tov"), Typed("der")]), ["ទៅ", "ដែរ"]);
+    assert_eq!(
+        convert(&[Typed("knhom"), Typed("play"), Typed("Game")]),
+        ["ខ្ញុំ", "play", "Game"]
+    );
+    // Picked words never change, but still count as context.
+    assert_eq!(convert(&[Fixed("ទៅ"), Typed("der")]), ["ទៅ", "ដែរ"]);
+    assert_eq!(convert(&[Fixed("ខ្ញុំ"), Typed("der")]), ["ខ្ញុំ", "ដើរ"]);
+    assert!(convert(&[]).is_empty());
+}
+
+#[test]
+fn capital_letters_do_not_matter() {
+    assert_eq!(engine().convert("KnHom", 1)[0].text, "ខ្ញុំ");
+}
+
+#[test]
+fn text_with_other_characters_is_left_alone() {
+    assert_eq!(texts(&engine().convert("tov2", 5)), ["tov2"]);
+}
+
+#[test]
+fn backspace_restores_the_earlier_state() {
+    let engine = engine();
+    let mut composition = Composition::new(Arc::clone(&engine));
+    for c in "to2v".chars() {
+        composition.push(c);
+    }
+    for expected in ["to2", "to", "t", ""] {
+        composition.pop();
+        assert_eq!(composition.original(), expected);
+        assert_eq!(composition.candidates(5), engine.convert(expected, 5));
+    }
+    assert_eq!(composition.pop(), None);
+    composition.push('t');
+    assert_eq!(composition.candidates(5), engine.convert("t", 5));
+}
+
+#[test]
+fn project_dictionary_examples_convert() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/dictionary");
+    let engine = Arc::new(Engine::new(&Dictionary::load(&folder).unwrap()));
+    for (typed, khmer) in [("knh", "ខ្ញុំ"), ("jg", "ចង់"), ("tv", "ទៅ"), ("rean", "រៀន")]
+    {
+        assert_eq!(engine.convert(typed, 5)[0].text, khmer, "{typed}");
+    }
+}
+
+/// The best suggestion for `typed` after words that were already converted.
+fn best_after(earlier: &[(&str, &str)], gap: &str, typed: &str) -> (String, usize) {
+    let words: Vec<EarlierWord> = earlier
+        .iter()
+        .map(|&(typed, text)| EarlierWord {
+            typed: typed.to_owned(),
+            text: text.to_owned(),
+        })
+        .collect();
+    let before: String = earlier.iter().map(|&(_, text)| text).collect();
+    let mut typing = Typing::new(engine());
+    let best = typing
+        .candidates(typed, &(before + gap), &words, 5)
+        .remove(0);
+    (best.text, best.joins)
+}
+
+#[test]
+fn joins_a_word_typed_with_spaces() {
+    let whole = ("ខ្ញុំ".to_owned(), 1);
+    assert_eq!(best_after(&[("kn", "kn")], " ", "hom"), whole);
+    let from_three = ("ចង់".to_owned(), 2);
+    assert_eq!(
+        best_after(&[("c", "c"), ("ho", "ho")], "", "ng"),
+        from_three
+    );
+}
+
+#[test]
+fn separate_words_stay_separate() {
+    let separate = ("ទៅ".to_owned(), 0);
+    assert_eq!(best_after(&[("knhom", "ខ្ញុំ")], "", "tov"), separate);
+    assert_eq!(best_after(&[], "", "tov"), separate);
+}
+
+#[test]
+fn capital_letters_are_not_pieces() {
+    assert_eq!(best_after(&[("Kn", "Kn")], " ", "hom").1, 0);
+    assert_eq!(best_after(&[("kn", "kn")], " ", "Hom").1, 0);
+}
+
+#[test]
+fn typing_gives_the_same_with_and_without_earlier_letters() {
+    let earlier = [EarlierWord {
+        typed: "kn".to_owned(),
+        text: "kn".to_owned(),
+    }];
+    let mut reused = Typing::new(engine());
+    for typed in ["h", "ho", "hom", "ho", "tov", ""] {
+        assert_eq!(
+            reused.candidates(typed, "kn ", &earlier, 5),
+            Typing::new(engine()).candidates(typed, "kn ", &earlier, 5),
+            "{typed}"
+        );
+    }
+}
+
+/// An engine that only knows these words with their frequency and spelling.
+fn engine_with(entries: &[(&str, u32, &str)]) -> Arc<Engine> {
+    let entries: Vec<_> = entries
+        .iter()
+        .map(|&(k, f, l)| (k, f, l, "variant"))
+        .collect();
+    engine_with_kinds(&entries)
+}
+
+fn engine_with_kinds(entries: &[(&str, u32, &str, &str)]) -> Arc<Engine> {
+    let mut words = "khmer\tfrequency\tsource\tstatus\n".to_owned();
+    let mut spellings = "latin\tkhmer\tkind\tsource\tstatus\n".to_owned();
+    for (khmer, frequency, latin, kind) in entries {
+        words += &format!("{khmer}\t{frequency}\ttest\tverified\n");
+        spellings += &format!("{latin}\t{khmer}\t{kind}\ttest\tverified\n");
+    }
+    let dictionary = Dictionary::parse(DictionaryFiles {
+        words: &words,
+        spellings: &spellings,
+        rules: "typed\tknown\tcost\tsource\tstatus\na\to\t1\ttest\tverified\n",
+        pairs: "first\tsecond\tcount\tsource\n",
+        english: "",
+        sources: "[test]\nname = \"Test\"\nlicense = \"CC0-1.0\"\nversion = \"1\"\n",
+    })
+    .unwrap();
+    Arc::new(Engine::new(&dictionary))
+}
+
+#[test]
+fn an_exact_spelling_beats_a_more_common_word() {
+    let engine = engine_with(&[("ខ្ញុំ", 850, "nhom"), ("ញ៉ាំ", 30, "nham")]);
+    assert_eq!(texts(&engine.convert("nham", 2))[..2], ["ញ៉ាំ", "ខ្ញុំ"]);
+    assert_eq!(engine.convert("nhom", 2)[0].text, "ខ្ញុំ");
+}
+
+#[test]
+fn a_known_compound_helps_to_choose_its_last_word() {
+    let engine = engine_with(&[
+        ("ទៅ", 500, "tov"),
+        ("ដែរ", 400, "der"),
+        ("ដើរ", 50, "der"),
+        ("ទៅដើរ", 4000, "tovder"),
+    ]);
+    let earlier = [EarlierWord {
+        typed: "tov".to_owned(),
+        text: "ទៅ".to_owned(),
+    }];
+    let mut typing = Typing::new(engine);
+    assert_eq!(typing.candidates("der", "", &[], 5)[0].text, "ដែរ");
+    let best = typing.candidates("der", "ទៅ", &earlier, 5).remove(0);
+    assert_eq!((best.text.as_str(), best.joins), ("ដើរ", 0));
+}
+
+#[test]
+fn guessed_spellings_work_but_real_ones_win() {
+    let engine = engine_with_kinds(&[
+        ("ដែរ", 100, "der", "variant"),
+        ("ដើរ", 110, "der", "guess"),
+        ("ភាគី", 100, "pheaki", "guess"),
+    ]);
+    assert_eq!(texts(&engine.convert("der", 2))[..2], ["ដែរ", "ដើរ"]);
+    let best = &engine.convert("pheaki", 2)[0];
+    assert_eq!(best.text, "ភាគី");
+    assert_eq!(best.source, CandidateSource::SimilarSpelling);
+}
+
+/// The small dictionary together with words of the user.
+fn engine_with_own(words: &[(&str, &[&str])]) -> Arc<Engine> {
+    let mut engine = engine();
+    set_own_words(&mut engine, words);
+    engine
+}
+
+fn set_own_words(engine: &mut Arc<Engine>, words: &[(&str, &[&str])]) {
+    let words: Vec<OwnWord> = words
+        .iter()
+        .map(|(latin, khmer)| OwnWord::new(latin, khmer).unwrap())
+        .collect();
+    Arc::get_mut(engine).unwrap().set_own_words(&words);
+}
+
+#[test]
+fn own_words_come_first_in_the_order_of_the_user() {
+    // `tov` is a known spelling, `game` an English word, `zz` nothing at all.
+    let engine = engine_with_own(&[
+        ("tov", &["តូវ", "ដើរ", "ទៅ"]),
+        ("game", &["ហ្គេម"]),
+        ("zz", &["ណាស់"]),
+    ]);
+    assert_eq!(texts(&engine.convert("tov", 5))[..3], ["តូវ", "ដើរ", "ទៅ"]);
+    for (typed, khmer) in [("tov", "តូវ"), ("game", "ហ្គេម"), ("ZZ", "ណាស់")]
+    {
+        let best = &engine.convert(typed, 5)[0];
+        assert_eq!(best.text, khmer);
+        assert_eq!(best.source, CandidateSource::OwnWord);
+    }
+    // The original is still offered, and each text only once.
+    let candidates = engine.convert("tov", 5);
+    assert_eq!(texts(&candidates).last(), Some(&"tov"));
+    assert_eq!(candidates.iter().filter(|c| c.text == "ទៅ").count(), 1);
+}
+
+#[test]
+fn own_words_work_in_sentences_and_as_context() {
+    use SentenceWord::{Fixed, Typed};
+    let engine = engine_with_own(&[("me", &["ខ្ញុំ", "ទៅ"]), ("bong", &["បងប្រុស"])]);
+    let convert = |words: &[SentenceWord<'_>]| engine.convert_sentence("", words);
+    // After the own spelling of a known word, the next word still fits it.
+    assert_eq!(convert(&[Typed("me"), Typed("der")]), ["ខ្ញុំ", "ដើរ"]);
+    assert_eq!(
+        convert(&[Typed("bong"), Typed("tov"), Typed("me")]),
+        ["បងប្រុស", "ទៅ", "ខ្ញុំ"]
+    );
+    // Another choice of the user is still kept.
+    assert_eq!(convert(&[Fixed("ទៅ"), Typed("der")]), ["ទៅ", "ដែរ"]);
+}
+
+#[test]
+fn own_words_can_be_misspelled_completed_and_joined() {
+    let engine = engine_with_own(&[("sokha", &["សុខា"])]);
+    for typed in ["sokh", "sokhaa", "skha"] {
+        let candidates = engine.convert(typed, 5);
+        assert!(texts(&candidates).contains(&"សុខា"), "{typed}");
+    }
+    assert_eq!(engine.convert("sokhatov", 5)[0].text, "សុខាទៅ");
+
+    let earlier = [EarlierWord {
+        typed: "so".to_owned(),
+        text: "so".to_owned(),
+    }];
+    let mut typing = Typing::new(engine);
+    let best = typing.candidates("kha", "so ", &earlier, 5).remove(0);
+    assert_eq!((best.text.as_str(), best.joins), ("សុខា", 1));
+}
+
+#[test]
+fn own_words_do_not_change_other_words() {
+    let plain = engine();
+    let engine = engine_with_own(&[("zokha", &["សុខា"]), ("zz", &["ណាស់", "ទៅ"])]);
+    for typed in ["knhom", "jong", "der", "cho", "game", "knhomtov"] {
+        assert_eq!(engine.convert(typed, 1), plain.convert(typed, 1), "{typed}");
+    }
+}
+
+#[test]
+fn own_words_can_be_changed_and_removed() {
+    let plain = engine();
+    let mut engine = engine();
+    let inputs = [
+        "", "k", "knh", "knhom", "knho", "der", "derr", "tov", "to", "zz", "abc",
+    ];
+    let words: [&[(&str, &[&str])]; 4] = [
+        &[("knhom", &["ទៅ", "ណាស់"]), ("knhomm", &["ណាស់"])],
+        &[("k", &["ណាស់"]), ("der", &["ដើរ"]), ("abc", &["តូវ", "ណាស់"])],
+        &[("abcd", &["តូវ"]), ("abc", &["ដែរ"]), ("knhom", &["តូវ"])],
+        &[],
+    ];
+    for own in words {
+        set_own_words(&mut engine, own);
+        // The same as if these had been the first own words.
+        let fresh = engine_with_own(own);
+        for typed in inputs {
+            assert_eq!(engine.convert(typed, 9), fresh.convert(typed, 9), "{typed}");
+        }
+    }
+    for typed in inputs {
+        assert_eq!(engine.convert(typed, 9), plain.convert(typed, 9), "{typed}");
+    }
+}

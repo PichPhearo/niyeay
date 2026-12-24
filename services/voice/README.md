@@ -1,0 +1,62 @@
+# Niyeay Voice Service
+
+Optional, offline Khmer speech-to-text for the microphone button in Niyeay. Only development builds have it so far.
+
+- Typing works without this service.
+- Sound stays on the user's computer. The service has no network code, keeps no recordings and never logs sound or text.
+- Models are never downloaded automatically or committed to Git.
+
+## Model
+
+[Krama Khmer ASR v3](https://huggingface.co/Nukthean/krama-asr-khmer-onnx) by Nukthean, Apache-2.0, 384 MB. [ADR 7](../../docs/ADR/0007-voice-model-and-service.md) explains the choice.
+
+Download these files of revision `9554f6e80d9055bb0ee19686fc6bb51f306442e4` into `services/voice/models/krama-v3`: `config.json`, `vocab.json`, `logmel_params.npz`, `encoder.int8.onnx` and `decoder.int8.onnx`. The Python file of the model is not needed. Then check them:
+
+```powershell
+$env:PYTHONPATH = "src"
+uv run python -m niyeay_voice --model models/krama-v3 --check
+```
+
+The folder can be a link to another drive. `NIYEAY_VOICE_MODEL` names a different folder.
+
+## Messages
+
+Niyeay starts `python -m niyeay_voice --model FOLDER` and talks to it over standard input and output. Every message is one line of JSON in UTF-8. The service answers in order and stops when its input is closed.
+
+| Niyeay sends | Answer |
+|---|---|
+| (start) | `{"type": "ready", "protocol": 1}` |
+| `{"id": 1, "type": "load"}` | `{"id": 1, "type": "loaded", "seconds": 1.7}` |
+| `{"id": 2, "type": "transcribe", "audio_bytes": 32000}`, then the sound | `{"id": 2, "type": "transcript", "text": "…", "audio_seconds": 1.0, "work_seconds": 0.3}` |
+| `{"id": 3, "type": "shutdown"}` | `{"id": 3, "type": "stopped"}` |
+
+The sound is 16 kHz, mono, 16-bit little-endian, without a file header, and at most 5 minutes long. `load` is optional: it lets the model load while the user is still speaking.
+
+An error looks like `{"id": 2, "type": "error", "code": "…", "message": "…"}`:
+
+| Code | Meaning |
+|---|---|
+| `model_missing`, `model_damaged` | The model files are not there or not the right ones |
+| `invalid_audio`, `audio_too_long` | This recording cannot be used |
+| `out_of_memory`, `internal` | The recognition failed |
+| `bad_request` | The conversation is broken. The service stops |
+
+## Code
+
+| File | Task |
+|---|---|
+| `service.py`, `protocol.py` | Conversation with Niyeay |
+| `transcriber.py` | Recording to text |
+| `model.py`, `model_files.py` | Loading and running the model |
+| `audio.py`, `features.py` | Preparing the sound |
+| `decoding.py` | Search for the best text |
+| `full_speed.py` | Stops Windows from slowing the service down |
+
+## Development
+
+```powershell
+uv sync
+uv run pytest
+```
+
+One test needs the model. It runs if `NIYEAY_VOICE_MODEL` names the model folder.

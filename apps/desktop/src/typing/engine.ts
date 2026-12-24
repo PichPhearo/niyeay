@@ -1,0 +1,44 @@
+import { invoke } from "@tauri-apps/api/core";
+
+export interface Suggestion {
+  text: string;
+  /** True for the text exactly as the user typed it. */
+  isOriginal: boolean;
+  /** How many of the `pieces` it replaces, counted from the last one. */
+  joins: number;
+}
+
+/** A word that may be a piece of the word being typed, as in `sil pak`. */
+export interface Piece {
+  typed: string;
+  text: string;
+}
+
+export interface DictionaryInfo {
+  words: number;
+}
+
+/** A word of the current sentence, for choosing it again. */
+export interface ConvertedWord {
+  typed: string;
+  text: string;
+  changeable: boolean;
+}
+
+/**
+ * Texts for one Romanized word, best first. `before` is the text before it, and
+ * `pieces` are the last words of that text if they may belong to this word.
+ */
+export function suggest(word: string, before: string, pieces: Piece[]): Promise<Suggestion[]> {
+  const sent = pieces.map(({ typed, text }) => ({ typed, text }));
+  return invoke<Suggestion[]>("suggest", { word, before, pieces: sent });
+}
+
+/** Chooses the changeable words again. Returns one text for each word. */
+export function convertSentence(before: string, words: ConvertedWord[]): Promise<string[]> {
+  return invoke<string[]>("convert_sentence", { before, words });
+}
+
+export function dictionaryInfo(): Promise<DictionaryInfo> {
+  return invoke<DictionaryInfo>("dictionary_info");
+}

@@ -1,0 +1,355 @@
+//! Connects the typing screen to the transliteration engine.
+
+use std::{
+    path::Path,
+    sync::{Arc, Mutex, OnceLock, PoisonError, RwLock},
+    thread,
+};
+
+use niyeay_dictionary::{Dictionary, DictionaryFiles, LoadError, OwnWord};
+use niyeay_transliteration::{
+    Candidate, CandidateSource, EarlierWord, Engine, MAX_EARLIER_PIECES, SentenceWord, Typing,
+};
+use serde::{Deserialize, Serialize};
+use tauri::State;
+
+/// Khmer words offered for one typed word, besides the original text.
+const MAX_SUGGESTIONS: usize = 5;
+/// Longer input is not a word. Keep in step with `composition.ts`.
+const MAX_WORD_LENGTH: usize = 40;
+/// More words than this are not converted together. Keep in step with
+/// `sentence.ts`.
+const MAX_SENTENCE_WORDS: usize = 8;
+
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Suggestion {
+    text: String,
+    /// True for the text exactly as the user typed it.
+    is_original: bool,
+    /// How many of the earlier words it replaces.
+    joins: usize,
+}
+
+impl From<Candidate> for Suggestion {
+    fn from(candidate: Candidate) -> Self {
+        Self {
+            text: candidate.text,
+            joins: candidate.joins,
+            is_original: candidate.source == CandidateSource::Original,
+        }
+    }
+}
+
+/// A word right before the one being typed, which may be a piece of it.
+#[derive(Debug, Deserialize)]
+pub struct Piece {
+    /// What the user typed.
+    typed: String,
+    /// What it became.
+    text: String,
+}
+
+/// One word of a sentence that was already converted.
+#[derive(Debug, Deserialize)]
+pub struct ConvertedWord {
+    /// What the user typed.
+    typed: String,
+    /// What it became.
+    text: String,
+    /// False when the text must stay, for example because the user picked it.
+    changeable: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DictionaryInfo {
+    words: usize,
+}
+
+struct Loaded {
+    words: usize,
+    engine: Arc<Engine>,
+    /// The word being typed. Kept between calls, so that a new letter only
+    /// costs a few steps. `None` before the first letter.
+    typing: Mutex<Option<Typing>>,
+}
+
+impl Loaded {
+    fn new(dictionary: &Dictionary) -> Self {
+        Self {
+            words: dictionary.words().len(),
+            engine: Arc::new(Engine::new(dictionary)),
+            typing: Mutex::default(),
+        }
+    }
+
+    /// Replaces the words of the user.
+    fn set_own_words(&mut self, words: &[OwnWord]) -> Result<(), String> {
+        // It uses the engine, and belongs to the old words.
+        *self
+            .typing
+            .get_mut()
+            .unwrap_or_else(PoisonError::into_inner) = None;
+        let engine = Arc::get_mut(&mut self.engine).ok_or("The engine is in use.")?;
+        engine.set_own_words(words);
+        Ok(())
+    }
+
+    fn suggest(
+        &self,
+        word: &str,
+        before: &str,
+        pieces: Vec<Piece>,
+    ) -> Result<Vec<Suggestion>, String> {
+        let is_long = |text: &str| text.chars().count() > MAX_WORD_LENGTH;
+        let has_long_piece = pieces.iter().any(|piece| is_long(&piece.typed));
+        if is_long(word) || has_long_piece || pieces.len() > MAX_EARLIER_PIECES {
+            return Err("The word is too long.".to_owned());
+        }
+        let earlier: Vec<EarlierWord> = pieces
+            .into_iter()
+            .map(|Piece { typed, text }| EarlierWord { typed, text })
+            .collect();
+        let mut typing = self.typing.lock().unwrap_or_else(PoisonError::into_inner);
+        let typing = typing.get_or_insert_with(|| Typing::new(Arc::clone(&self.engine)));
+        let candidates = typing.candidates(word, before, &earlier, MAX_SUGGESTIONS);
+        Ok(candidates.into_iter().map(Suggestion::from).collect())
+    }
+
+    fn convert_sentence(
+        &self,
+        before: &str,
+        words: &[ConvertedWord],
+    ) -> Result<Vec<String>, String> {
+        let is_long = |word: &ConvertedWord| word.typed.chars().count() > MAX_WORD_LENGTH;
+        if words.len() > MAX_SENTENCE_WORDS || words.iter().any(is_long) {
+            return Err("The sentence is too long.".to_owned());
+        }
+        let words: Vec<SentenceWord<'_>> = words
+            .iter()
+            .map(|word| {
+                if word.changeable {
+                    SentenceWord::Typed(&word.typed)
+                } else {
+                    SentenceWord::Fixed(&word.text)
+                }
+            })
+            .collect();
+        Ok(self.engine.convert_sentence(before, &words))
+    }
+}
+
+/// The engine, loaded once in the background. Only locked for writing when the
+/// user changes their own words.
+#[derive(Clone, Default)]
+pub struct Suggestions(Arc<OnceLock<Result<RwLock<Loaded>, String>>>);
+
+impl Suggestions {
+    /// Starts loading without holding up the window.
+    pub fn start_loading(&self) {
+        let suggestions = self.clone();
+        thread::spawn(move || {
+            let _ = suggestions.lock();
+        });
+    }
+
+    /// Uses the words that `read` returns instead of the earlier own words.
+    pub fn refresh_own_words(
+        &self,
+        read: impl FnOnce() -> Result<Vec<OwnWord>, String>,
+    ) -> Result<(), String> {
+        let mut loaded = self.lock()?.write().unwrap_or_else(PoisonError::into_inner);
+        // Read only now, so that of two changes the later one wins.
+        loaded.set_own_words(&read()?)
+    }
+
+    /// Lets `action` use the engine. Waits if it is still loading.
+    fn with<T>(&self, action: impl FnOnce(&Loaded) -> Result<T, String>) -> Result<T, String> {
+        let loaded = self.lock()?.read().unwrap_or_else(PoisonError::into_inner);
+        action(&loaded)
+    }
+
+    fn lock(&self) -> Result<&RwLock<Loaded>, String> {
+        self.0
+            .get_or_init(|| match load_dictionary() {
+                Ok(dictionary) => Ok(RwLock::new(Loaded::new(&dictionary))),
+                Err(error) => Err(format!("The dictionary could not be loaded: {error}")),
+            })
+            .as_ref()
+            .map_err(Clone::clone)
+    }
+}
+
+fn load_dictionary() -> Result<Dictionary, LoadError> {
+    // Development builds prefer the larger local list, which is not published.
+    let local = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../data/local/chhunneng");
+    if cfg!(debug_assertions) && local.is_dir() {
+        return Dictionary::load(&local);
+    }
+    built_in_dictionary()
+}
+
+fn built_in_dictionary() -> Result<Dictionary, LoadError> {
+    Dictionary::parse(DictionaryFiles {
+        words: include_str!("../../../../data/dictionary/words.tsv"),
+        spellings: include_str!("../../../../data/dictionary/spellings.tsv"),
+        rules: include_str!("../../../../data/dictionary/rules.tsv"),
+        pairs: include_str!("../../../../data/dictionary/pairs.tsv"),
+        english: include_str!("../../../../data/dictionary/english.txt"),
+        sources: include_str!("../../../../data/dictionary/sources.toml"),
+    })
+}
+
+/// Suggests texts for one Romanized word, best first. `before` is the text in
+/// front of it, and `pieces` are the last words of that text if they may belong
+/// to this word.
+#[tauri::command(async)]
+pub fn suggest(
+    word: &str,
+    before: &str,
+    pieces: Vec<Piece>,
+    suggestions: State<'_, Suggestions>,
+) -> Result<Vec<Suggestion>, String> {
+    suggestions.with(|loaded| loaded.suggest(word, before, pieces))
+}
+
+/// Chooses the changeable words of a sentence again, now that more of it is
+/// known. Returns one text for each word.
+#[tauri::command(async)]
+pub fn convert_sentence(
+    before: &str,
+    words: Vec<ConvertedWord>,
+    suggestions: State<'_, Suggestions>,
+) -> Result<Vec<String>, String> {
+    suggestions.with(|loaded| loaded.convert_sentence(before, &words))
+}
+
+#[tauri::command(async)]
+pub fn dictionary_info(suggestions: State<'_, Suggestions>) -> Result<DictionaryInfo, String> {
+    suggestions.with(|loaded| {
+        Ok(DictionaryInfo {
+            words: loaded.words,
+        })
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn loaded() -> Loaded {
+        Loaded::new(&built_in_dictionary().unwrap())
+    }
+
+    #[test]
+    fn suggests_khmer_first_and_the_original_last() {
+        let suggestions = loaded().suggest("knh", "", vec![]).unwrap();
+        assert_eq!(suggestions[0].text, "ខ្ញុំ");
+        assert!(!suggestions[0].is_original);
+        let last = suggestions.last().unwrap();
+        assert_eq!((last.text.as_str(), last.is_original), ("knh", true));
+    }
+
+    #[test]
+    fn earlier_words_do_not_change_the_result() {
+        let reused = loaded();
+        for word in ["knh", "k", "Kn", "rean", "", "tv", "tv2", "ខ្ញុំ", "tv"] {
+            assert_eq!(
+                reused.suggest(word, "", vec![]),
+                loaded().suggest(word, "", vec![]),
+                "{word}"
+            );
+        }
+    }
+
+    #[test]
+    fn own_words_work_while_the_user_is_typing() {
+        let suggestions = Suggestions::default();
+        let loaded = RwLock::new(loaded());
+        assert!(suggestions.0.set(Ok(loaded)).is_ok());
+        let best = |typed: &str| {
+            let found = suggestions.with(|loaded| loaded.suggest(typed, "", vec![]));
+            found.unwrap().remove(0).text
+        };
+        let sentence = || {
+            let word = ConvertedWord {
+                typed: "tv".to_owned(),
+                text: String::new(),
+                changeable: true,
+            };
+            let texts = suggestions.with(|loaded| loaded.convert_sentence("", &[word]));
+            texts.unwrap().remove(0)
+        };
+        assert_eq!(best("tv"), "ទៅ");
+        let own = OwnWord::new("tv", &["ទូរទស្សន៍", "ទៅ"]).unwrap();
+        suggestions.refresh_own_words(|| Ok(vec![own])).unwrap();
+        assert_eq!(best("tv"), "ទូរទស្សន៍");
+        assert_eq!(sentence(), "ទូរទស្សន៍");
+        // A failure keeps the words.
+        let failed = suggestions.refresh_own_words(|| Err("no file".to_owned()));
+        assert_eq!(failed, Err("no file".to_owned()));
+        assert_eq!(best("tv"), "ទូរទស្សន៍");
+        suggestions.refresh_own_words(|| Ok(vec![])).unwrap();
+        assert_eq!(best("tv"), "ទៅ");
+        assert_eq!(sentence(), "ទៅ");
+    }
+
+    #[test]
+    fn rejects_very_long_input() {
+        let loaded = loaded();
+        assert!(
+            loaded
+                .suggest(&"a".repeat(MAX_WORD_LENGTH), "", vec![])
+                .is_ok()
+        );
+        assert!(
+            loaded
+                .suggest(&"a".repeat(MAX_WORD_LENGTH + 1), "", vec![])
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn joins_a_word_typed_with_a_space() {
+        let piece = |typed: &str| Piece {
+            typed: typed.to_owned(),
+            text: typed.to_owned(),
+        };
+        let suggestions = loaded().suggest("an", "re ", vec![piece("re")]).unwrap();
+        assert_eq!(
+            (suggestions[0].text.as_str(), suggestions[0].joins),
+            ("រៀន", 1)
+        );
+        let many = vec![piece("a"), piece("b"), piece("c")];
+        assert!(loaded().suggest("d", "abc", many).is_err());
+    }
+
+    #[test]
+    fn english_words_come_first() {
+        let suggestions = loaded().suggest("Game", "", vec![]).unwrap();
+        assert_eq!(
+            (suggestions[0].text.as_str(), suggestions[0].is_original),
+            ("Game", true)
+        );
+    }
+
+    #[test]
+    fn sentences_keep_words_that_must_stay() {
+        let word = |typed: &str, text: &str, changeable| ConvertedWord {
+            typed: typed.to_owned(),
+            text: text.to_owned(),
+            changeable,
+        };
+        let loaded = loaded();
+        let words = [word("knh", "?", true), word("tv", "picked", false)];
+        assert_eq!(
+            loaded.convert_sentence("", &words).unwrap(),
+            ["ខ្ញុំ", "picked"]
+        );
+        let many: Vec<_> = (0..=MAX_SENTENCE_WORDS)
+            .map(|_| word("tv", "", true))
+            .collect();
+        assert!(loaded.convert_sentence("", &many).is_err());
+    }
+}

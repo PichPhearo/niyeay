@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/* The small typing box. */
+@custom-variant box (&:where([data-form="box"], [data-form="box"] *));
+
+:root {
+  color-scheme: light dark;
+  /* Black and white. Only problems have a colour. */
+  --page: light-dark(#f5f5f5, #161616);
+  --surface: light-dark(#ffffff, #1f1f1f);
+  --hover: light-dark(#f0f0f0, #2b2b2b);
+  --line: light-dark(#e2e2e2, #363636);
+  --ink: light-dark(#141414, #f2f2f2);
+  --muted: light-dark(#5e5e5e, #a8a8a8);
+  --accent: light-dark(#141414, #f5f5f5);
+  --accent-soft: light-dark(#e4e4e4, #3b3b3b);
+  --on-accent: light-dark(#ffffff, #141414);
+  --danger: light-dark(#b3261e, #f5aca6);
+  /* Must stay inside the see-through edge. See `window_mode.rs`. */
+  --floating-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12)),
+    0 2px 8px light-dark(rgb(0 0 0 / 0.24), rgb(0 0 0 / 0.55));
+  --dialog-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.12)),
+    0 16px 48px rgb(0 0 0 / 0.25);
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="option"] {
+    cursor: pointer;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --shadow-floating: var(--floating-shadow);
+  --shadow-dialog: var(--dialog-shadow);
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", "Leelawadee UI", system-ui, sans-serif;
+  /* Leelawadee UI draws Khmer and comes with Windows. */
+  --font-khmer: "Leelawadee UI", "Noto Sans Khmer", "Khmer OS", system-ui, sans-serif;
+  --ease-grow: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ease-shrink: cubic-bezier(0.45, 0, 0.4, 1);
+  --animate-fade: fade 180ms ease-out;
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* The icon jumps once after it put text into another program. It has 10
+     pixels of space above it. */
+  --animate-delivered: delivered 480ms cubic-bezier(0.3, 0, 0.3, 1);
+
+  @keyframes delivered {
+    35% {
+      transform: translateY(-7px) scale(1.03);
+    }
+    65% {
+      transform: translateY(1px) scale(0.98);
+    }
+    82% {
+      transform: translateY(-2px);
+    }
+  }
+}

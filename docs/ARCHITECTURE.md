@@ -1,0 +1,112 @@
+# Architecture
+
+Niyeay is a modular, offline-first desktop application. Windows 11 is the first target.
+
+## Modules
+
+| Module | Location | Responsibility | Status |
+|---|---|---|---|
+| Desktop app | `apps/desktop` | React interface and Tauri 2 shell | Typing, floating window and insertion work |
+| Transliteration engine | `crates/transliteration` | Candidate search and ranking | Words and sentences work |
+| Dictionary | `crates/dictionary`, `data/dictionary` | Khmer text handling, loading and validating word data | Format and checks ready |
+| User data | `crates/user-data` | Settings and own words of the user, in SQLite | Works |
+| Voice service | `services/voice` | Optional speech-to-text in Python | Works in development builds |
+
+## Dependency direction
+
+```text
+React UI -> Tauri commands -> transliteration -> dictionary
+                           -> user data -> dictionary (to check own words)
+                           -> voice service (optional, started on request)
+```
+
+## Rules
+
+- The transliteration, dictionary and user data crates never depend on Tauri, the interface or an AI model.
+- React components contain no transliteration logic. They use typed Tauri commands.
+- Tauri commands stay thin: validate the input, call a crate, return the result.
+- The voice service is optional and starts only when the user asks for it.
+- The user's original Romanized input is always preserved.
+- Typing works offline on a CPU-only computer with 8 GB of RAM.
+
+## Transliteration design
+
+Approved, built in stages. See [ADR 2](ADR/0002-dictionary-and-khmer-text.md), [ADR 3](ADR/0003-matching-by-known-spellings.md), [ADR 4](ADR/0004-sentences-and-english-words.md), [ADR 5](ADR/0005-words-typed-in-pieces.md) [ADR 6](ADR/0006-guessed-spellings.md) and [ADR 8](ADR/0008-user-data-and-own-words.md).
+
+- Search a dictionary for words that could match the typed letters, instead of building Khmer letter by letter.
+- Choose the words of a sentence together, and keep English words as typed.
+- Keep dictionary sources as reviewable text files. See [the data guide](../data/dictionary/README.md).
+- Use SQLite only for what belongs to the user: settings, own words and, later, history.
+
+Not built yet: learning from the user's choices, words without a known spelling, and the compiled dictionary file.
+
+## Typing screen
+
+- The text lives in a normal text area, so undo, paste and selection work as usual.
+- `useTyping.ts` watches the word at the caret and asks the engine for suggestions. `composition.ts` and `sentence.ts` hold the rules without any browser code, with tests.
+- After each word, earlier words that the user did not pick may change to fit the sentence.
+- The engine loads in the background when the app starts. It remembers the word being typed, so each letter costs one step.
+- Typed text is never saved or sent anywhere.
+- Words from "My Words" are used at once. `own_words.rs` saves them and gives them to the engine.
+- Development builds use `data/local/chhunneng` if it exists. Release builds contain only `data/dictionary`.
+- The content security policy allows only the app's own files.
+
+## Voice service
+
+- A separate Python program that turns a recording into Khmer text. See [ADR 7](ADR/0007-voice-model-and-service.md) and [its guide](../services/voice/README.md).
+- `src-tauri/src/voice` records and talks to the service. `src/voice` has the button. The recording never reaches the page, only its loudness, which moves the voice wave.
+- A short sound, made by the page itself, plays at the start and at the end. The model does not take it for speech.
+- A click on the microphone starts the recording and, at the same time, the service. The model loads while the user speaks.
+- The second click ends the recording. The text goes in at the caret, where the user checks it before inserting it.
+- The microphone turns off after two minutes, with Esc, and whenever Niyeay becomes an icon or is hidden. Only the first case keeps the recording.
+- They talk over standard input and output, so no network port is open. After five minutes without use the service ends and frees its memory. It also ends when Niyeay does.
+- The sound stays in memory and is never saved. Sound and text are never logged.
+
+Not built yet: installing the service and the model for users, choosing a microphone, and a shortcut for speaking. Release builds do not show the button.
+
+## Main window
+
+- The main window (`home.html`, `src/home`) has the pages General, My Words, Voice and About. In the code it is called `home`, because the floating window has the name `main`.
+- `home_window.rs` makes it when it is first opened, so typing alone does not need its memory. Closing it hides it.
+- `preferences.rs` saves each change and sends it to both windows. Tauri sets the light or dark theme, and `styles.css` follows it.
+- `autostart.rs` writes the usual `Run` entry of Windows. Development builds cannot start with Windows, because they need the development server.
+- For the shortcut and for inserting text, the main window counts as another program. The user can fill its fields with the typing box.
+
+## Window forms
+
+The floating window has three forms, so the text stays and typing needs no second web page:
+
+- **Full:** a normal window.
+- **Icon:** a small button above other programs. Niyeay starts this way. It can be dragged and never takes the focus. A dot shows unfinished text. The right-click menu opens the full window or hides Niyeay.
+- **Box:** a small typing box above or below the icon, towards the middle of the screen. The icon stays visible, and a click on it closes the box. They move together.
+
+The page draws the menu of the icon (`IconMenu.tsx`). The window becomes a box for it, because the menu needs the space and the focus.
+
+Closing the window only hides it. The tray symbol (`tray.rs`) is the place to quit. A click on it opens the main window, and its menu also shows the icon again. Starting Niyeay a second time opens the main window of the running one.
+
+`window_mode.rs` changes the window. `saved_place.rs` keeps the place of the icon in `window.json`, in the settings folder of the app. If that screen is gone, the icon moves to one that is there.
+
+The icon and the box have the same window size, because Windows cannot resize a window smoothly. `click_area.rs` limits the window to the icon and the open box, so clicks beside them reach the program below. It also stops Windows from painting its title bar behind the see-through page, and shows the app's icon in the taskbar preview, because a picture of a mostly see-through window looks empty. The page draws the box growing out of the icon and shrinking into it. To shrink, the page first shows the animation and then calls `show_icon`. Without animations in Windows, it changes at once.
+
+The icon and the box have no Windows frame. The page draws their rounded corners and shadow inside a see-through edge of 10 pixels. The page adapts with the `box:` styles, and all colours are in `styles.css`.
+
+## Shortcut and text insertion
+
+- The shortcut, or a click on the icon, opens the box and remembers which window was in front.
+- The shortcut in the floating window, Esc without open suggestions, or inserting text shrinks the box to the icon.
+- Ctrl+Enter finishes the last word, copies the text and presses Ctrl+V in that window. The box shows its title first.
+- Before pasting, Niyeay waits until Enter and the shortcut keys are released, because a held Enter could send a message. It pastes only if the right window is in front.
+- The shortcut is Ctrl+Alt+K until the user chooses another. It needs two of Ctrl, Alt and Shift, so that keys such as Ctrl+C keep working. If the new one is taken, the old one stays.
+- Niyeay registers only this shortcut. It never sees other keys and never reads text from other programs.
+- `insertion.rs` holds the steps. `external_window` has the calls to Windows. Only this module and `click_area.rs` have `unsafe` code.
+- The inserted text stays on the clipboard and replaces what was there. If pasting fails, the user can still press Ctrl+V.
+
+Known limits:
+
+- Windows blocks pasting into programs that run as administrator, and does not report it. The text is still on the clipboard.
+- On keyboards with AltGr, AltGr is the same as Ctrl+Alt.
+- Only Windows is supported.
+
+The symbol is drawn in `NiyeaySymbol.tsx` and, for the program file, the taskbar and the tray, in `src-tauri/icons/icon.svg`. Another design with a Khmer letter is kept in [images](images/) and `NiyeayLogo.tsx`, but not used.
+
+Significant decisions are recorded in [ADR](ADR/).

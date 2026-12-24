@@ -1,0 +1,57 @@
+# Niyeay Development Roadmap
+
+## Phase 0 - Foundation
+- [x] Initialize Tauri 2
+- [x] Initialize React and TypeScript
+- [x] Configure Rust workspace
+- [x] Create Claude Code skills
+- [x] Configure Git
+- [x] Document architecture
+
+## Phase 1 - Transliteration Engine and Basic Typing
+- [ ] Research Romanized Khmer conventions
+- [ ] Define transliteration rules
+- [x] Build dictionary module
+- [x] Implement candidate generation
+- [x] Implement candidate ranking
+- [x] Support automatic conversion
+- [x] Convert whole sentences
+- [x] Keep English words as typed
+- [x] Support candidate selection
+- [ ] Write Rust tests
+- [x] Build input interface
+- [x] Build candidate panel
+- [x] Add keyboard navigation
+- [x] Add Khmer Unicode support
+
+## Phase 2 - Windows Integration
+- [x] Floating window
+- [x] Implement global shortcuts
+- [x] Implement clipboard insertion
+- [x] Focus management
+- [x] Main window with settings
+- [x] Own words of the user
+- [x] Shortcut that can be changed
+- [x] Start with Windows
+- [ ] Improved text insertion
+
+## Phase 3 - Voice Recognition
+- [x] Evaluate Khmer ASR model
+- [x] Implement audio recording
+- [x] Implement Python service
+- [x] Add CPU inference
+- [ ] Add optional GPU acceleration
+- [x] Add transcription interface
+- [ ] Install the voice service and model for users
+
+## Phase 4 - Release
+- [ ] Performance benchmarks
+- [ ] Hardware compatibility tests
+- [ ] Security review
+- [ ] Installation documentation
+- [ ] Contribution guidelines
+- [ ] Public release
+
+## After the first release
+- [ ] Research native Windows TSF
+- [ ] Prototype native IME

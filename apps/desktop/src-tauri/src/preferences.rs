@@ -1,0 +1,128 @@
+//! What the user can choose on the page "General".
+
+use niyeay_user_data::{Settings, Theme};
+use serde::Serialize;
+use tauri::{AppHandle, Emitter};
+
+use crate::{autostart, insertion, user_data};
+
+/// Sent to the pages with the new [`Preferences`].
+const CHANGED: &str = "preferences-changed";
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Preferences {
+    /// `system`, `light` or `dark`.
+    theme: &'static str,
+    sounds: bool,
+    shortcut: String,
+    /// True if another program already uses the shortcut.
+    shortcut_taken: bool,
+    starts_with_windows: bool,
+    /// False if this copy of Niyeay cannot start with Windows.
+    can_start_with_windows: bool,
+}
+
+/// Uses the saved settings when Niyeay starts. Problems must not stop it.
+pub fn apply(app: &AppHandle) {
+    let settings = user_data::with(app, |store| store.settings()).unwrap_or_else(|error| {
+        eprintln!("The settings could not be read: {error}");
+        Settings::default()
+    });
+    app.set_theme(window_theme(settings.theme));
+    insertion::register_shortcut(app, &settings.shortcut);
+}
+
+fn window_theme(theme: Theme) -> Option<tauri::Theme> {
+    match theme {
+        Theme::System => None,
+        Theme::Light => Some(tauri::Theme::Light),
+        Theme::Dark => Some(tauri::Theme::Dark),
+    }
+}
+
+fn current(app: &AppHandle) -> Result<Preferences, String> {
+    let settings = user_data::with(app, |store| store.settings())?;
+    let (shortcut, shortcut_taken) = insertion::shortcut_state(app);
+    Ok(Preferences {
+        theme: settings.theme.name(),
+        sounds: settings.sounds,
+        shortcut,
+        shortcut_taken,
+        starts_with_windows: autostart::is_possible() && autostart::is_on(),
+        can_start_with_windows: autostart::is_possible(),
+    })
+}
+
+fn save(app: &AppHandle, change: impl FnOnce(&mut Settings)) -> Result<(), String> {
+    user_data::with(app, |store| {
+        let mut settings = store.settings()?;
+        change(&mut settings);
+        store.save_settings(&settings)
+    })
+}
+
+/// Tells all pages about a change.
+fn announce(app: &AppHandle) -> Result<Preferences, String> {
+    let preferences = current(app)?;
+    app.emit(CHANGED, &preferences)
+        .map_err(|error| error.to_string())?;
+    Ok(preferences)
+}
+
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn preferences(app: AppHandle) -> Result<Preferences, String> {
+    current(&app)
+}
+
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_theme(theme: &str, app: AppHandle) -> Result<Preferences, String> {
+    let theme = Theme::from_name(theme).ok_or("This theme does not exist.")?;
+    save(&app, |settings| settings.theme = theme)?;
+    app.set_theme(window_theme(theme));
+    announce(&app)
+}
+
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_sounds(on: bool, app: AppHandle) -> Result<Preferences, String> {
+    save(&app, |settings| settings.sounds = on)?;
+    announce(&app)
+}
+
+/// If the new shortcut cannot be used, the old one stays.
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_shortcut(shortcut: &str, app: AppHandle) -> Result<Preferences, String> {
+    insertion::change_shortcut(&app, shortcut, |label| {
+        save(&app, |settings| settings.shortcut = label)
+    })?;
+    announce(&app)
+}
+
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_start_with_windows(on: bool, app: AppHandle) -> Result<Preferences, String> {
+    if !autostart::is_possible() {
+        return Err("This copy of Niyeay cannot start with Windows.".to_owned());
+    }
+    autostart::turn(on).map_err(|error| format!("Windows did not save this: {error}"))?;
+    announce(&app)
+}

@@ -1,0 +1,146 @@
+//! Suggestions for the word being typed, together with the words before it.
+
+use std::sync::Arc;
+
+use crate::{Candidate, Composition, Engine, engine::Ranked, language::Context};
+
+/// A word may be typed with spaces inside it, as in `sil pak`. This many
+/// earlier pieces can belong to the word being typed.
+pub const MAX_EARLIER_PIECES: usize = 2;
+
+/// A word that was converted just before the one being typed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EarlierWord {
+    /// What the user typed.
+    pub typed: String,
+    /// What it became.
+    pub text: String,
+}
+
+/// The input of one user. Keeps its work between letters, so that a new letter
+/// only costs a few steps.
+#[derive(Debug)]
+pub struct Typing {
+    engine: Arc<Engine>,
+    current: Composition,
+    /// The current word together with the last one, two... earlier words.
+    joined: Vec<Composition>,
+    earlier: Earlier,
+}
+
+#[derive(Debug, Default)]
+struct Earlier {
+    before: String,
+    words: Vec<EarlierWord>,
+    /// For the last one, two... words: what is before them, and their cost.
+    pieces: Vec<(Context, f32)>,
+}
+
+impl Typing {
+    #[must_use]
+    pub fn new(engine: Arc<Engine>) -> Self {
+        let empty = Composition::new(Arc::clone(&engine));
+        Self {
+            engine,
+            joined: vec![empty.clone(); MAX_EARLIER_PIECES],
+            current: empty,
+            earlier: Earlier::default(),
+        }
+    }
+
+    /// Suggests like [`Composition::candidates_after`]. `before` is all text in
+    /// front of the word, and `earlier` are the words at its end that may be
+    /// pieces of this word, in the order of the text.
+    pub fn candidates(
+        &mut self,
+        typed: &str,
+        before: &str,
+        earlier: &[EarlierWord],
+        limit: usize,
+    ) -> Vec<Candidate> {
+        self.current.set(typed);
+        if self.earlier.before != before || self.earlier.words != earlier {
+            self.earlier = Earlier::new(&self.engine, before, earlier);
+        }
+        let context = self.engine.context_after(before);
+        let mut ranked = self.current.rank(context);
+        // Capital letters start a name or an English word, not the rest of a
+        // Khmer word.
+        if typed.bytes().all(|b| b.is_ascii_lowercase()) {
+            let mut whole = typed.to_owned();
+            let mut separate = String::new();
+            let pieces = earlier.iter().rev().zip(&self.earlier.pieces);
+            for (n, (word, &(context, cost))) in pieces.enumerate() {
+                whole.insert_str(0, &word.typed);
+                separate.insert_str(0, &word.text);
+                let composition = &mut self.joined[n];
+                composition.set(&whole);
+                let spaces = self.engine.space_inside_cost(n + 1);
+                for found in &composition.single_words() {
+                    let text = self.engine.text(found);
+                    // Compared with keeping the earlier words.
+                    let cost = self.engine.cost_after(context, found) + spaces - cost;
+                    // The same text without joining: only the end is new.
+                    let end = text.strip_prefix(&separate);
+                    let same = ranked
+                        .iter_mut()
+                        .find(|other| other.joins == 0 && Some(other.text.as_str()) == end);
+                    if let Some(same) = same {
+                        same.cost = same.cost.min(cost);
+                    } else {
+                        ranked.push(Ranked {
+                            cost,
+                            text,
+                            source: found.source,
+                            joins: n + 1,
+                        });
+                    }
+                }
+            }
+        }
+        self.engine.list(ranked, typed, limit)
+    }
+}
+
+impl Earlier {
+    fn new(engine: &Arc<Engine>, before: &str, words: &[EarlierWord]) -> Self {
+        let mut pieces = Vec::new();
+        let mut rest = before;
+        let mut total = 0.0;
+        for word in words.iter().rev().take(MAX_EARLIER_PIECES) {
+            // A name or an English word, not a piece of a Khmer word.
+            if word.text == word.typed && word.typed.bytes().any(|b| b.is_ascii_uppercase()) {
+                break;
+            }
+            let Some(front) = rest.trim_end_matches(' ').strip_suffix(&word.text) else {
+                break;
+            };
+            let context = engine.context_after(front);
+            let Some(cost) = cost_of(engine, word, context) else {
+                break;
+            };
+            total += cost;
+            pieces.push((context, total));
+            rest = front;
+        }
+        Self {
+            before: before.to_owned(),
+            words: words.to_vec(),
+            pieces,
+        }
+    }
+}
+
+/// The cost of what an earlier word became, or `None` if the engine would not
+/// have chosen it.
+fn cost_of(engine: &Arc<Engine>, word: &EarlierWord, context: Context) -> Option<f32> {
+    if word.text == word.typed {
+        return Some(engine.original_cost(&word.typed));
+    }
+    let composition = Composition::of(engine, &word.typed);
+    let found = composition.matches().into_iter();
+    found
+        .filter(|found| engine.text(found) == word.text)
+        .map(|found| engine.cost_after(context, &found))
+        .min_by(f32::total_cmp)
+}
