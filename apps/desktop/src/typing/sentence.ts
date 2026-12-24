@@ -13,6 +13,8 @@ export interface Converted extends Word {
   typed: string;
   /** True when the user chose it from the list. It never changes by itself. */
   picked: boolean;
+  /** True for numbers and punctuation. They are not part of a sentence. */
+  isSign: boolean;
 }
 
 export function contextBefore(text: string, position: number): string {
@@ -36,7 +38,7 @@ export function sentenceUpTo(words: Converted[], last: Converted, text: string):
   let start = last.start;
   for (const word of earlier) {
     const isNext = /^ *$/.test(text.slice(word.end, start));
-    if (!isNext || sentence.length === MAX_SENTENCE_WORDS) {
+    if (!isNext || word.isSign || sentence.length === MAX_SENTENCE_WORDS) {
       break;
     }
     sentence.unshift(word);
@@ -56,7 +58,7 @@ export function piecesBefore(words: Converted[], position: number, text: string)
     // Choosing a Khmer word uses up the space. Latin letters keep it.
     const word = words.find((other) => {
       const gap = other.text === other.typed ? " " : "";
-      return !other.picked && text.slice(other.end, start) === gap && other.end <= start;
+      return !other.picked && !other.isSign && text.slice(other.end, start) === gap && other.end <= start;
     });
     if (!word) {
       break;

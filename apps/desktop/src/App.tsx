@@ -17,7 +17,8 @@ import { useWindowForm } from "./window/useWindowForm";
 
 /** The floating icon and its typing box. */
 export default function App() {
-  const typing = useTyping();
+  const { preferences } = usePreferences();
+  const typing = useTyping(preferences?.khmerNumbers ?? false);
   const { textarea, panel, choose, finish, clear } = typing;
   const isOpen = panel.suggestions.length > 0;
 
@@ -37,7 +38,6 @@ export default function App() {
   // newest version.
   const addSpoken = useRef(typing.addSpoken);
   addSpoken.current = typing.addSpoken;
-  const { preferences } = usePreferences();
   const voice = useVoice(
     useCallback((text) => void addSpoken.current(text), []),
     preferences?.sounds ?? true,

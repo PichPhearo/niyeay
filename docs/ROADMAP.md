@@ -18,6 +18,7 @@
 - [x] Convert whole sentences
 - [x] Keep English words as typed
 - [x] Support candidate selection
+- [x] Khmer numbers and punctuation
 - [x] Remember which candidate the user picks
 - [ ] Write Rust tests
 - [x] Build input interface

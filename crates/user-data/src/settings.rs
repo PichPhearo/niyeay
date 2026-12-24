@@ -9,6 +9,7 @@ const MICROPHONE: &str = "microphone";
 const TALK_SHORTCUT: &str = "talk shortcut";
 const HOLD_TO_TALK: &str = "hold to talk";
 const REMEMBER_PICKS: &str = "remember picks";
+const KHMER_NUMBERS: &str = "khmer numbers";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Theme {
@@ -53,6 +54,8 @@ pub struct Settings {
     pub hold_to_talk: bool,
     /// Put words that the user picked before first.
     pub remember_picks: bool,
+    /// Offer ១២៣ before 123.
+    pub khmer_numbers: bool,
 }
 
 impl Default for Settings {
@@ -65,6 +68,7 @@ impl Default for Settings {
             talk_shortcut: "Ctrl+Alt+J".to_owned(),
             hold_to_talk: false,
             remember_picks: true,
+            khmer_numbers: false,
         }
     }
 }
@@ -96,6 +100,9 @@ impl Store {
                 REMEMBER_PICKS => {
                     settings.remember_picks = value.parse().unwrap_or(settings.remember_picks);
                 }
+                KHMER_NUMBERS => {
+                    settings.khmer_numbers = value.parse().unwrap_or(settings.khmer_numbers);
+                }
                 _ => {}
             }
         }
@@ -118,6 +125,7 @@ impl Store {
             (TALK_SHORTCUT, &settings.talk_shortcut),
             (HOLD_TO_TALK, name_of(settings.hold_to_talk)),
             (REMEMBER_PICKS, name_of(settings.remember_picks)),
+            (KHMER_NUMBERS, name_of(settings.khmer_numbers)),
         ] {
             change.execute(
                 "INSERT INTO settings (name, value) VALUES (?1, ?2)

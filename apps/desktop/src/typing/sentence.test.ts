@@ -8,7 +8,7 @@ function converted(text: string, parts: string[]): Converted[] {
   return parts.map((part) => {
     const start = text.indexOf(part, from);
     from = start + part.length;
-    return { text: part, start, end: from, typed: "x", picked: false };
+    return { text: part, start, end: from, typed: "x", picked: false, isSign: false };
   });
 }
 
@@ -21,6 +21,15 @@ const upToLast = (text: string, parts: string[]) => {
 describe("sentenceUpTo", () => {
   it("joins words with or without spaces between them", () => {
     expect(upToLast("កខ  គ", ["ក", "ខ", "គ"])).toEqual(["ក", "ខ", "គ"]);
+  });
+
+  it("stops at numbers and marks", () => {
+    const words = converted("ក។ខគ", ["ក", "។", "ខ", "គ"]);
+    const mark = words[1] as Converted;
+    mark.isSign = true;
+    const last = words[3] as Converted;
+    expect(sentenceUpTo(words, last, "ក។ខគ").map((word) => word.text)).toEqual(["ខ", "គ"]);
+    expect(piecesBefore([mark], 2, "ក។ខគ")).toEqual([]);
   });
 
   it("stops at anything else", () => {

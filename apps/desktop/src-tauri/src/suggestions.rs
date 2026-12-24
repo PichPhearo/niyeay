@@ -9,6 +9,7 @@ use std::{
 use niyeay_dictionary::{Dictionary, DictionaryFiles, LoadError, OwnWord, Pick};
 use niyeay_transliteration::{
     Candidate, CandidateSource, EarlierWord, Engine, MAX_EARLIER_PIECES, SentenceWord, Typing,
+    suggest_signs,
 };
 use serde::{Deserialize, Serialize};
 use tauri::State;
@@ -27,6 +28,8 @@ pub struct Suggestion {
     text: String,
     /// True for the text exactly as the user typed it.
     is_original: bool,
+    /// True for numbers and punctuation, which are not remembered.
+    is_sign: bool,
     /// How many of the earlier words it replaces.
     joins: usize,
 }
@@ -37,6 +40,17 @@ impl From<Candidate> for Suggestion {
             text: candidate.text,
             joins: candidate.joins,
             is_original: candidate.source == CandidateSource::Original,
+            is_sign: candidate.source == CandidateSource::Sign,
+        }
+    }
+}
+
+impl Suggestion {
+    /// One for a number or full stop. The typed text then is a sign as well.
+    fn sign(candidate: Candidate) -> Self {
+        Self {
+            is_sign: true,
+            ..candidate.into()
         }
     }
 }
@@ -211,7 +225,7 @@ fn built_in_dictionary() -> Result<Dictionary, LoadError> {
     })
 }
 
-/// Suggests texts for one Romanized word, best first. `before` is the text in
+/// Suggests texts for one Romanized word, number or full stop, best first. `before` is the text in
 /// front of it, and `pieces` are the last words of that text if they may belong
 /// to this word.
 #[tauri::command(async)]
@@ -219,8 +233,14 @@ pub fn suggest(
     word: &str,
     before: &str,
     pieces: Vec<Piece>,
+    khmer_numbers: bool,
     suggestions: State<'_, Suggestions>,
 ) -> Result<Vec<Suggestion>, String> {
+    if word.len() <= MAX_WORD_LENGTH
+        && let Some(signs) = suggest_signs(word, before, khmer_numbers)
+    {
+        return Ok(signs.into_iter().map(Suggestion::sign).collect());
+    }
     suggestions.with(|loaded| loaded.suggest(word, before, pieces))
 }
 

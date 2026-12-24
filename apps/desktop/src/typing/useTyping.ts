@@ -1,6 +1,13 @@
 import { useCallback, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import { keyAction, positionAfterReplacing, spokenAfter, wordBefore } from "./composition";
+import {
+  keyAction,
+  kindOf,
+  positionAfterReplacing,
+  signBefore,
+  spokenAfter,
+  wordBefore,
+} from "./composition";
 import type { Word } from "./composition";
 import { convertSentence, rememberPick, suggest } from "./engine";
 import type { Suggestion } from "./engine";
@@ -48,13 +55,13 @@ function remember(typed: string, text: string) {
 const CLOSED: Panel = { suggestions: [], selected: 0 };
 
 /**
- * Turns Romanized words in a textarea into Khmer.
+ * Turns Romanized words in a textarea into Khmer. `khmerNumbers` puts ១២៣ before 123.
  *
  * The browser owns the text, so undo, paste and selection work as usual. This
  * hook watches the word at the caret and replaces it when chosen. Earlier words
  * that the user did not pick may still change to fit the sentence.
  */
-export function useTyping() {
+export function useTyping(khmerNumbers: boolean) {
   const textarea = useRef<HTMLTextAreaElement>(null);
   const active = useRef<Active | null>(null);
   /** A word the user wants to keep as typed, until the caret leaves it. */
@@ -84,8 +91,9 @@ export function useTyping() {
   const open = useCallback((word: Word, typed: string, reopened: boolean) => {
     const text = textarea.current?.value ?? "";
     const earlier = [...converted.current, ...asTyped.current];
-    const pieces = reopened ? [] : piecesBefore(earlier, word.start, text);
-    const finished = suggest(typed, contextBefore(text, word.start), pieces);
+    const canJoin = !reopened && kindOf(typed) === "word";
+    const pieces = canJoin ? piecesBefore(earlier, word.start, text) : [];
+    const finished = suggest(typed, contextBefore(text, word.start), pieces, khmerNumbers);
     const next: Active = { word, typed, pieces, reopened, result: null, finished };
     active.current = next;
     finished.then(
@@ -104,7 +112,7 @@ export function useTyping() {
         }
       },
     );
-  }, []);
+  }, [khmerNumbers]);
 
   /**
    * Replaces a word in the text and keeps the caret where the user has it.
@@ -189,7 +197,7 @@ export function useTyping() {
       if (!replace(word, choice.text)) {
         return;
       }
-      if (isNews) {
+      if (isNews && !choice.isSign) {
         remember(typed, choice.text);
       }
       const isReplaced = (other: Word) => other === word || pieces.some((p) => p === other);
@@ -198,9 +206,10 @@ export function useTyping() {
       if (choice.isOriginal) {
         return;
       }
-      const result: Converted = { ...word, typed, picked };
+      const { isSign } = choice;
+      const result: Converted = { ...word, typed, picked, isSign };
       converted.current.push(result);
-      if (!from.reopened) {
+      if (!from.reopened && !isSign) {
         adjustSentence(result);
       }
     },
@@ -209,8 +218,8 @@ export function useTyping() {
 
   /** Remembers a word that the engine, not the user, kept as typed. */
   const keepAsTyped = useCallback((word: Word, picked: boolean) => {
-    if (!picked) {
-      asTyped.current.push({ ...word, typed: word.text, picked });
+    if (!picked && kindOf(word.text) === "word") {
+      asTyped.current.push({ ...word, typed: word.text, picked, isSign: false });
     }
   }, []);
 
@@ -237,7 +246,7 @@ export function useTyping() {
         } else {
           kept.current = from.word;
           keepAsTyped(from.word, picked);
-          if (choice && isNews) {
+          if (choice && isNews && !choice.isSign) {
             remember(from.typed, choice.text);
           }
         }
@@ -319,9 +328,10 @@ export function useTyping() {
       const isTyping = inputType === "insertText" || inputType === "deleteContentBackward";
       const from = Math.max(0, ...waiting.current.map((other) => other.end));
       const caret = element.selectionStart;
+      const start = from <= caret ? from : 0;
       const found =
         isTyping && !isComposing
-          ? wordBefore(element.value, caret, from <= caret ? from : 0)
+          ? (wordBefore(element.value, caret, start) ?? signBefore(element.value, caret, start))
           : null;
       const staysKept = found !== null && found.start === kept.current?.start;
       kept.current = staysKept ? found : null;
@@ -341,7 +351,8 @@ export function useTyping() {
         return;
       }
       const count = panel.suggestions.length;
-      const action = keyAction(event, count);
+      const kind = kindOf(from.typed);
+      const action = keyAction(event, count, kind);
       switch (action.type) {
         case "none":
           return;
@@ -364,9 +375,15 @@ export function useTyping() {
           const marked = from.result ? panel.selected : 0;
           const index = action.index === "selected" ? marked : action.index;
           const picked = action.index !== "selected" || marked !== 0 || from.reopened;
+          const isReady = from.result !== null;
           const replaced = choose(index, picked);
-          const typesSpace = event.key === " " && !replaced && !from.reopened;
-          if (!action.keepKey && !typesSpace) {
+          // A Khmer word uses up the space. Numbers and marks need it.
+          const typesSpace = event.key === " " && (!replaced || kind !== "word");
+          // Enter only starts a new line if there was nothing to choose.
+          const typesLine =
+            event.key === "Enter" && kind !== "word" && !picked && !(replaced && isReady);
+          const typesKey = !from.reopened && (typesSpace || typesLine);
+          if (!action.keepKey && !typesKey) {
             event.preventDefault();
           }
         }

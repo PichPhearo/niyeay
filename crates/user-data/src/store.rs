@@ -103,6 +103,7 @@ mod tests {
             talk_shortcut: "Alt+Shift+T".to_owned(),
             hold_to_talk: true,
             remember_picks: false,
+            khmer_numbers: true,
         };
         {
             let mut store = Store::open(&path).unwrap();

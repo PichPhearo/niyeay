@@ -2,7 +2,10 @@
 
 use std::sync::Arc;
 
-use crate::{Candidate, CandidateSource, Composition, Engine, engine::Ranked, language::Context};
+use crate::{
+    Candidate, CandidateSource, Composition, Engine, engine::Ranked, language::Context,
+    signs::add_signs,
+};
 
 /// A word may be typed with spaces inside it, as in `sil pak`. This many
 /// earlier pieces can belong to the word being typed.
@@ -108,7 +111,9 @@ impl Typing {
                 }
             }
         }
-        self.engine.list(ranked, typed, limit)
+        let mut candidates = self.engine.list(ranked, typed, limit);
+        add_signs(&self.engine, &mut candidates, before, limit);
+        candidates
     }
 }
 

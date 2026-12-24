@@ -31,7 +31,7 @@ React UI -> Tauri commands -> transliteration -> dictionary
 
 ## Transliteration design
 
-Approved, built in stages. See [ADR 2](ADR/0002-dictionary-and-khmer-text.md), [ADR 3](ADR/0003-matching-by-known-spellings.md), [ADR 4](ADR/0004-sentences-and-english-words.md), [ADR 5](ADR/0005-words-typed-in-pieces.md) [ADR 6](ADR/0006-guessed-spellings.md), [ADR 8](ADR/0008-user-data-and-own-words.md) and [ADR 9](ADR/0009-remembering-picks.md).
+Approved, built in stages. See [ADR 2](ADR/0002-dictionary-and-khmer-text.md), [ADR 3](ADR/0003-matching-by-known-spellings.md), [ADR 4](ADR/0004-sentences-and-english-words.md), [ADR 5](ADR/0005-words-typed-in-pieces.md) [ADR 6](ADR/0006-guessed-spellings.md), [ADR 8](ADR/0008-user-data-and-own-words.md), [ADR 9](ADR/0009-remembering-picks.md) and [ADR 11](ADR/0011-khmer-numbers-and-punctuation.md).
 
 - Search a dictionary for words that could match the typed letters, instead of building Khmer letter by letter.
 - Choose the words of a sentence together, and keep English words as typed.

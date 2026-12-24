@@ -4,6 +4,8 @@ export interface Suggestion {
   text: string;
   /** True for the text exactly as the user typed it. */
   isOriginal: boolean;
+  /** True for numbers and punctuation, which are not remembered. */
+  isSign: boolean;
   /** How many of the `pieces` it replaces, counted from the last one. */
   joins: number;
 }
@@ -26,12 +28,18 @@ export interface ConvertedWord {
 }
 
 /**
- * Texts for one Romanized word, best first. `before` is the text before it, and
+ * Texts for one Romanized word, number or full stop, best first. `before` is the text before it, and
  * `pieces` are the last words of that text if they may belong to this word.
+ * `khmerNumbers` puts ១២៣ before 123.
  */
-export function suggest(word: string, before: string, pieces: Piece[]): Promise<Suggestion[]> {
+export function suggest(
+  word: string,
+  before: string,
+  pieces: Piece[],
+  khmerNumbers: boolean,
+): Promise<Suggestion[]> {
   const sent = pieces.map(({ typed, text }) => ({ typed, text }));
-  return invoke<Suggestion[]>("suggest", { word, before, pieces: sent });
+  return invoke<Suggestion[]>("suggest", { word, before, pieces: sent, khmerNumbers });
 }
 
 /** Chooses the changeable words again. Returns one text for each word. */

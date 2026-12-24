@@ -11,12 +11,34 @@ use crate::{Weights, index::WordId};
 /// common words aside.
 const OWN_WORD_RARITY: f32 = 1000.0;
 
+/// Numbers as words. What follows them also follows digits, for example នាក់ and
+/// ឆ្នាំ. Without មួយ, which is mostly used like "a".
+const NUMBER_WORDS: [&str; 15] = [
+    "ពីរ",
+    "បី",
+    "បួន",
+    "ប្រាំ",
+    "ប្រាំមួយ",
+    "ប្រាំពីរ",
+    "ប្រាំបី",
+    "ប្រាំបួន",
+    "ដប់",
+    "ម្ភៃ",
+    "សាមសិប",
+    "រយ",
+    "ពាន់",
+    "ម៉ឺន",
+    "លាន",
+];
+
 /// What comes before a word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum Context {
     /// Nothing is known, for example after an English word.
     Unknown,
     SentenceStart,
+    /// Digits, such as 3 or ៣.
+    Number,
     After(WordId),
 }
 
@@ -66,6 +88,7 @@ impl Language {
                 *count = count.max(counts[*id as usize]);
             }
         }
+        add_numbers(&mut contexts, &mut pairs, ids);
         Self {
             base: (highest / total).ln(),
             own_count: (highest / OWN_WORD_RARITY).max(1.0),
@@ -106,6 +129,34 @@ impl Language {
     pub fn cost_alone(&self, word: WordId) -> f32 {
         self.cost(Context::Unknown, word)
     }
+}
+
+/// Digits are not in the data, so they are treated like all number words together.
+fn add_numbers(
+    contexts: &mut HashMap<Context, f32>,
+    pairs: &mut HashMap<(Context, WordId), f32>,
+    ids: &HashMap<&str, WordId>,
+) {
+    let numbers: Vec<Context> = NUMBER_WORDS
+        .iter()
+        .filter_map(|word| ids.get(word).map(|&id| Context::After(id)))
+        .collect();
+    let occurs: f32 = numbers.iter().filter_map(|n| contexts.get(n)).sum();
+    if occurs == 0.0 {
+        return;
+    }
+    let mut after: HashMap<WordId, f32> = HashMap::new();
+    for (&(context, second), count) in pairs.iter() {
+        if numbers.contains(&context) {
+            *after.entry(second).or_default() += count;
+        }
+    }
+    contexts.insert(Context::Number, occurs);
+    pairs.extend(
+        after
+            .into_iter()
+            .map(|(second, count)| ((Context::Number, second), count)),
+    );
 }
 
 #[expect(

@@ -10,6 +10,7 @@ use crate::{
     index::{Index, WordId},
     language::Context,
     search::{Layer, Tolerance},
+    signs::is_digit,
     split::splits,
 };
 
@@ -92,6 +93,8 @@ pub enum CandidateSource {
     Completion,
     /// The typed text is several words without spaces.
     SeveralWords,
+    /// A Khmer number or punctuation mark.
+    Sign,
     /// The text exactly as the user typed it.
     Original,
 }
@@ -394,6 +397,16 @@ impl Engine {
         };
         if matches!(last, '\n' | '។' | '៕' | '?' | '!') {
             return Context::SentenceStart;
+        }
+        if is_digit(last) {
+            let front = before.trim_end_matches(is_digit);
+            // The 3 in MP3 does not count anything.
+            let is_name = front.ends_with(|c: char| c.is_ascii_alphabetic());
+            return if is_name {
+                Context::Unknown
+            } else {
+                Context::Number
+            };
         }
         let starts: Vec<usize> = before
             .char_indices()

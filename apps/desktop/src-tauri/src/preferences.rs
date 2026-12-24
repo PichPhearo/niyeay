@@ -34,6 +34,8 @@ pub struct Preferences {
     hold_to_talk: bool,
     /// Put words that the user picked before first.
     remember_picks: bool,
+    /// Offer ១២៣ before 123.
+    khmer_numbers: bool,
 }
 
 /// Uses the saved settings when Niyeay starts. Problems must not stop it.
@@ -70,6 +72,7 @@ fn current(app: &AppHandle) -> Result<Preferences, String> {
         talk_shortcut_taken,
         hold_to_talk: settings.hold_to_talk,
         remember_picks: settings.remember_picks,
+        khmer_numbers: settings.khmer_numbers,
     })
 }
 
@@ -166,6 +169,16 @@ pub fn set_hold_to_talk(on: bool, app: AppHandle) -> Result<Preferences, String>
 pub fn set_remember_picks(on: bool, app: AppHandle) -> Result<Preferences, String> {
     save(&app, |settings| settings.remember_picks = on)?;
     picks::use_in_suggestions(&app);
+    announce(&app)
+}
+
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_khmer_numbers(on: bool, app: AppHandle) -> Result<Preferences, String> {
+    save(&app, |settings| settings.khmer_numbers = on)?;
     announce(&app)
 }
 

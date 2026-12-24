@@ -14,6 +14,11 @@ const THEMES: [Theme, string][] = [
   ["dark", "Dark"],
 ];
 
+const NUMBERS = [
+  ["latin", "123"],
+  ["khmer", "១២៣"],
+] as const;
+
 export function GeneralPage() {
   const { preferences, problem, change } = usePreferences();
   const errorOf = (command: Change) => (problem?.change === command ? problem.message : null);
@@ -87,6 +92,19 @@ export function GeneralPage() {
             <ShortcutField
               shortcut={preferences.shortcut}
               onChange={(shortcut) => void change("set_shortcut", { shortcut })}
+            />
+          </SettingRow>
+          <SettingRow
+            id="numbers"
+            title="Numbers"
+            description="Which kind comes first. The other one is the next suggestion."
+            error={errorOf("set_khmer_numbers")}
+          >
+            <Choice
+              id="numbers"
+              options={NUMBERS}
+              value={preferences.khmerNumbers ? "khmer" : "latin"}
+              onChange={(kind) => void change("set_khmer_numbers", { on: kind === "khmer" })}
             />
           </SettingRow>
           <RememberPicks

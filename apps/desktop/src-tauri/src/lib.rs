@@ -94,6 +94,7 @@ pub fn run() {
             preferences::set_talk_shortcut,
             preferences::set_hold_to_talk,
             preferences::set_remember_picks,
+            preferences::set_khmer_numbers,
             preferences::set_start_with_windows,
             preferences::set_microphone,
             own_words::own_words,

@@ -3,6 +3,14 @@ import type { Suggestion } from "./engine";
 export const SUGGESTIONS_ID = "suggestions";
 export const optionId = (index: number) => `suggestion-${index}`;
 
+/** The marks are small and look alike. */
+const SIGN_NAMES: Record<string, string> = {
+  "។": "full stop",
+  "៕": "end of the text",
+  "ៗ": "say it twice",
+  "៛": "riel",
+};
+
 interface Props {
   suggestions: Suggestion[];
   selected: number;
@@ -11,6 +19,9 @@ interface Props {
 
 /** The numbered words below the text: down the first column, then the second. */
 export function SuggestionPanel({ suggestions, selected, onChoose }: Props) {
+  // While a number is typed, the number keys belong to it.
+  const hasKeys = suggestions.some((suggestion) => !suggestion.isSign);
+
   return (
     <ul
       id={SUGGESTIONS_ID}
@@ -34,13 +45,15 @@ export function SuggestionPanel({ suggestions, selected, onChoose }: Props) {
               isSelected ? "bg-accent-soft" : "hover:bg-hover"
             }`}
           >
-            <span
-              className={`w-3 shrink-0 text-center text-[11px] font-semibold tabular-nums ${
-                isSelected ? "text-accent" : "text-muted"
-              }`}
-            >
-              {index + 1}
-            </span>
+            {hasKeys && (
+              <span
+                className={`w-3 shrink-0 text-center text-[11px] font-semibold tabular-nums ${
+                  isSelected ? "text-accent" : "text-muted"
+                }`}
+              >
+                {index + 1}
+              </span>
+            )}
             {suggestion.isOriginal ? (
               <span className="truncate text-muted">
                 <span className="sr-only">Keep as typed: </span>
@@ -53,6 +66,9 @@ export function SuggestionPanel({ suggestions, selected, onChoose }: Props) {
               >
                 {suggestion.text}
               </span>
+            )}
+            {SIGN_NAMES[suggestion.text] && (
+              <span className="truncate text-xs text-muted">{SIGN_NAMES[suggestion.text]}</span>
             )}
           </li>
         );

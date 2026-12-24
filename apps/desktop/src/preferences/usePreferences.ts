@@ -22,6 +22,8 @@ export interface Preferences {
   holdToTalk: boolean;
   /** Put words that the user picked before first. */
   rememberPicks: boolean;
+  /** Offer ១២៣ before 123. */
+  khmerNumbers: boolean;
 }
 
 /** The commands that change something, with what they need. */
@@ -34,6 +36,7 @@ interface Changes {
   set_talk_shortcut: { shortcut: string };
   set_hold_to_talk: { on: boolean };
   set_remember_picks: { on: boolean };
+  set_khmer_numbers: { on: boolean };
 }
 
 export type Change = keyof Changes;

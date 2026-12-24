@@ -502,3 +502,51 @@ fn a_picked_word_can_be_typed_in_pieces_again() {
     let joined = best(&engine);
     assert_eq!((joined.text.as_str(), joined.joins), ("ទូដេរ", 1));
 }
+
+#[test]
+fn a_repeated_word_offers_the_sign_for_it() {
+    let mut typing = Typing::new(engine());
+    let mut offers = |typed: &str, before: &str, limit| {
+        let found = typing.candidates(typed, before, &[], limit);
+        found.into_iter().map(|c| c.text).collect::<Vec<_>>()
+    };
+    assert_eq!(offers("tov", "ខ្ញុំទៅ", 5)[..2], ["ទៅ", "ៗ"]);
+    for before in ["", "ខ្ញុំ", "ទៅ ", "ទៅៗ", "ទៅ។"] {
+        let found = offers("tov", before, 5);
+        assert!(found.iter().all(|text| text != "ៗ"), "{before}");
+    }
+    // The list does not get longer, and keeps the typed letters.
+    assert_eq!(offers("der", "ដែរ", 2).len(), 3);
+    assert!(offers("der", "ដែរ", 2).contains(&"der".to_owned()));
+}
+
+#[test]
+fn a_number_decides_between_words_like_a_number_word() {
+    let dictionary = Dictionary::parse(DictionaryFiles {
+        words: "khmer\tfrequency\tsource\tstatus\n\
+                អ្នក\t900\ttest\tverified\n\
+                នាក់\t300\ttest\tverified\n\
+                បី\t100\ttest\tverified\n",
+        spellings: "latin\tkhmer\tkind\tsource\tstatus\n\
+                    neak\tអ្នក\tvariant\ttest\tverified\n\
+                    neak\tនាក់\tvariant\ttest\tverified\n\
+                    bei\tបី\tvariant\ttest\tverified\n",
+        rules: "typed\tknown\tcost\tsource\tstatus\n",
+        pairs: "first\tsecond\tcount\tsource\n\
+                បី\tនាក់\t80\ttest\n",
+        english: "",
+        sources: "[test]\nname = \"Test\"\nlicense = \"CC0-1.0\"\nversion = \"1\"\n",
+    })
+    .unwrap();
+    let engine = Arc::new(Engine::new(&dictionary));
+    let mut typing = Typing::new(Arc::clone(&engine));
+    let mut first = |before: &str| typing.candidates("neak", before, &[], 5).remove(0).text;
+    for before in ["បី", "3", "3 ", "មាន ១២", "1,500 "] {
+        assert_eq!(first(before), "នាក់", "{before}");
+    }
+    for before in ["", "3។", "MP3 ", "3 ok "] {
+        assert_eq!(first(before), "អ្នក", "{before}");
+    }
+    let sentence = [SentenceWord::Typed("neak"), SentenceWord::Typed("bei")];
+    assert_eq!(engine.convert_sentence("3 ", &sentence), ["នាក់", "បី"]);
+}
