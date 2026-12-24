@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useState } from "react";
+import { useTexts } from "../language/LanguageProvider";
 import { exportMessage, importMessage } from "./wordsFile";
 import type { Exported, Imported } from "./wordsFile";
 
@@ -17,6 +18,7 @@ export type OwnWordInput = Omit<OwnWord, "id"> & { id: number | null };
 
 /** The words that match a search, `null` until they are known. */
 export function useOwnWords(search: string) {
+  const texts = useTexts();
   const [words, setWords] = useState<OwnWord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** What the last import or export did. */
@@ -68,11 +70,11 @@ export function useOwnWords(search: string) {
     setError(null);
     try {
       const result = await invoke<Exported | null>("export_own_words");
-      setNotice(result && exportMessage(result));
+      setNotice(result && exportMessage(result, texts));
     } catch (reason) {
       setError(String(reason));
     }
-  }, []);
+  }, [texts]);
 
   /** Lets the user choose a file and adds its words. */
   const importFile = useCallback(async (): Promise<void> => {
@@ -80,12 +82,12 @@ export function useOwnWords(search: string) {
     setError(null);
     try {
       const result = await invoke<Imported | null>("import_own_words");
-      setNotice(result && importMessage(result));
+      setNotice(result && importMessage(result, texts));
       setVersion((version) => version + 1);
     } catch (reason) {
       setError(String(reason));
     }
-  }, []);
+  }, [texts]);
 
   return { words, error, notice, save, remove, exportAll, importFile };
 }

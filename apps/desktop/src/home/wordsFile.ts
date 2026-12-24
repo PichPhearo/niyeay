@@ -1,3 +1,5 @@
+import type { Text, Texts } from "../language/texts";
+
 /** Keep in step with `own_words.rs`. */
 export interface Exported {
   file: string;
@@ -16,20 +18,30 @@ export interface Imported {
   firstProblem: string | null;
 }
 
-const count = (number: number, one: string, many = `${one}s`) =>
-  `${number} ${number === 1 ? one : many}`;
+const countWords = (count: number, { t }: Texts) =>
+  t(count === 1 ? "{count} word" : "{count} words", { count });
 
-export function exportMessage({ file, words }: Exported): string {
-  return `Saved ${count(words, "word")} in ${file}.`;
+export function exportMessage({ file, words }: Exported, texts: Texts): string {
+  return texts.t("Saved {words} in {file}.", { words: countWords(words, texts), file });
 }
 
-export function importMessage(result: Imported): string {
+export function importMessage(result: Imported, texts: Texts): string {
   const { added, extended, unchanged, skipped, firstProblem } = result;
+  const { t, message } = texts;
+  const about = (text: Text, count: number) => t(text, { words: countWords(count, texts) });
   const parts = [
-    added > 0 && `Added ${count(added, "word")}.`,
-    extended > 0 && `${count(extended, "word")} got more Khmer words.`,
-    unchanged > 0 && `${count(unchanged, "word was", "words were")} already there.`,
-    skipped > 0 && `${count(skipped, "line")} could not be used. ${firstProblem ?? ""}`.trim(),
+    added > 0 && about("Added {words}.", added),
+    extended > 0 && about("{words} got more Khmer words.", extended),
+    unchanged > 0 &&
+      about(
+        unchanged === 1 ? "{words} was already there." : "{words} were already there.",
+        unchanged,
+      ),
+    skipped > 0 &&
+      t(skipped === 1 ? "{count} line could not be used." : "{count} lines could not be used.", {
+        count: skipped,
+      }),
+    firstProblem !== null && message(firstProblem),
   ].filter((part) => part !== false);
-  return parts.length > 0 ? parts.join(" ") : "There are no words in this file.";
+  return parts.length > 0 ? parts.join(" ") : t("There are no words in this file.");
 }

@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import type { PointerEvent } from "react";
+import { useTexts } from "../language/LanguageProvider";
 import { NiyeaySymbol } from "./NiyeaySymbol";
 import type { Corner, Point } from "./useWindowForm";
 
@@ -47,8 +48,9 @@ export function FloatingIcon({
   onMenu,
   onApproach,
 }: Props) {
+  const { t } = useTexts();
   const hasDot = hasText && !isOpen;
-  const label = isOpen ? "Close Niyeay" : "Open Niyeay";
+  const label = t(isOpen ? "Close Niyeay" : "Open Niyeay");
   const press = useRef<{ at: Point; isDrag: boolean } | null>(null);
 
   const onPointerMove = ({ clientX, clientY }: PointerEvent) => {
@@ -66,7 +68,7 @@ export function FloatingIcon({
   return (
     <button
       type="button"
-      aria-label={hasDot ? `${label}, has unfinished text` : label}
+      aria-label={hasDot ? t("{action}, has unfinished text", { action: label }) : label}
       aria-expanded={isOpen}
       // Keeps the caret in the text.
       onMouseDown={(event) => event.preventDefault()}

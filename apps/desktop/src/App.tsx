@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { useTexts } from "./language/LanguageProvider";
 import { usePreferences } from "./preferences/usePreferences";
 import { SUGGESTIONS_ID, SuggestionPanel, optionId } from "./typing/SuggestionPanel";
 import { useTyping } from "./typing/useTyping";
@@ -19,6 +20,7 @@ import { useWindowForm } from "./window/useWindowForm";
 
 /** The floating icon and its typing box. */
 export default function App() {
+  const { t, message } = useTexts();
   const { preferences } = usePreferences();
   const typing = useTyping(preferences?.khmerNumbers ?? false);
   const { textarea, panel, choose, finish, clear } = typing;
@@ -109,7 +111,7 @@ export default function App() {
     return () => window.removeEventListener("blur", onBlur);
   }, [isMenuShown, closeMenu]);
   const problem = typing.error ?? voice.error ?? formError ?? insertion.error;
-  const target = insertion.target === "" ? "the other app" : insertion.target;
+  const target = insertion.target === "" ? t("the other app") : insertion.target;
 
   const insertText = async () => {
     if (isRecording) {
@@ -156,14 +158,14 @@ export default function App() {
 
   const voiceStatus = isRecording
     ? isHeld
-      ? "Listening… Let go to write"
-      : "Listening… Esc cancels"
+      ? t("Listening… Let go to write")
+      : t("Listening… Esc cancels")
     : voice.stage === "writing"
-      ? "Writing…"
+      ? t("Writing…")
       : null;
   const alert = problem && (
     <p role="alert" className="text-danger">
-      {problem}
+      {message(problem)}
     </p>
   );
   // The box grows out of the middle of the icon and shrinks into it. That
@@ -229,7 +231,7 @@ export default function App() {
         }`}
       >
         <BoxHeader
-          title={voiceStatus ?? (target === null ? "Niyeay" : `To: ${target}`)}
+          title={voiceStatus ?? (target === null ? "Niyeay" : t("To: {app}", { app: target }))}
           onDrag={() => run("drag_box")}
           onClose={() => run("close_box")}
         />
@@ -239,11 +241,11 @@ export default function App() {
             autoFocus
             spellCheck={false}
             autoComplete="off"
-            aria-label="Text"
+            aria-label={t("Text")}
             aria-autocomplete="list"
             aria-controls={isOpen ? SUGGESTIONS_ID : undefined}
             aria-activedescendant={isOpen ? optionId(panel.selected) : undefined}
-            placeholder="Type here, like knhom"
+            placeholder={t("Type here, like knhom")}
             onInput={typing.onInput}
             onKeyDown={onKeyDown}
             onSelect={typing.onSelect}

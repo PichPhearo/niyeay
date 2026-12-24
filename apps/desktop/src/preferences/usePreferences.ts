@@ -1,11 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useState } from "react";
+import type { Language } from "../language/texts";
 
 export type Theme = "system" | "light" | "dark";
 
 /** What the user chose. Keep in step with `preferences.rs`. */
 export interface Preferences {
+  language: Language;
   theme: Theme;
   sounds: boolean;
   /** The keys that open Niyeay, such as `Ctrl+Alt+K`. */
@@ -33,6 +35,7 @@ export interface Preferences {
 
 /** The commands that change something, with what they need. */
 interface Changes {
+  set_language: { language: Language };
   set_theme: { theme: Theme };
   set_sounds: { on: boolean };
   set_shortcut: { shortcut: string };

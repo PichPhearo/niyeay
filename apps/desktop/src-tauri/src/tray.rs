@@ -1,8 +1,9 @@
 //! The symbol near the clock. It keeps Niyeay reachable while its windows are
 //! hidden, and is the place to quit.
 
+use niyeay_user_data::Language;
 use tauri::{
-    AppHandle, Manager, WebviewWindow, Window, WindowEvent,
+    AppHandle, Manager, WebviewWindow, Window, WindowEvent, Wry,
     menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
@@ -15,23 +16,38 @@ const SETTINGS: &str = "settings";
 const TOGGLE: &str = "toggle";
 const QUIT: &str = "quit";
 
-pub fn create(app: &AppHandle) -> tauri::Result<()> {
+fn menu(app: &AppHandle, language: Language) -> tauri::Result<Menu<Wry>> {
+    let [open, settings, toggle, quit] = match language {
+        Language::English => ["Open Niyeay", "Settings", "Show or hide the icon", "Exit"],
+        Language::Khmer => ["បើក Niyeay", "ការកំណត់", "បង្ហាញ ឬលាក់រូបតំណាង", "ចាកចេញ"],
+    };
     let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
     let line = || PredefinedMenuItem::separator(app);
-    let menu = Menu::with_items(
+    Menu::with_items(
         app,
         &[
-            &item(OPEN, "Open Niyeay")?,
-            &item(SETTINGS, "Settings")?,
+            &item(OPEN, open)?,
+            &item(SETTINGS, settings)?,
             &line()?,
-            &item(TOGGLE, "Show or hide the icon")?,
+            &item(TOGGLE, toggle)?,
             &line()?,
-            &item(QUIT, "Exit")?,
+            &item(QUIT, quit)?,
         ],
-    )?;
+    )
+}
+
+/// Without a tray symbol nothing happens.
+pub fn set_language(app: &AppHandle, language: Language) -> tauri::Result<()> {
+    match app.tray_by_id(TRAY) {
+        Some(tray) => tray.set_menu(Some(menu(app, language)?)),
+        None => Ok(()),
+    }
+}
+
+pub fn create(app: &AppHandle, language: Language) -> tauri::Result<()> {
     let mut tray = TrayIconBuilder::with_id(TRAY)
         .tooltip("Niyeay")
-        .menu(&menu)
+        .menu(&menu(app, language)?)
         .show_menu_on_left_click(false)
         .on_menu_event(on_menu_event)
         .on_tray_icon_event(|tray, event| {

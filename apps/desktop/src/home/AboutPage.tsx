@@ -1,6 +1,7 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
+import { useTexts } from "../language/LanguageProvider";
 import { DictionaryStatus } from "../typing/DictionaryStatus";
 import { NiyeaySymbol } from "../window/NiyeaySymbol";
 import { Disclosure } from "./Disclosure";
@@ -16,6 +17,7 @@ interface Licenses {
 }
 
 export function AboutPage() {
+  const { t } = useTexts();
   const [version, setVersion] = useState("");
   const [licenses, setLicenses] = useState<Licenses | null>(null);
 
@@ -25,37 +27,38 @@ export function AboutPage() {
   }, []);
 
   return (
-    <Page title="About">
+    <Page title={t("About")}>
       <div className="flex items-center gap-4">
         <NiyeaySymbol className="size-12 shrink-0" />
         <div>
           <p className="text-base font-semibold">Niyeay</p>
-          <p className="select-text text-muted">{version && `Version ${version}`}</p>
+          <p className="select-text text-muted">{version && t("Version {version}", { version })}</p>
         </div>
       </div>
       <div className="mt-6 flex max-w-prose flex-col gap-3 leading-6">
-        <p>Niyeay helps you type Khmer with Latin letters and with your voice.</p>
+        <p>{t("Niyeay helps you type Khmer with Latin letters and with your voice.")}</p>
         <p className="text-muted">
-          It works without the internet, and nothing you type is ever sent. Niyeay saves only your
-          settings, your own words and the words you pick from the suggestions, all on this computer.
+          {t(
+            "It works without the internet, and nothing you type is ever sent. Niyeay saves only your settings, your own words and the words you pick from the suggestions, all on this computer.",
+          )}
         </p>
       </div>
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 border-t border-line pt-6">
-        <dt className="text-muted">Dictionary</dt>
+        <dt className="text-muted">{t("Dictionary")}</dt>
         <dd>
           <DictionaryStatus />
         </dd>
-        <dt className="text-muted">AI model for voice</dt>
+        <dt className="text-muted">{t("AI model for voice")}</dt>
         <dd>
           <ExternalLink to="voiceModel">{VOICE_MODEL.name}</ExternalLink>
         </dd>
-        <dt className="text-muted">License</dt>
-        <dd>Apache 2.0, open source</dd>
+        <dt className="text-muted">{t("License")}</dt>
+        <dd>{t("Apache 2.0, open source")}</dd>
       </dl>
       {licenses && (
         <section aria-labelledby="licenses" className="mt-8">
           <h2 id="licenses" className="mb-1 text-muted">
-            Licenses
+            {t("Licenses")}
           </h2>
           <Disclosure title="Niyeay">
             <p className="whitespace-pre-wrap">{licenses.niyeay.trim()}</p>

@@ -1,3 +1,5 @@
+import { useTexts } from "../language/LanguageProvider";
+
 interface Props {
   /** The program that gets the text. */
   target: string;
@@ -7,7 +9,8 @@ interface Props {
 
 /** Does the same as Ctrl+Enter. */
 export function InsertButton({ target, disabled, onClick }: Props) {
-  const label = `Insert into ${target} (Ctrl+Enter)`;
+  const { t } = useTexts();
+  const label = t("Insert into {app} (Ctrl+Enter)", { app: target });
   return (
     <button
       type="button"

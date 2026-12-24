@@ -1,5 +1,6 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { ReactNode } from "react";
+import { useTexts } from "../language/LanguageProvider";
 import { useMaximized } from "./useMaximized";
 
 interface ButtonProps {
@@ -51,6 +52,7 @@ function WindowButton({ label, isClose = false, onClick, children }: ButtonProps
  * and a double click makes it large. `children` is shown on the left.
  */
 export function WindowBar({ children }: { children?: ReactNode }) {
+  const { t } = useTexts();
   const isMaximized = useMaximized();
   const act = (action: "minimize" | "toggleMaximize" | "close") => () => {
     getCurrentWindow()
@@ -63,11 +65,11 @@ export function WindowBar({ children }: { children?: ReactNode }) {
       {/* A click on the name also moves the window. */}
       <div className="pointer-events-none min-w-0 flex-1">{children}</div>
       <div className="flex h-full">
-        <WindowButton label="Minimize" onClick={act("minimize")}>
+        <WindowButton label={t("Minimize")} onClick={act("minimize")}>
           <path d="M4 8.5h8" />
         </WindowButton>
         <WindowButton
-          label={isMaximized ? "Restore" : "Maximize"}
+          label={t(isMaximized ? "Restore" : "Maximize")}
           onClick={act("toggleMaximize")}
         >
           {isMaximized ? (
@@ -79,7 +81,7 @@ export function WindowBar({ children }: { children?: ReactNode }) {
             <rect x="4" y="4" width="8" height="8" rx="1.75" />
           )}
         </WindowButton>
-        <WindowButton label="Close" isClose onClick={act("close")}>
+        <WindowButton label={t("Close")} isClose onClick={act("close")}>
           <path d="m4.5 4.5 7 7M11.5 4.5l-7 7" />
         </WindowButton>
       </div>

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
+import { useTexts } from "../language/LanguageProvider";
 import type { Corner } from "./useWindowForm";
 
 /** Where the icon is: the menu grows from there. */
@@ -19,6 +20,7 @@ interface Props {
 
 /** The menu of the floating icon. It opens beside the icon. */
 export function IconMenu({ isShown, corner, onOpen, onHide, onClose }: Props) {
+  const { t } = useTexts();
   const menu = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -67,10 +69,10 @@ export function IconMenu({ isShown, corner, onOpen, onHide, onClose }: Props) {
             : "invisible scale-90 opacity-0 transition-[scale,opacity,visibility] duration-100"
         }`}
       >
-        <Item label="Open Niyeay" onClick={onOpen}>
+        <Item label={t("Open Niyeay")} onClick={onOpen}>
           <path d="M4 3h8a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 4 3ZM6 3v10" />
         </Item>
-        <Item label="Hide to tray" onClick={onHide}>
+        <Item label={t("Hide to tray")} onClick={onHide}>
           <path d="M8 3v6M5.25 6.5 8 9.25l2.75-2.75M3 12.75h10" />
         </Item>
       </div>

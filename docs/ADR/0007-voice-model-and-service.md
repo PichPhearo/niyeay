@@ -47,6 +47,7 @@ It wrote nothing for silence, hiss and hum.
 
 - English words and numbers come out in Khmer letters. The model has no Latin letters or digits.
 - The output has no spaces. The model ends nearly every recording with ។, even a single word, so the service removes the last one.
+- It writes ។ after most questions too. `question.rs` in the app replaces it with ? when the words of the sentence clearly ask something, such as តើ, ឬទេ or អ្វី at the end. It is a list of rules, not a model. Questions that only the voice shows stay without a mark.
 - Krama was trained partly on other recordings of FLEURS, so real use may be worse. It has not been tested with a real microphone or on a slower computer.
 - Windows slows down programs without a window, here about eleven times. The service turns that off for itself while it works.
 - A graphics card is not used. It can be added later if slower computers need it.

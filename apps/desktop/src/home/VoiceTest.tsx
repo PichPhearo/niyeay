@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
+import { useTexts } from "../language/LanguageProvider";
 import { VoiceButton } from "../voice/VoiceButton";
 import { VoiceWave } from "../voice/VoiceWave";
 import { useVoice } from "../voice/useVoice";
 import { SettingRow } from "./SettingRow";
+import { TryFilm } from "./films/VoiceFilms";
 
 /** Lets the user speak and shows what Niyeay understood. Nothing is kept. */
 export function VoiceTest({ hasSounds }: { hasSounds: boolean }) {
+  const { t } = useTexts();
   const [text, setText] = useState("");
   const { stage, error, loudness, start, finish, cancel } = useVoice(setText, hasSounds);
   const isRecording = stage === "recording";
@@ -31,13 +34,14 @@ export function VoiceTest({ hasSounds }: { hasSounds: boolean }) {
       <div>
         <SettingRow
           id="voice-test"
-          title="Try it"
+          title={t("Try it")}
+          help={<TryFilm />}
           description={
             isRecording
-              ? "Listening… Click again to see the text. Esc cancels."
+              ? t("Listening… Click again to see the text. Esc cancels.")
               : isWriting
-                ? "Writing…"
-                : "Click the microphone and speak Khmer."
+                ? t("Writing…")
+                : t("Click the microphone and speak Khmer.")
           }
           error={error}
         >

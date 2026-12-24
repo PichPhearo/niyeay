@@ -89,13 +89,14 @@ mod tests {
     use std::{env, process};
 
     use super::*;
-    use crate::{Settings, Theme};
+    use crate::{Language, Settings, Theme};
 
     #[test]
     fn keeps_everything_when_it_is_opened_again() {
         let folder = env::temp_dir().join(format!("niyeay-store-{}", process::id()));
         let path = folder.join("new folder").join("test.sqlite");
         let settings = Settings {
+            language: Language::Khmer,
             theme: Theme::Dark,
             sounds: false,
             shortcut: "Ctrl+Shift+J".to_owned(),

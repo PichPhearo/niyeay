@@ -1,3 +1,5 @@
+import { useTexts } from "../language/LanguageProvider";
+
 interface Props {
   isRecording: boolean;
   /** The microphone is starting, or the recording is being turned into text. */
@@ -10,7 +12,8 @@ interface Props {
 
 /** Starts and stops a recording. */
 export function VoiceButton({ isRecording, isBusy, shortcut, onStart, onFinish }: Props) {
-  const label = isRecording ? "Stop and write" : isBusy ? "Please wait" : "Speak Khmer";
+  const { t } = useTexts();
+  const label = t(isRecording ? "Stop and write" : isBusy ? "Please wait" : "Speak Khmer");
 
   return (
     <button

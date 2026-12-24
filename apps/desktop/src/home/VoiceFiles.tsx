@@ -1,9 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { Button } from "../Button";
+import { Phrase, useTexts } from "../language/LanguageProvider";
 import { ExternalLink } from "./ExternalLink";
 import { SettingRow } from "./SettingRow";
 import { megabytes } from "./bytes";
+import { ModelFilm } from "./films/VoiceFilms";
 import { VOICE_MODEL } from "./voiceModel";
 
 interface Props {
@@ -13,6 +15,7 @@ interface Props {
 
 /** Shows which AI model writes the speech, and removes it after asking once more. */
 export function VoiceFiles({ size, canRemove }: Props) {
+  const { t } = useTexts();
   const [isAsking, setIsAsking] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,14 +35,25 @@ export function VoiceFiles({ size, canRemove }: Props) {
   return (
     <SettingRow
       id="voice-files"
-      title="AI model"
+      title={t("AI model")}
+      help={<ModelFilm />}
       description={
         <>
           <span className="block text-ink">
-            <ExternalLink to="voiceModel">{VOICE_MODEL.name}</ExternalLink> by {VOICE_MODEL.author}
+            <Phrase
+              text="{model} by {author}"
+              parts={{
+                model: <ExternalLink to="voiceModel">{VOICE_MODEL.name}</ExternalLink>,
+                author: VOICE_MODEL.author,
+              }}
+            />
           </span>
-          {megabytes(size)}, {VOICE_MODEL.license} license.{" "}
-          {canRemove ? "Typing works without it." : "Chosen with NIYEAY_VOICE_MODEL."}
+          {t(
+            canRemove
+              ? "{size}, {license} license. Typing works without it."
+              : "{size}, {license} license. Chosen with NIYEAY_VOICE_MODEL.",
+            { size: megabytes(size), license: VOICE_MODEL.license },
+          )}
         </>
       }
       error={error}
@@ -47,14 +61,14 @@ export function VoiceFiles({ size, canRemove }: Props) {
       {!canRemove ? null : isAsking ? (
         <div className="flex gap-2">
           <Button autoFocus disabled={isRemoving} onClick={() => setIsAsking(false)}>
-            Keep
+            {t("Keep")}
           </Button>
           <Button isMain disabled={isRemoving} onClick={() => void remove()}>
-            Remove
+            {t("Remove")}
           </Button>
         </div>
       ) : (
-        <Button onClick={() => setIsAsking(true)}>Remove…</Button>
+        <Button onClick={() => setIsAsking(true)}>{t("Remove…")}</Button>
       )}
     </SettingRow>
   );

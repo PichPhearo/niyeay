@@ -46,6 +46,6 @@ export function useInsertion(onOpened: () => void) {
     }
   }, []);
 
-  const problem = info.shortcutTaken ? `Another app already uses ${info.shortcut}` : null;
+  const problem = info.shortcutTaken ? `Another app already uses ${info.shortcut}.` : null;
   return { target: info.target, insert, error: error ?? problem };
 }

@@ -1,12 +1,15 @@
 import { useRef, useState } from "react";
 import { Button } from "../Button";
+import { useTexts } from "../language/LanguageProvider";
 import { Page } from "./Page";
 import { WordDialog } from "./WordDialog";
 import { WordRow } from "./WordRow";
+import { WordsFilms } from "./films/WordsFilms";
 import { useOwnWords } from "./useOwnWords";
 import type { OwnWord } from "./useOwnWords";
 
 export function MyWordsPage() {
+  const { t, message } = useTexts();
   const searchField = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const { words, error, notice, save, remove, exportAll, importFile } = useOwnWords(search);
@@ -16,27 +19,28 @@ export function MyWordsPage() {
 
   return (
     <Page
-      title="My Words"
+      title={t("My Words")}
+      help={<WordsFilms />}
       action={
         <div className="flex gap-2">
-          <Button onClick={() => void importFile()}>Import</Button>
+          <Button onClick={() => void importFile()}>{t("Import")}</Button>
           <Button disabled={isEmpty} onClick={() => void exportAll()}>
-            Export
+            {t("Export")}
           </Button>
           <Button isMain onClick={() => setEdited("new")}>
-            Add word
+            {t("Add word")}
           </Button>
         </div>
       }
     >
       <p className="-mt-4 mb-6 text-muted">
-        Choose what Niyeay writes for your own spellings, names and short forms.
+        {t("Choose what Niyeay writes for your own spellings, names and short forms.")}
       </p>
       <input
         ref={searchField}
         type="search"
-        aria-label="Search your words"
-        placeholder="Search"
+        aria-label={t("Search your words")}
+        placeholder={t("Search")}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         spellCheck={false}
@@ -44,14 +48,14 @@ export function MyWordsPage() {
       />
       {error && (
         <p role="alert" className="mt-4 text-danger">
-          {error}
+          {message(error)}
         </p>
       )}
       <p role="status" className="mt-4 text-muted empty:hidden">
         {notice}
       </p>
       {words && words.length > 0 && (
-        <ul aria-label="Your words" className="mt-2">
+        <ul aria-label={t("Your words")} className="mt-2">
           {words.map((word) => (
             <WordRow
               key={word.id}
@@ -68,7 +72,9 @@ export function MyWordsPage() {
       )}
       {words?.length === 0 && (
         <p role="status" className="py-12 text-center text-muted">
-          {isEmpty ? "You have not added any words yet." : `No words match “${search}”.`}
+          {isEmpty
+            ? t("You have not added any words yet.")
+            : t("No words match “{search}”.", { search })}
         </p>
       )}
       {edited && (

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Button } from "../Button";
+import { useTexts } from "../language/LanguageProvider";
 import { shortcutFrom } from "../preferences/shortcut";
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 
 /** Shows the shortcut. After a click it waits for the new keys. */
 export function ShortcutField({ shortcut, onChange }: Props) {
+  const { t } = useTexts();
   /** The keys held so far, or `null` when it is not waiting. */
   const [held, setHeld] = useState<string | null>(null);
   const isWaiting = held !== null;
@@ -43,7 +45,7 @@ export function ShortcutField({ shortcut, onChange }: Props) {
           isWaiting ? "text-muted" : "bg-hover font-medium"
         }`}
       >
-        {isWaiting ? (held === "" ? "Press the new keys…" : `${held}+…`) : shortcut}
+        {isWaiting ? (held === "" ? t("Press the new keys…") : `${held}+…`) : shortcut}
       </kbd>
       <Button
         onClick={(event) => {
@@ -56,7 +58,7 @@ export function ShortcutField({ shortcut, onChange }: Props) {
         onKeyUp={onKey}
         onBlur={() => setHeld(null)}
       >
-        {isWaiting ? "Cancel" : "Change"}
+        {t(isWaiting ? "Cancel" : "Change")}
       </Button>
     </div>
   );

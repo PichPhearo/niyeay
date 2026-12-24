@@ -16,7 +16,7 @@ mod words;
 mod words_file;
 
 pub use error::Error;
-pub use settings::{Settings, Theme};
+pub use settings::{Language, Settings, Theme};
 pub use store::Store;
 pub use words::SavedWord;
 pub use words_file::ImportedWords;

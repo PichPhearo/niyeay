@@ -55,7 +55,7 @@ pub fn run() {
                 own_words::use_in_suggestions(&handle);
                 picks::use_in_suggestions(&handle);
             });
-            if let Err(error) = tray::create(app.handle()) {
+            if let Err(error) = tray::create(app.handle(), preferences::language(app.handle())) {
                 eprintln!("The tray symbol could not be shown: {error}");
             }
             // Only the floating window. The main window is made when it is opened.
@@ -91,6 +91,7 @@ pub fn run() {
             home_window::open_home,
             links::open_link,
             preferences::preferences,
+            preferences::set_language,
             preferences::set_theme,
             preferences::set_sounds,
             preferences::set_shortcut,

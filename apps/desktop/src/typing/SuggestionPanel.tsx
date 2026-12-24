@@ -1,10 +1,12 @@
+import { useTexts } from "../language/LanguageProvider";
+import type { Text } from "../language/texts";
 import type { Suggestion } from "./engine";
 
 export const SUGGESTIONS_ID = "suggestions";
 export const optionId = (index: number) => `suggestion-${index}`;
 
 /** The marks are small and look alike. */
-const SIGN_NAMES: Record<string, string> = {
+const SIGN_NAMES: Partial<Record<string, Text>> = {
   "។": "full stop",
   "៕": "end of the text",
   "ៗ": "say it twice",
@@ -19,6 +21,7 @@ interface Props {
 
 /** The numbered words below the text: down the first column, then the second. */
 export function SuggestionPanel({ suggestions, selected, onChoose }: Props) {
+  const { t } = useTexts();
   // While a number is typed, the number keys belong to it.
   const hasKeys = suggestions.some((suggestion) => !suggestion.isSign);
 
@@ -26,18 +29,19 @@ export function SuggestionPanel({ suggestions, selected, onChoose }: Props) {
     <ul
       id={SUGGESTIONS_ID}
       role="listbox"
-      aria-label="Suggestions"
+      aria-label={t("Suggestions")}
       className="grid grid-flow-col grid-cols-2 grid-rows-3 gap-0.5"
     >
       {suggestions.map((suggestion, index) => {
         const isSelected = index === selected;
+        const signName = SIGN_NAMES[suggestion.text];
         return (
           <li
             key={suggestion.isOriginal ? "original" : suggestion.text}
             id={optionId(index)}
             role="option"
             aria-selected={isSelected}
-            title={suggestion.isOriginal ? "Keep as typed" : suggestion.text}
+            title={suggestion.isOriginal ? t("Keep as typed") : suggestion.text}
             // Keeps the caret in the text while clicking.
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onChoose(index)}
@@ -56,7 +60,7 @@ export function SuggestionPanel({ suggestions, selected, onChoose }: Props) {
             )}
             {suggestion.isOriginal ? (
               <span className="truncate text-muted">
-                <span className="sr-only">Keep as typed: </span>
+                <span className="sr-only">{t("Keep as typed")}: </span>
                 {suggestion.text}
               </span>
             ) : (
@@ -67,9 +71,7 @@ export function SuggestionPanel({ suggestions, selected, onChoose }: Props) {
                 {suggestion.text}
               </span>
             )}
-            {SIGN_NAMES[suggestion.text] && (
-              <span className="truncate text-xs text-muted">{SIGN_NAMES[suggestion.text]}</span>
-            )}
+            {signName && <span className="truncate text-xs text-muted">{t(signName)}</span>}
           </li>
         );
       })}

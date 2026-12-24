@@ -1,3 +1,4 @@
+import { useTexts } from "../language/LanguageProvider";
 import type { Microphone } from "../voice/useVoiceSetup";
 import { Select } from "./Select";
 import type { Option } from "./Select";
@@ -17,15 +18,16 @@ interface Props {
 }
 
 export function MicrophoneChoice({ id, microphones, chosen, onChange, onOpen }: Props) {
+  const { t } = useTexts();
   const usual = microphones.find(({ isDefault }) => isDefault);
   const isMissing = chosen !== null && microphones.every((microphone) => microphone.id !== chosen);
 
   const options: Option[] = [
-    { value: WINDOWS_DEFAULT, label: "Windows default", detail: usual?.name },
+    { value: WINDOWS_DEFAULT, label: t("Windows default"), detail: usual?.name },
     ...microphones.map(({ id: value, name }) => ({ value, label: name })),
   ];
   if (isMissing) {
-    options.push({ value: chosen, label: "Your microphone", detail: "Not connected" });
+    options.push({ value: chosen, label: t("Your microphone"), detail: t("Not connected") });
   }
 
   return (

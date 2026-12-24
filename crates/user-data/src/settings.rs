@@ -2,6 +2,7 @@ use rusqlite::params;
 
 use crate::{Error, Store};
 
+const LANGUAGE: &str = "language";
 const THEME: &str = "theme";
 const SOUNDS: &str = "sounds";
 const SHORTCUT: &str = "shortcut";
@@ -12,6 +13,32 @@ const REMEMBER_PICKS: &str = "remember picks";
 const KHMER_NUMBERS: &str = "khmer numbers";
 const CONVERT_SHORTCUT: &str = "convert shortcut";
 const CONVERT_IN_BOX: &str = "convert in box";
+
+/// The language of the menus and pages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Language {
+    #[default]
+    English,
+    Khmer,
+}
+
+impl Language {
+    /// The usual short name, as in web pages.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::English => "en",
+            Self::Khmer => "km",
+        }
+    }
+
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Self::English, Self::Khmer]
+            .into_iter()
+            .find(|language| language.name() == name)
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Theme {
@@ -43,6 +70,7 @@ impl Theme {
 /// What the user chose in the settings.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
+    pub language: Language,
     pub theme: Theme,
     /// Short sounds, for example when Niyeay starts to listen.
     pub sounds: bool,
@@ -68,6 +96,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            language: Language::English,
             theme: Theme::System,
             sounds: true,
             shortcut: "Ctrl+Alt+K".to_owned(),
@@ -98,6 +127,7 @@ impl Store {
         while let Some(row) = rows.next()? {
             let (name, value): (String, String) = (row.get(0)?, row.get(1)?);
             match name.as_str() {
+                LANGUAGE => settings.language = Language::from_name(&value).unwrap_or_default(),
                 THEME => settings.theme = Theme::from_name(&value).unwrap_or_default(),
                 SOUNDS => settings.sounds = value.parse().unwrap_or(settings.sounds),
                 SHORTCUT => settings.shortcut = value,
@@ -128,6 +158,7 @@ impl Store {
     pub fn save_settings(&mut self, settings: &Settings) -> Result<(), Error> {
         let change = self.connection.transaction()?;
         for (name, value) in [
+            (LANGUAGE, settings.language.name()),
             (THEME, settings.theme.name()),
             (SOUNDS, name_of(settings.sounds)),
             (SHORTCUT, &settings.shortcut),
@@ -171,7 +202,8 @@ mod tests {
     fn unknown_values_do_no_harm() {
         let store = Store::in_memory().unwrap();
         let rows = "INSERT INTO settings VALUES
-                    ('theme', 'pink'), ('sounds', 'loud'), ('hold to talk', 'maybe'), ('from the future', '1')";
+                    ('language', 'xx'), ('theme', 'pink'),
+                    ('sounds', 'loud'), ('hold to talk', 'maybe'), ('from the future', '1')";
         store.connection.execute(rows, []).unwrap();
         assert_eq!(store.settings().unwrap(), Settings::default());
     }
@@ -188,7 +220,10 @@ mod tests {
     }
 
     #[test]
-    fn theme_names_can_be_read_again() {
+    fn names_can_be_read_again() {
+        for language in [Language::English, Language::Khmer] {
+            assert_eq!(Language::from_name(language.name()), Some(language));
+        }
         for theme in [Theme::System, Theme::Light, Theme::Dark] {
             assert_eq!(Theme::from_name(theme.name()), Some(theme));
         }

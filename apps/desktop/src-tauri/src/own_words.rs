@@ -2,12 +2,12 @@
 
 use std::fs;
 
-use niyeay_user_data::{ImportedWords, SavedWord};
+use niyeay_user_data::{ImportedWords, Language, SavedWord};
 use rfd::{AsyncFileDialog, FileHandle};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, WebviewWindow};
 
-use crate::{suggestions::Suggestions, user_data};
+use crate::{preferences, suggestions::Suggestions, user_data};
 
 const FILE_NAME: &str = "niyeay-words.csv";
 /// Room for many thousands of words. Larger files are something else.
@@ -110,11 +110,15 @@ impl From<ImportedWords> for Imported {
 /// Lets the user save all own words as a file. `None` if they cancel.
 #[tauri::command]
 pub async fn export_own_words(window: WebviewWindow) -> Result<Option<Exported>, String> {
+    let (title, table) = match preferences::language(window.app_handle()) {
+        Language::English => ("Export your words", "Table (CSV)"),
+        Language::Khmer => ("នាំចេញពាក្យរបស់អ្នក", "តារាង (CSV)"),
+    };
     let dialog = AsyncFileDialog::new()
         .set_parent(&window)
-        .set_title("Export your words")
+        .set_title(title)
         .set_file_name(FILE_NAME)
-        .add_filter("Table (CSV)", &["csv"]);
+        .add_filter(table, &["csv"]);
     let Some(file) = dialog.save_file().await else {
         return Ok(None);
     };
@@ -129,10 +133,14 @@ pub async fn export_own_words(window: WebviewWindow) -> Result<Option<Exported>,
 /// Lets the user choose a file and adds its words. `None` if they cancel.
 #[tauri::command]
 pub async fn import_own_words(window: WebviewWindow) -> Result<Option<Imported>, String> {
+    let (title, table) = match preferences::language(window.app_handle()) {
+        Language::English => ("Import words", "Table (CSV) or text"),
+        Language::Khmer => ("នាំចូលពាក្យ", "តារាង (CSV) ឬអត្ថបទ"),
+    };
     let dialog = AsyncFileDialog::new()
         .set_parent(&window)
-        .set_title("Import words")
-        .add_filter("Table (CSV) or text", &["csv", "tsv", "txt"]);
+        .set_title(title)
+        .add_filter(table, &["csv", "tsv", "txt"]);
     let Some(file) = dialog.pick_file().await else {
         return Ok(None);
     };

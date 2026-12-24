@@ -6,11 +6,13 @@ import { GeneralPage } from "./GeneralPage";
 import { MyWordsPage } from "./MyWordsPage";
 import { Sidebar } from "./Sidebar";
 import type { PageName } from "./Sidebar";
+import { TypingPage } from "./TypingPage";
 import { VoicePage } from "./VoicePage";
 import { WindowBar } from "./WindowBar";
 
 const PAGES = {
   general: GeneralPage,
+  typing: TypingPage,
   words: MyWordsPage,
   voice: VoicePage,
   about: AboutPage,

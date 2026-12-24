@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Button } from "../Button";
+import { useTexts } from "../language/LanguageProvider";
 import { IconButton } from "./IconButton";
 import { WindowBar } from "./WindowBar";
 import type { OwnWord, OwnWordInput } from "./useOwnWords";
@@ -22,6 +23,7 @@ interface Props {
 
 /** Adds or edits a word. Rust checks the input. */
 export function WordDialog({ word, onSave, onClose }: Props) {
+  const { t, message } = useTexts();
   const dialog = useRef<HTMLDialogElement>(null);
   const [latin, setLatin] = useState(word?.latin ?? "");
   const [texts, setTexts] = useState(() =>
@@ -72,10 +74,10 @@ export function WordDialog({ word, onSave, onClose }: Props) {
         className="flex flex-col gap-5"
       >
         <h2 id="word-title" className="text-base font-semibold">
-          {word ? "Edit word" : "Add word"}
+          {t(word ? "Edit word" : "Add word")}
         </h2>
         <label className="flex flex-col gap-1.5">
-          <span className="font-medium">When I type</span>
+          <span className="font-medium">{t("When I type")}</span>
           <input
             autoFocus
             value={latin}
@@ -83,17 +85,17 @@ export function WordDialog({ word, onSave, onClose }: Props) {
             maxLength={MAX_LETTERS}
             spellCheck={false}
             autoComplete="off"
-            placeholder="Latin letters, like knhom"
+            placeholder={t("Latin letters, like knhom")}
             className={FIELD}
           />
         </label>
         <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 font-medium">Write in Khmer</legend>
+          <legend className="mb-1.5 font-medium">{t("Write in Khmer")}</legend>
           {texts.map(({ id, text }, index) => (
             <div key={id} className="flex items-center gap-1">
               <input
                 lang="km"
-                aria-label={`Khmer word ${index + 1}`}
+                aria-label={t("Khmer word {number}", { number: index + 1 })}
                 value={text}
                 onChange={({ target }) =>
                   setTexts(texts.map((other) => (other.id === id ? { id, text: target.value } : other)))
@@ -106,14 +108,14 @@ export function WordDialog({ word, onSave, onClose }: Props) {
               {texts.length > 1 && (
                 <>
                   <IconButton
-                    label={`Move word ${index + 1} up`}
+                    label={t("Move word {number} up", { number: index + 1 })}
                     disabled={index === 0}
                     onClick={() => moveUp(index)}
                   >
                     <path d="M8 13V3.5M4 7.25 8 3.25l4 4" />
                   </IconButton>
                   <IconButton
-                    label={`Remove word ${index + 1}`}
+                    label={t("Remove word {number}", { number: index + 1 })}
                     onClick={() => setTexts(texts.filter((other) => other.id !== id))}
                   >
                     <path d="m4.5 4.5 7 7M11.5 4.5l-7 7" />
@@ -124,26 +126,26 @@ export function WordDialog({ word, onSave, onClose }: Props) {
           ))}
           {texts.length > 1 && (
             <p className="text-[13px] text-muted">
-              The first one is written automatically. The others are suggestions.
+              {t("The first one is written automatically. The others are suggestions.")}
             </p>
           )}
           {texts.length < MAX_TEXTS && (
             <div className="mt-1">
               <Button onClick={() => setTexts([...texts, { id: nextId.current++, text: "" }])}>
-                Add another Khmer word
+                {t("Add another Khmer word")}
               </Button>
             </div>
           )}
         </fieldset>
         {error && (
           <p role="alert" className="text-danger">
-            {error}
+            {message(error)}
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t("Cancel")}</Button>
           <Button isMain type="submit" disabled={isSaving}>
-            Save
+            {t("Save")}
           </Button>
         </div>
       </form>

@@ -1,7 +1,20 @@
 @import "tailwindcss";
 
+/* A part of a page can have its own colours, as in the films of the help. */
 :root {
   color-scheme: light dark;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root,
+[data-theme] {
   /* Black and white. Only problems have a colour. */
   --page: light-dark(#f5f5f5, #161616);
   --surface: light-dark(#ffffff, #1f1f1f);
@@ -21,6 +34,12 @@
     0 8px 24px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.5));
   --dialog-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.12)),
     0 16px 48px rgb(0 0 0 / 0.25);
+}
+
+/* Khmer has signs above and below its letters, also in small texts. */
+:root:lang(km) {
+  --text-xs--line-height: 1.6;
+  --text-sm--line-height: 1.6;
 }
 
 @layer base {
@@ -68,6 +87,8 @@
   --font-khmer: "Leelawadee UI", "Noto Sans Khmer", "Khmer OS", system-ui, sans-serif;
   --ease-grow: cubic-bezier(0.2, 0.9, 0.25, 1);
   --ease-shrink: cubic-bezier(0.45, 0, 0.4, 1);
+  /* The mouse in the films of the help, and what it selects. */
+  --ease-film: cubic-bezier(0.77, 0, 0.175, 1);
   --animate-fade: fade 180ms ease-out;
 
   @keyframes fade {

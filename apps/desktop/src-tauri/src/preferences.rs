@@ -1,13 +1,13 @@
-//! What the user can choose on the pages "General" and "Voice".
+//! What the user can choose on the pages "General", "Typing" and "Voice".
 
-use niyeay_user_data::{Settings, Theme};
+use niyeay_user_data::{Language, Settings, Theme};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 use crate::{
     autostart, insertion, picks,
     shortcuts::{self, Action},
-    user_data, voice,
+    tray, user_data, voice,
 };
 
 /// Sent to the pages with the new [`Preferences`].
@@ -16,6 +16,8 @@ const CHANGED: &str = "preferences-changed";
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Preferences {
+    /// `en` or `km`.
+    language: &'static str,
     /// `system`, `light` or `dark`.
     theme: &'static str,
     sounds: bool,
@@ -53,6 +55,13 @@ pub fn apply(app: &AppHandle) {
     shortcuts::register(app, &settings);
 }
 
+/// For the few texts that are not on a page.
+pub fn language(app: &AppHandle) -> Language {
+    user_data::with(app, |store| store.settings())
+        .map(|settings| settings.language)
+        .unwrap_or_default()
+}
+
 fn window_theme(theme: Theme) -> Option<tauri::Theme> {
     match theme {
         Theme::System => None,
@@ -67,6 +76,7 @@ fn current(app: &AppHandle) -> Result<Preferences, String> {
     let (talk_shortcut, talk_shortcut_taken) = shortcuts::state(app, Action::Talk);
     let (convert_shortcut, convert_shortcut_taken) = shortcuts::state(app, Action::Convert);
     Ok(Preferences {
+        language: settings.language.name(),
         theme: settings.theme.name(),
         sounds: settings.sounds,
         shortcut,
@@ -108,6 +118,18 @@ pub fn announce(app: &AppHandle) -> Result<Preferences, String> {
 )]
 pub fn preferences(app: AppHandle) -> Result<Preferences, String> {
     current(&app)
+}
+
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_language(language: &str, app: AppHandle) -> Result<Preferences, String> {
+    let language = Language::from_name(language).ok_or("This language does not exist.")?;
+    save(&app, |settings| settings.language = language)?;
+    tray::set_language(&app, language).map_err(|error| error.to_string())?;
+    announce(&app)
 }
 
 #[tauri::command(async)]

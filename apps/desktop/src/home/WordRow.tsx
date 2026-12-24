@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "../Button";
+import { useTexts } from "../language/LanguageProvider";
 import { IconButton } from "./IconButton";
 import type { OwnWord } from "./useOwnWords";
 
@@ -11,6 +12,7 @@ interface Props {
 
 /** One word of the list. Deleting asks once more. */
 export function WordRow({ word, onEdit, onDelete }: Props) {
+  const { t } = useTexts();
   const [isDeleting, setIsDeleting] = useState(false);
   const [first, ...others] = word.khmer;
 
@@ -30,18 +32,18 @@ export function WordRow({ word, onEdit, onDelete }: Props) {
         {isDeleting ? (
           <>
             <Button autoFocus onClick={() => setIsDeleting(false)}>
-              Keep
+              {t("Keep")}
             </Button>
-            <Button isMain aria-label={`Delete ${word.latin}`} onClick={onDelete}>
-              Delete
+            <Button isMain aria-label={t("Delete {word}", { word: word.latin })} onClick={onDelete}>
+              {t("Delete")}
             </Button>
           </>
         ) : (
           <>
-            <IconButton label={`Edit ${word.latin}`} onClick={onEdit}>
+            <IconButton label={t("Edit {word}", { word: word.latin })} onClick={onEdit}>
               <path d="m3 13 .75-3L10.5 3.25l2.25 2.25L6 12.25 3 13ZM9 4.75 11.25 7" />
             </IconButton>
-            <IconButton label={`Delete ${word.latin}`} onClick={() => setIsDeleting(true)}>
+            <IconButton label={t("Delete {word}", { word: word.latin })} onClick={() => setIsDeleting(true)}>
               <path d="M3 4.5h10M6.25 4.5V3h3.5v1.5M4.5 4.5 5 13h6l.5-8.5M6.75 7v3.5M9.25 7v3.5" />
             </IconButton>
           </>

@@ -8,6 +8,7 @@
 mod download;
 mod install;
 mod parts;
+mod question;
 mod recorder;
 mod service;
 pub mod setup;
@@ -382,7 +383,8 @@ pub fn finish_recording(
 ) -> Result<String, VoiceError> {
     let recording = lock(&voice.recording).take(window.label());
     let sound = recording.ok_or(VoiceError::NotRecording)?.finish()?;
-    voice.service.transcribe(&app, &sound)
+    let text = voice.service.transcribe(&app, &sound)?;
+    Ok(question::mark_questions(&text))
 }
 
 /// Used when the user changes their mind.

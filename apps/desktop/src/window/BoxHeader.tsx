@@ -1,3 +1,5 @@
+import { useTexts } from "../language/LanguageProvider";
+
 interface Props {
   title: string;
   onDrag: () => void;
@@ -28,11 +30,12 @@ export function BoxHeader({ title, onDrag, onClose }: Props) {
 }
 
 function CloseButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTexts();
   return (
     <button
       type="button"
-      aria-label="Close to icon"
-      title="Close to icon"
+      aria-label={t("Close to icon")}
+      title={t("Close to icon")}
       onClick={onClick}
       className="grid size-6 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
     >

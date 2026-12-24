@@ -1,3 +1,4 @@
+import { useTexts } from "../language/LanguageProvider";
 import { usePreferences } from "../preferences/usePreferences";
 import type { Change } from "../preferences/usePreferences";
 import { useVoiceSetup } from "../voice/useVoiceSetup";
@@ -9,28 +10,25 @@ import { ShortcutField } from "./ShortcutField";
 import { VoiceFiles } from "./VoiceFiles";
 import { VoiceInstall } from "./VoiceInstall";
 import { VoiceTest } from "./VoiceTest";
-
-const WAYS_TO_TALK = [
-  ["press", "Press to talk"],
-  ["hold", "Hold to talk"],
-] as const;
+import { MicrophoneFilm, TalkFilm, WaysToTalkFilms } from "./films/VoiceFilms";
 
 export function VoicePage() {
+  const { t, message } = useTexts();
   const { preferences, problem, change } = usePreferences();
   const { setup, error, refresh } = useVoiceSetup();
   const errorOf = (command: Change) => (problem?.change === command ? problem.message : null);
   const loadError = error ?? (problem?.change === null ? problem.message : null);
 
   return (
-    <Page title="Voice">
+    <Page title={t("Voice")}>
       {loadError && (
         <p role="alert" className="text-danger">
-          {loadError}
+          {message(loadError)}
         </p>
       )}
       {setup?.status === "notAvailable" && (
         <p className="max-w-prose leading-6">
-          Voice typing is not available for this kind of computer yet.
+          {t("Voice typing is not available for this kind of computer yet.")}
         </p>
       )}
       {setup?.status === "notInstalled" && (
@@ -40,14 +38,15 @@ export function VoicePage() {
         <>
           <SettingRow
             id="microphone"
-            title="Microphone"
+            title={t("Microphone")}
+            help={<MicrophoneFilm />}
             description={
               setup.microphones.length === 0
-                ? "No microphone was found."
+                ? t("No microphone was found.")
                 : preferences.microphone !== null &&
                     setup.microphones.every(({ id }) => id !== preferences.microphone)
-                  ? "Your microphone is not connected. Until it is back, Niyeay uses the Windows default."
-                  : "Used from the next recording on."
+                  ? t("Your microphone is not connected. Until it is back, Niyeay uses the Windows default.")
+                  : t("Used from the next recording on.")
             }
             error={errorOf("set_microphone")}
           >
@@ -61,12 +60,15 @@ export function VoicePage() {
           </SettingRow>
           <SettingRow
             id="talk-shortcut"
-            title="Talk shortcut"
-            description="Start speaking from any app."
+            title={t("Talk shortcut")}
+            help={
+              <TalkFilm shortcut={preferences.talkShortcut} isHeld={preferences.holdToTalk} />
+            }
+            description={t("Start speaking from any app.")}
             error={
               errorOf("set_talk_shortcut") ??
               (preferences.talkShortcutTaken
-                ? "This shortcut is already in use. Choose another one."
+                ? t("This shortcut is already in use. Choose another one.")
                 : null)
             }
           >
@@ -77,17 +79,21 @@ export function VoicePage() {
           </SettingRow>
           <SettingRow
             id="way-to-talk"
-            title="How the shortcut works"
+            title={t("How the shortcut works")}
+            help={<WaysToTalkFilms shortcut={preferences.talkShortcut} />}
             description={
               preferences.holdToTalk
-                ? "Hold the keys while you speak. Let go to write."
-                : "Press once to speak. Press again to write."
+                ? t("Hold the keys while you speak. Let go to write.")
+                : t("Press once to speak. Press again to write.")
             }
             error={errorOf("set_hold_to_talk")}
           >
             <Choice
               id="way-to-talk"
-              options={WAYS_TO_TALK}
+              options={[
+                ["press", t("Press to talk")],
+                ["hold", t("Hold to talk")],
+              ]}
               value={preferences.holdToTalk ? "hold" : "press"}
               onChange={(way) => void change("set_hold_to_talk", { on: way === "hold" })}
             />
@@ -100,8 +106,9 @@ export function VoicePage() {
       )}
       {setup?.status === "ready" && (
         <p className="mt-6 max-w-prose text-[13px] leading-5 text-muted">
-          Voice typing works on your computer. Your recordings are never saved or sent. Its memory
-          is free again after five minutes without use.
+          {t(
+            "Voice typing works on your computer. Your recordings are never saved or sent. Its memory is free again after five minutes without use.",
+          )}
         </p>
       )}
     </Page>
