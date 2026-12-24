@@ -85,6 +85,7 @@ mod tests {
             theme: Theme::Dark,
             sounds: false,
             shortcut: "Ctrl+Shift+J".to_owned(),
+            microphone: Some("wasapi:{1}".to_owned()),
         };
         {
             let mut store = Store::open(&path).unwrap();

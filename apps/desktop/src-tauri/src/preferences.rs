@@ -1,10 +1,10 @@
-//! What the user can choose on the page "General".
+//! What the user can choose on the pages "General" and "Voice".
 
 use niyeay_user_data::{Settings, Theme};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
-use crate::{autostart, insertion, user_data};
+use crate::{autostart, insertion, user_data, voice};
 
 /// Sent to the pages with the new [`Preferences`].
 const CHANGED: &str = "preferences-changed";
@@ -21,6 +21,8 @@ pub struct Preferences {
     starts_with_windows: bool,
     /// False if this copy of Niyeay cannot start with Windows.
     can_start_with_windows: bool,
+    /// The `id` of a microphone, or `None` for the one that Windows uses.
+    microphone: Option<String>,
 }
 
 /// Uses the saved settings when Niyeay starts. Problems must not stop it.
@@ -51,6 +53,7 @@ fn current(app: &AppHandle) -> Result<Preferences, String> {
         shortcut_taken,
         starts_with_windows: autostart::is_possible() && autostart::is_on(),
         can_start_with_windows: autostart::is_possible(),
+        microphone: settings.microphone,
     })
 }
 
@@ -124,5 +127,19 @@ pub fn set_start_with_windows(on: bool, app: AppHandle) -> Result<Preferences, S
         return Err("This copy of Niyeay cannot start with Windows.".to_owned());
     }
     autostart::turn(on).map_err(|error| format!("Windows did not save this: {error}"))?;
+    announce(&app)
+}
+
+/// Used from the next recording on.
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_microphone(id: Option<String>, app: AppHandle) -> Result<Preferences, String> {
+    if id.as_ref().is_some_and(|id| !voice::is_connected(id)) {
+        return Err("This microphone is not connected.".to_owned());
+    }
+    save(&app, |settings| settings.microphone = id)?;
     announce(&app)
 }

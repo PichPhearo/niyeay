@@ -13,6 +13,8 @@ export interface Preferences {
   shortcutTaken: boolean;
   startsWithWindows: boolean;
   canStartWithWindows: boolean;
+  /** The `id` of a microphone, or `null` for the one that Windows uses. */
+  microphone: string | null;
 }
 
 /** The commands that change something, with what they need. */
@@ -21,6 +23,7 @@ interface Changes {
   set_sounds: { on: boolean };
   set_shortcut: { shortcut: string };
   set_start_with_windows: { on: boolean };
+  set_microphone: { id: string | null };
 }
 
 export type Change = keyof Changes;

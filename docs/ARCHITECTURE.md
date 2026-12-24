@@ -62,12 +62,17 @@ Not built yet: learning from the user's choices, words without a known spelling,
 - They talk over standard input and output, so no network port is open. After five minutes without use the service ends and frees its memory. It also ends when Niyeay does.
 - The sound stays in memory and is never saved. Sound and text are never logged.
 
-Not built yet: installing the service and the model for users, choosing a microphone, and a shortcut for speaking. Release builds do not show the button.
+- The user can choose a microphone on the page "Voice". Its system name is saved with the settings. If it is not connected, Niyeay uses the one of Windows.
+- A recording belongs to the window that started it. The typing box and the page "Voice" cannot end or read each other's recording, but a new one ends the old one.
+
+Not built yet: installing the service and the model for users, and a shortcut for speaking. Release builds do not show the button.
 
 ## Main window
 
 - The main window (`home.html`, `src/home`) has the pages General, My Words, Voice and About. In the code it is called `home`, because the floating window has the name `main`.
 - `home_window.rs` makes it when it is first opened, so typing alone does not need its memory. Closing it hides it.
+- The page "Voice" lets the user choose a microphone and try it. The text it shows is not kept.
+- The page "About" shows the licenses of Niyeay and of the works in `THIRD_PARTY_NOTICES.md`. Both files are part of the program (`about.rs`).
 - `preferences.rs` saves each change and sends it to both windows. Tauri sets the light or dark theme, and `styles.css` follows it.
 - `autostart.rs` writes the usual `Run` entry of Windows. Development builds cannot start with Windows, because they need the development server.
 - For the shortcut and for inserting text, the main window counts as another program. The user can fill its fields with the typing box.

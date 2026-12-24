@@ -5,6 +5,7 @@ use crate::{Error, Store};
 const THEME: &str = "theme";
 const SOUNDS: &str = "sounds";
 const SHORTCUT: &str = "shortcut";
+const MICROPHONE: &str = "microphone";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Theme {
@@ -41,6 +42,8 @@ pub struct Settings {
     pub sounds: bool,
     /// The keys that open Niyeay, such as `Ctrl+Alt+K`.
     pub shortcut: String,
+    /// The name that the system gave the microphone, or `None` for its usual one.
+    pub microphone: Option<String>,
 }
 
 impl Default for Settings {
@@ -49,6 +52,7 @@ impl Default for Settings {
             theme: Theme::System,
             sounds: true,
             shortcut: "Ctrl+Alt+K".to_owned(),
+            microphone: None,
         }
     }
 }
@@ -72,6 +76,7 @@ impl Store {
                 THEME => settings.theme = Theme::from_name(&value).unwrap_or_default(),
                 SOUNDS => settings.sounds = value.parse().unwrap_or(settings.sounds),
                 SHORTCUT => settings.shortcut = value,
+                MICROPHONE => settings.microphone = Some(value).filter(|id| !id.is_empty()),
                 _ => {}
             }
         }
@@ -87,6 +92,10 @@ impl Store {
             (THEME, settings.theme.name()),
             (SOUNDS, if settings.sounds { "true" } else { "false" }),
             (SHORTCUT, &settings.shortcut),
+            (
+                MICROPHONE,
+                settings.microphone.as_deref().unwrap_or_default(),
+            ),
         ] {
             change.execute(
                 "INSERT INTO settings (name, value) VALUES (?1, ?2)
@@ -115,6 +124,17 @@ mod tests {
                     ('theme', 'pink'), ('sounds', 'loud'), ('from the future', '1')";
         store.connection.execute(rows, []).unwrap();
         assert_eq!(store.settings().unwrap(), Settings::default());
+    }
+
+    #[test]
+    fn the_usual_microphone_can_be_chosen_again() {
+        let mut store = Store::in_memory().unwrap();
+        let mut settings = Settings::default();
+        for microphone in [Some("wasapi:{1}".to_owned()), None] {
+            settings.microphone = microphone;
+            store.save_settings(&settings).unwrap();
+            assert_eq!(store.settings().unwrap(), settings);
+        }
     }
 
     #[test]

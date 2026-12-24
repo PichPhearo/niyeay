@@ -1,4 +1,4 @@
-//! Records the default microphone into memory. Nothing is written to disk.
+//! Records a microphone into memory. Nothing is written to disk.
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -7,11 +7,52 @@ use cpal::{
     traits::{DeviceTrait, HostTrait, StreamTrait},
 };
 
+use serde::Serialize;
+
 use super::{VoiceError, sound};
 
 /// A recording can never grow past this. The page stops it earlier. Must stay
 /// below `LONGEST_SECONDS` in `audio.py`.
 const LONGEST_SECONDS: usize = 130;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Microphone {
+    /// Stays the same when it is plugged in again.
+    pub id: String,
+    name: String,
+    /// Whether Windows uses it when nothing else is chosen.
+    is_default: bool,
+}
+
+/// The connected microphones. This does not turn them on.
+pub fn microphones() -> Vec<Microphone> {
+    let host = cpal::default_host();
+    let default = host
+        .default_input_device()
+        .and_then(|device| device.id().ok());
+    let Ok(devices) = host.input_devices() else {
+        return Vec::new();
+    };
+    devices
+        .filter_map(|device| {
+            let id = device.id().ok()?;
+            Some(Microphone {
+                name: device.description().ok()?.name().to_owned(),
+                is_default: default.as_ref() == Some(&id),
+                id: id.to_string(),
+            })
+        })
+        .collect()
+}
+
+/// The chosen microphone, or the one of Windows if it is not connected.
+fn find(chosen: Option<&str>) -> Option<cpal::Device> {
+    let host = cpal::default_host();
+    chosen
+        .and_then(|id| host.device_by_id(&id.parse().ok()?))
+        .or_else(|| host.default_input_device())
+}
 
 /// A running recording. Dropping it turns the microphone off.
 pub struct Recording {
@@ -32,10 +73,9 @@ struct Captured {
 }
 
 impl Recording {
-    pub fn start() -> Result<Self, VoiceError> {
-        let device = cpal::default_host()
-            .default_input_device()
-            .ok_or(VoiceError::NoMicrophone)?;
+    /// `microphone` is the `id` of a [`Microphone`].
+    pub fn start(microphone: Option<&str>) -> Result<Self, VoiceError> {
+        let device = find(microphone).ok_or(VoiceError::NoMicrophone)?;
         let supported = device
             .default_input_config()
             .map_err(|error| describe(&error))?;

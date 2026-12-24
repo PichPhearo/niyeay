@@ -178,7 +178,7 @@ pub fn start_as_icon(window: &WebviewWindow) -> Result<(), String> {
 
 /// Hides the window. Its text stays.
 pub fn hide(window: &WebviewWindow) -> Result<(), String> {
-    window.state::<Voice>().cancel();
+    window.state::<Voice>().cancel(window.label());
     window.hide().map_err(|error| error.to_string())?;
     let form = window.state::<WindowMode>().lock().form;
     // The full window stays as it is: leaving the maximized state would show it.
@@ -212,7 +212,7 @@ pub fn change(window: &WebviewWindow, form: Form) -> Result<(), String> {
         mode.form = form;
         // The microphone must never stay on without its stop button.
         if form == Form::Icon {
-            window.state::<Voice>().cancel();
+            window.state::<Voice>().cancel(window.label());
         }
     }
     // Also without a change: the page may be in the middle of an animation.

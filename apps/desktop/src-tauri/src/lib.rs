@@ -1,3 +1,4 @@
+mod about;
 mod autostart;
 mod click_area;
 mod external_window;
@@ -68,6 +69,7 @@ pub fn run() {
             insertion::insertion_info,
             insertion::paste_into_target,
             voice::has_voice,
+            voice::voice_setup,
             voice::start_recording,
             voice::recording_level,
             voice::finish_recording,
@@ -77,9 +79,11 @@ pub fn run() {
             preferences::set_sounds,
             preferences::set_shortcut,
             preferences::set_start_with_windows,
+            preferences::set_microphone,
             own_words::own_words,
             own_words::save_own_word,
-            own_words::delete_own_word
+            own_words::delete_own_word,
+            about::licenses
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

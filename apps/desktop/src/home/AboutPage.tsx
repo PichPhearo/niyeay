@@ -1,18 +1,37 @@
 import { getVersion } from "@tauri-apps/api/app";
+import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { DictionaryStatus } from "../typing/DictionaryStatus";
+import { NiyeaySymbol } from "../window/NiyeaySymbol";
+import { Disclosure } from "./Disclosure";
 import { Page } from "./Page";
+import { noticesFrom } from "./notices";
+
+/** Keep in step with `about.rs`. */
+interface Licenses {
+  niyeay: string;
+  thirdParty: string;
+}
 
 export function AboutPage() {
   const [version, setVersion] = useState("");
+  const [licenses, setLicenses] = useState<Licenses | null>(null);
 
   useEffect(() => {
     getVersion().then(setVersion, () => undefined);
+    invoke<Licenses>("licenses").then(setLicenses, () => undefined);
   }, []);
 
   return (
     <Page title="About">
-      <div className="flex max-w-prose flex-col gap-3 leading-6">
+      <div className="flex items-center gap-4">
+        <NiyeaySymbol className="size-12 shrink-0" />
+        <div>
+          <p className="text-base font-semibold">Niyeay</p>
+          <p className="select-text text-muted">{version && `Version ${version}`}</p>
+        </div>
+      </div>
+      <div className="mt-6 flex max-w-prose flex-col gap-3 leading-6">
         <p>Niyeay helps you type Khmer with Latin letters and with your voice.</p>
         <p className="text-muted">
           It works without the internet. What you type is never saved or sent. Your settings and
@@ -20,8 +39,6 @@ export function AboutPage() {
         </p>
       </div>
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 border-t border-line pt-6">
-        <dt className="text-muted">Version</dt>
-        <dd>{version}</dd>
         <dt className="text-muted">Dictionary</dt>
         <dd>
           <DictionaryStatus />
@@ -29,6 +46,23 @@ export function AboutPage() {
         <dt className="text-muted">License</dt>
         <dd>Apache 2.0, open source</dd>
       </dl>
+      {licenses && (
+        <section aria-labelledby="licenses" className="mt-8">
+          <h2 id="licenses" className="mb-1 text-muted">
+            Licenses
+          </h2>
+          <Disclosure title="Niyeay">
+            <p className="whitespace-pre-wrap">{licenses.niyeay.trim()}</p>
+          </Disclosure>
+          {noticesFrom(licenses.thirdParty).map(({ title, paragraphs }) => (
+            <Disclosure key={title} title={title}>
+              {paragraphs.map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+            </Disclosure>
+          ))}
+        </section>
+      )}
     </Page>
   );
 }

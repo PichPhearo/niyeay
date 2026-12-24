@@ -42,6 +42,7 @@
 - [x] Add CPU inference
 - [ ] Add optional GPU acceleration
 - [x] Add transcription interface
+- [x] Choose and try a microphone
 - [ ] Install the voice service and model for users
 
 ## Phase 4 - Release
@@ -49,6 +50,7 @@
 - [ ] Hardware compatibility tests
 - [ ] Security review
 - [ ] Installation documentation
+- [ ] Add the licenses of all included libraries to the notices
 - [ ] Contribution guidelines
 - [ ] Public release
 

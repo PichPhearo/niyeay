@@ -1,26 +1,67 @@
-import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { usePreferences } from "../preferences/usePreferences";
+import { useVoiceSetup } from "../voice/useVoiceSetup";
+import { MicrophoneChoice } from "./MicrophoneChoice";
 import { Page } from "./Page";
+import { SettingRow } from "./SettingRow";
+import { VoiceTest } from "./VoiceTest";
 
 export function VoicePage() {
-  const [isAvailable, setIsAvailable] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    invoke<boolean>("has_voice").then(setIsAvailable, () => setIsAvailable(false));
-  }, []);
+  const { preferences, problem, change } = usePreferences();
+  const { setup, error, refresh } = useVoiceSetup();
+  const loadError = error ?? (problem?.change === null ? problem.message : null);
 
   return (
     <Page title="Voice">
-      {isAvailable !== null && (
-        <div className="flex max-w-prose flex-col gap-3 leading-6">
+      {loadError && (
+        <p role="alert" className="text-danger">
+          {loadError}
+        </p>
+      )}
+      {setup?.status === "notIncluded" && (
+        <p className="max-w-prose leading-6">
+          This copy of Niyeay does not contain voice typing yet.
+        </p>
+      )}
+      {setup?.status === "modelMissing" && (
+        <p className="max-w-prose leading-6">
+          The voice model is not installed yet. The guide in{" "}
+          <span className="select-text font-medium">services/voice/README.md</span> shows how to
+          install it.
+        </p>
+      )}
+      {setup?.status === "ready" && preferences && (
+        <>
+          <SettingRow
+            id="microphone"
+            title="Microphone"
+            description={
+              setup.microphones.length === 0
+                ? "No microphone was found."
+                : preferences.microphone !== null &&
+                    setup.microphones.every(({ id }) => id !== preferences.microphone)
+                  ? "Your microphone is not connected. Until it is back, Niyeay uses the Windows default."
+                  : "Used from the next recording on."
+            }
+            error={problem?.change === "set_microphone" ? problem.message : null}
+          >
+            <MicrophoneChoice
+              id="microphone"
+              microphones={setup.microphones}
+              chosen={preferences.microphone}
+              onChange={(id) => void change("set_microphone", { id })}
+              onOpen={refresh}
+            />
+          </SettingRow>
+          <VoiceTest hasSounds={preferences.sounds} />
+        </>
+      )}
+      {setup && setup.status !== "notIncluded" && (
+        <div className="mt-6 flex max-w-prose flex-col gap-2 text-[13px] leading-5 text-muted">
           <p>
-            {isAvailable
-              ? "Open the typing box, click the microphone and speak Khmer. Click again to write what you said."
-              : "This copy of Niyeay does not contain voice typing yet."}
+            Voice typing works on your computer. Your recordings are never saved or sent. Its memory
+            is free again after five minutes without use.
           </p>
-          <p className="text-muted">
-            Voice typing works on your computer. Your recordings are never saved or sent.
-          </p>
+          <p>Voice model: Krama Khmer ASR v3 by Nukthean, Apache 2.0.</p>
         </div>
       )}
     </Page>

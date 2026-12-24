@@ -52,6 +52,9 @@ export function useVoice(onText: (text: string) => void, hasSounds: boolean) {
     }
   }, [change]);
 
+  // Without the page there is no stop button.
+  useEffect(() => cancel, [cancel]);
+
   const start = useCallback(async () => {
     if (current.current !== "idle") {
       return;

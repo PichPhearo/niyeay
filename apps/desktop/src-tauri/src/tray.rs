@@ -7,7 +7,7 @@ use tauri::{
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 
-use crate::{home_window, insertion, window_mode};
+use crate::{home_window, insertion, voice::Voice, window_mode};
 
 const TRAY: &str = "main";
 const OPEN: &str = "open";
@@ -78,6 +78,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
     };
     if window.label() == home_window::LABEL {
         api.prevent_close();
+        app.state::<Voice>().cancel(home_window::LABEL);
         let hidden = window.hide().map_err(|error| error.to_string());
         if let Err(error) = hidden.and_then(|()| insertion::forget_home(app)) {
             eprintln!("The main window could not be hidden: {error}");

@@ -17,10 +17,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-use recorder::Recording;
+use recorder::{Microphone, Recording};
 use serde::{Serialize, Serializer};
 use service::{Connection, Place};
-use tauri::{State, WebviewWindow};
+use tauri::{AppHandle, State, WebviewWindow};
+
+use crate::user_data;
 
 /// The service ends after this time without use. Must be longer than the
 /// longest recording.
@@ -66,14 +68,37 @@ impl Serialize for VoiceError {
 
 #[derive(Default)]
 pub struct Voice {
-    recording: Mutex<Option<Recording>>,
+    recording: Mutex<Owned<Recording>>,
     service: Arc<Service>,
 }
 
 impl Voice {
-    /// Turns the microphone off and forgets the recording.
-    pub fn cancel(&self) {
-        lock(&self.recording).take();
+    /// Turns the microphone off and forgets the recording, if it belongs to this
+    /// window.
+    pub fn cancel(&self, window: &str) {
+        lock(&self.recording).take(window);
+    }
+}
+
+/// Belongs to the window that made it, so that the typing box and the main
+/// window cannot end or read each other's recording.
+struct Owned<T>(Option<(String, T)>);
+
+impl<T> Default for Owned<T> {
+    fn default() -> Self {
+        Self(None)
+    }
+}
+
+impl<T> Owned<T> {
+    fn get(&self, window: &str) -> Option<&T> {
+        let (owner, value) = self.0.as_ref()?;
+        (owner == window).then_some(value)
+    }
+
+    fn take(&mut self, window: &str) -> Option<T> {
+        let (_, value) = self.0.take_if(|(owner, _)| owner == window)?;
+        Some(value)
     }
 }
 
@@ -162,21 +187,75 @@ pub fn has_voice() -> bool {
     find_service().is_some()
 }
 
-/// Turns the microphone on. The model loads while the user speaks.
+/// What the page "Voice" needs to know.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VoiceSetup {
+    status: VoiceStatus,
+    microphones: Vec<Microphone>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+enum VoiceStatus {
+    /// This copy of Niyeay does not contain voice typing.
+    NotIncluded,
+    ModelMissing,
+    Ready,
+}
+
+impl VoiceStatus {
+    fn current() -> Self {
+        match find_service() {
+            None => Self::NotIncluded,
+            Some(place) if place.model.is_dir() => Self::Ready,
+            Some(_) => Self::ModelMissing,
+        }
+    }
+}
+
+/// Does not turn a microphone on.
 #[tauri::command(async)]
-pub fn start_recording(window: WebviewWindow, voice: State<'_, Voice>) -> Result<(), VoiceError> {
+pub fn voice_setup() -> VoiceSetup {
+    VoiceSetup {
+        status: VoiceStatus::current(),
+        microphones: recorder::microphones(),
+    }
+}
+
+/// Whether a microphone with this `id` can be used now.
+pub fn is_connected(id: &str) -> bool {
+    recorder::microphones()
+        .iter()
+        .any(|microphone| microphone.id == id)
+}
+
+/// Turns the microphone on. The model loads while the user speaks.
+///
+/// A recording of the other window ends, because the user now speaks here.
+#[tauri::command(async)]
+pub fn start_recording(
+    app: AppHandle,
+    window: WebviewWindow,
+    voice: State<'_, Voice>,
+) -> Result<(), VoiceError> {
     // Said before the user speaks for nothing.
-    if !find_service().is_some_and(|place| place.model.is_dir()) {
+    if VoiceStatus::current() != VoiceStatus::Ready {
         return Err(VoiceError::ModelMissing);
     }
     let mut recording = lock(&voice.recording);
-    if recording.is_none() {
-        *recording = Some(Recording::start()?);
+    if recording.get(window.label()).is_none() {
+        // First, so that two recordings never need the microphone together.
+        recording.0 = None;
+        // Without readable settings, the microphone of Windows is used.
+        let settings = user_data::with(&app, |store| store.settings());
+        let microphone = settings.ok().and_then(|settings| settings.microphone);
+        let started = Recording::start(microphone.as_deref())?;
         // The user may have closed the window while the microphone started.
         if !window.is_visible().unwrap_or(false) {
-            *recording = None;
             return Ok(());
         }
+        recording.0 = Some((window.label().to_owned(), started));
         let service = Arc::clone(&voice.service);
         // A failure comes up again when the recording is turned into text.
         thread::spawn(move || service.prepare());
@@ -184,25 +263,47 @@ pub fn start_recording(window: WebviewWindow, voice: State<'_, Voice>) -> Result
     Ok(())
 }
 
-/// How loud the user speaks, from 0 to about 1. `None` if the microphone is off.
+/// How loud the user speaks, from 0 to about 1. `None` if this window does not
+/// record.
 #[tauri::command(async)]
-pub fn recording_level(voice: State<'_, Voice>) -> Result<Option<f32>, VoiceError> {
+pub fn recording_level(
+    window: WebviewWindow,
+    voice: State<'_, Voice>,
+) -> Result<Option<f32>, VoiceError> {
     lock(&voice.recording)
-        .as_ref()
+        .get(window.label())
         .map(Recording::level)
         .transpose()
 }
 
 /// Turns the microphone off and returns what was said. Empty without speech.
 #[tauri::command(async)]
-pub fn finish_recording(voice: State<'_, Voice>) -> Result<String, VoiceError> {
-    let recording = lock(&voice.recording).take();
+pub fn finish_recording(
+    window: WebviewWindow,
+    voice: State<'_, Voice>,
+) -> Result<String, VoiceError> {
+    let recording = lock(&voice.recording).take(window.label());
     let sound = recording.ok_or(VoiceError::NotRecording)?.finish()?;
     voice.service.transcribe(&sound)
 }
 
 /// Used when the user changes their mind.
 #[tauri::command(async)]
-pub fn cancel_recording(voice: State<'_, Voice>) {
-    voice.cancel();
+pub fn cancel_recording(window: WebviewWindow, voice: State<'_, Voice>) {
+    voice.cancel(window.label());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_recording_belongs_to_one_window() {
+        let mut recording = Owned(Some(("main".to_owned(), 1)));
+        assert_eq!(recording.get("home"), None);
+        assert_eq!(recording.take("home"), None);
+        assert_eq!(recording.get("main"), Some(&1));
+        assert_eq!(recording.take("main"), Some(1));
+        assert_eq!(recording.get("main"), None);
+    }
 }
