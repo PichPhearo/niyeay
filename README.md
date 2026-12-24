@@ -14,8 +14,10 @@ Works offline · Free and open source · [ភាសាខ្មែរ](#khmer)
 
 Many people type Khmer in chats with Latin letters, like `knhom tv psar`. Niyeay turns that into ខ្ញុំទៅផ្សារ while you type. There is no keyboard layout to learn.
 
+**[Download Niyeay for Windows 11](https://github.com/PichPhearo/niyeay/releases)** (about 4 MB)
+
 > [!NOTE]
-> Niyeay is not released yet. Until there is a download, you can [build it yourself](#build-it-yourself).
+> This is an early version. If something does not work, please [tell us](https://github.com/PichPhearo/niyeay/issues).
 
 ## What it can do
 
@@ -27,6 +29,15 @@ Many people type Khmer in chats with Latin letters, like `knhom tv psar`. Niyeay
 - **Khmer or English menus**, light and dark colours, and Khmer or Western numbers.
 
 <img src="docs/images/typing-page.png" alt="The Typing page with shortcuts, conversion, numbers and remembered choices" width="720">
+
+## Install it
+
+1. Download the file that ends with `setup.exe` from the [releases](https://github.com/PichPhearo/niyeay/releases).
+2. Open it. No administrator password is needed.
+3. Windows may show "Windows protected your PC", because the file is not signed yet. Check that you downloaded it from this page, then choose **More info** and **Run anyway**.
+4. Look for the Niyeay icon on your screen, or press `Ctrl+Alt+K`.
+
+To remove Niyeay, open the installed apps in the Windows settings.
 
 ## How to use it
 
@@ -104,4 +115,6 @@ Niyeay is built on the open work of others:
 - **និយាយជំនួសការវាយ។** ចុច `Ctrl+Alt+J` ហើយនិយាយភាសាខ្មែរ។ ត្រូវទាញយកម្ដង ទំហំប្រហែល 424 MB។
 - **ដំណើរការដោយមិនប្រើអ៊ីនធឺណិត។** អ្វីដែលអ្នកវាយ និងនិយាយ មិនចេញពីកុំព្យូទ័ររបស់អ្នកទេ។
 
-Niyeay មិនទាន់ចេញជាផ្លូវការនៅឡើយទេ។ បើអ្នកឃើញពាក្យខុស ឬខ្វះ សូម[ជួយកែ](data/dictionary/README.md)។
+**[ទាញយក Niyeay សម្រាប់ Windows 11](https://github.com/PichPhearo/niyeay/releases)** ហើយបើកឯកសារ `setup.exe`។ បើ Windows បង្ហាញ "Windows protected your PC" សូមចុច **More info** រួចចុច **Run anyway**។
+
+នេះជាកំណែដំបូង។ បើអ្នកឃើញពាក្យខុស ឬខ្វះ សូម[ជួយកែ](data/dictionary/README.md)។
