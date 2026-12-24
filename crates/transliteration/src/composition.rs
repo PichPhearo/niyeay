@@ -87,12 +87,13 @@ impl Composition {
         let mut matches = self.single_words();
         if self.has_only_letters() {
             matches.extend(self.engine.several_words(&self.letters));
+            self.engine.prefer_pick(&self.original, &mut matches);
         }
         matches
     }
 
     /// Like [`Composition::matches`], without reading the letters as several
-    /// words.
+    /// words and without earlier picks.
     pub(crate) fn single_words(&self) -> Vec<Match> {
         match self.layers.last() {
             Some(layer) if self.has_only_letters() => self.engine.single_words(layer),

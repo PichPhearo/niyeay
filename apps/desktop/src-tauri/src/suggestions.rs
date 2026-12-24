@@ -6,7 +6,7 @@ use std::{
     thread,
 };
 
-use niyeay_dictionary::{Dictionary, DictionaryFiles, LoadError, OwnWord};
+use niyeay_dictionary::{Dictionary, DictionaryFiles, LoadError, OwnWord, Pick};
 use niyeay_transliteration::{
     Candidate, CandidateSource, EarlierWord, Engine, MAX_EARLIER_PIECES, SentenceWord, Typing,
 };
@@ -84,15 +84,14 @@ impl Loaded {
         }
     }
 
-    /// Replaces the words of the user.
-    fn set_own_words(&mut self, words: &[OwnWord]) -> Result<(), String> {
-        // It uses the engine, and belongs to the old words.
+    /// Changes what the engine knows about the user.
+    fn change(&mut self, change: impl FnOnce(&mut Engine)) -> Result<(), String> {
+        // It uses the engine, and belongs to the old state.
         *self
             .typing
             .get_mut()
             .unwrap_or_else(PoisonError::into_inner) = None;
-        let engine = Arc::get_mut(&mut self.engine).ok_or("The engine is in use.")?;
-        engine.set_own_words(words);
+        change(Arc::get_mut(&mut self.engine).ok_or("The engine is in use.")?);
         Ok(())
     }
 
@@ -141,7 +140,7 @@ impl Loaded {
 }
 
 /// The engine, loaded once in the background. Only locked for writing when the
-/// user changes their own words.
+/// user changes their own words or picks a suggestion.
 #[derive(Clone, Default)]
 pub struct Suggestions(Arc<OnceLock<Result<RwLock<Loaded>, String>>>);
 
@@ -161,7 +160,18 @@ impl Suggestions {
     ) -> Result<(), String> {
         let mut loaded = self.lock()?.write().unwrap_or_else(PoisonError::into_inner);
         // Read only now, so that of two changes the later one wins.
-        loaded.set_own_words(&read()?)
+        let words = read()?;
+        loaded.change(|engine| engine.set_own_words(&words))
+    }
+
+    /// Uses the picks that `read` returns instead of the earlier ones.
+    pub fn refresh_picks(
+        &self,
+        read: impl FnOnce() -> Result<Vec<Pick>, String>,
+    ) -> Result<(), String> {
+        let mut loaded = self.lock()?.write().unwrap_or_else(PoisonError::into_inner);
+        let picks = read()?;
+        loaded.change(|engine| engine.set_picks(picks))
     }
 
     /// Lets `action` use the engine. Waits if it is still loading.
@@ -293,6 +303,23 @@ mod tests {
         suggestions.refresh_own_words(|| Ok(vec![])).unwrap();
         assert_eq!(best("tv"), "ទៅ");
         assert_eq!(sentence(), "ទៅ");
+    }
+
+    #[test]
+    fn picks_work_while_the_user_is_typing() {
+        let suggestions = Suggestions::default();
+        assert!(suggestions.0.set(Ok(RwLock::new(loaded()))).is_ok());
+        let find = || {
+            let found = suggestions.with(|loaded| loaded.suggest("tv", "", vec![]));
+            found.unwrap()
+        };
+        let before = find();
+        assert!(!before[0].is_original);
+        let keep = Pick::new("tv", "tv", 1).unwrap();
+        suggestions.refresh_picks(|| Ok(vec![keep])).unwrap();
+        assert!(find()[0].is_original);
+        suggestions.refresh_picks(|| Ok(vec![])).unwrap();
+        assert_eq!(find(), before);
     }
 
     #[test]

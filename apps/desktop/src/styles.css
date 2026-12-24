@@ -1,8 +1,5 @@
 @import "tailwindcss";
 
-/* The small typing box. */
-@custom-variant box (&:where([data-form="box"], [data-form="box"] *));
-
 :root {
   color-scheme: light dark;
   /* Black and white. Only problems have a colour. */

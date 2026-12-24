@@ -7,8 +7,6 @@ import type { Corner, Point } from "./useWindowForm";
 const DRAG_DISTANCE = 4;
 
 interface Props {
-  /** The full window has no icon. */
-  isShown: boolean;
   /** The typing box is open. A click closes it. */
   isOpen: boolean;
   corner: Corner;
@@ -29,7 +27,6 @@ interface Props {
 
 /** The icon, in its corner of the window. */
 export function FloatingIcon({
-  isShown,
   isOpen,
   corner,
   hasText,
@@ -89,17 +86,13 @@ export function FloatingIcon({
         event.preventDefault();
         onMenu();
       }}
-      className={`fixed z-10 grid size-12 select-none place-items-center rounded-2xl bg-accent text-on-accent shadow-floating ease-out motion-reduce:animate-none motion-reduce:transition-none ${
+      className={`fixed z-10 grid size-10 select-none place-items-center rounded-[14px] bg-accent text-on-accent shadow-floating transition-[scale] duration-180 ease-out hover:scale-105 active:scale-95 motion-reduce:animate-none motion-reduce:transition-none ${
         corner.right ? "right-2.5" : "left-2.5"
-      } ${corner.bottom ? "bottom-2.5" : "top-2.5"} ${
-        isShown
-          ? "transition-[scale,opacity] duration-180 hover:scale-105 active:scale-95"
-          : "invisible scale-75 opacity-0 transition-[scale,opacity,visibility] duration-150"
-      } ${hasDelivered ? "animate-delivered" : ""}`}
+      } ${corner.bottom ? "bottom-2.5" : "top-2.5"} ${hasDelivered ? "animate-delivered" : ""}`}
     >
-      <NiyeaySymbol className="size-7" />
+      <NiyeaySymbol className="size-6.5" />
       {hasDot && (
-        <span className="absolute -right-1 -top-1 size-3.5 rounded-full border-[3px] border-accent bg-on-accent" />
+        <span className="absolute -right-1 -top-1 size-3 rounded-full border-[3px] border-accent bg-on-accent" />
       )}
     </button>
   );

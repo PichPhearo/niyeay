@@ -16,7 +16,7 @@ export function SuggestionPanel({ suggestions, selected, onChoose }: Props) {
       id={SUGGESTIONS_ID}
       role="listbox"
       aria-label="Suggestions"
-      className="grid grid-flow-col grid-cols-2 grid-rows-3 gap-1 box:gap-0.5"
+      className="grid grid-flow-col grid-cols-2 grid-rows-3 gap-0.5"
     >
       {suggestions.map((suggestion, index) => {
         const isSelected = index === selected;
@@ -30,7 +30,7 @@ export function SuggestionPanel({ suggestions, selected, onChoose }: Props) {
             // Keeps the caret in the text while clicking.
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onChoose(index)}
-            className={`flex h-10 min-w-0 items-center gap-2.5 rounded-lg px-3 box:h-8 box:gap-2 box:px-2 ${
+            className={`flex h-8 min-w-0 items-center gap-2 rounded-lg px-2 ${
               isSelected ? "bg-accent-soft" : "hover:bg-hover"
             }`}
           >
@@ -49,7 +49,7 @@ export function SuggestionPanel({ suggestions, selected, onChoose }: Props) {
             ) : (
               <span
                 lang="km"
-                className="truncate font-khmer text-xl leading-10 box:text-[17px] box:leading-8"
+                className="truncate font-khmer text-[17px] leading-8"
               >
                 {suggestion.text}
               </span>

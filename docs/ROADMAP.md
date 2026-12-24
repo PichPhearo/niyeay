@@ -18,6 +18,7 @@
 - [x] Convert whole sentences
 - [x] Keep English words as typed
 - [x] Support candidate selection
+- [x] Remember which candidate the user picks
 - [ ] Write Rust tests
 - [x] Build input interface
 - [x] Build candidate panel
@@ -31,6 +32,7 @@
 - [x] Focus management
 - [x] Main window with settings
 - [x] Own words of the user
+- [x] Import and export own words
 - [x] Shortcut that can be changed
 - [x] Start with Windows
 - [ ] Improved text insertion
@@ -43,6 +45,7 @@
 - [ ] Add optional GPU acceleration
 - [x] Add transcription interface
 - [x] Choose and try a microphone
+- [x] Shortcut for speaking: press or hold
 - [ ] Install the voice service and model for users
 
 ## Phase 4 - Release

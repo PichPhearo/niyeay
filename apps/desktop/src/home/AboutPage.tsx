@@ -34,8 +34,8 @@ export function AboutPage() {
       <div className="mt-6 flex max-w-prose flex-col gap-3 leading-6">
         <p>Niyeay helps you type Khmer with Latin letters and with your voice.</p>
         <p className="text-muted">
-          It works without the internet. What you type is never saved or sent. Your settings and
-          your own words stay on this computer.
+          It works without the internet, and nothing you type is ever sent. Niyeay saves only your
+          settings, your own words and the words you pick from the suggestions, all on this computer.
         </p>
       </div>
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 border-t border-line pt-6">

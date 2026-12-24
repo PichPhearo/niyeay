@@ -39,6 +39,14 @@ export function convertSentence(before: string, words: ConvertedWord[]): Promise
   return invoke<string[]>("convert_sentence", { before, words });
 }
 
+/**
+ * Puts `text` first when `typed` is typed again, if the user wants that. They
+ * are the same when the letters should stay as typed.
+ */
+export function rememberPick(typed: string, text: string): Promise<void> {
+  return invoke("remember_pick", { typed, text });
+}
+
 export function dictionaryInfo(): Promise<DictionaryInfo> {
   return invoke<DictionaryInfo>("dictionary_info");
 }

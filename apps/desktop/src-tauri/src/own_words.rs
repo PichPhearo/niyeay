@@ -1,10 +1,17 @@
 //! The words that the user adds. A change works in the typing box at once.
 
-use niyeay_user_data::SavedWord;
+use std::fs;
+
+use niyeay_user_data::{ImportedWords, SavedWord};
+use rfd::{AsyncFileDialog, FileHandle};
 use serde::Serialize;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, WebviewWindow};
 
 use crate::{suggestions::Suggestions, user_data};
+
+const FILE_NAME: &str = "niyeay-words.csv";
+/// Room for many thousands of words. Larger files are something else.
+const MAX_FILE_BYTES: u64 = 2 * 1024 * 1024;
 
 #[derive(Debug, Serialize)]
 pub struct OwnWordInfo {
@@ -65,6 +72,87 @@ pub fn delete_own_word(id: i64, app: AppHandle) -> Result<(), String> {
     user_data::with(&app, |store| store.delete_word(id))?;
     use_in_suggestions(&app);
     Ok(())
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Exported {
+    file: String,
+    words: usize,
+}
+
+/// What became of the lines of an imported file.
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Imported {
+    added: usize,
+    extended: usize,
+    unchanged: usize,
+    /// Lines that could not be used.
+    skipped: usize,
+    /// Why the first of them could not be used.
+    first_problem: Option<String>,
+}
+
+impl From<ImportedWords> for Imported {
+    fn from(result: ImportedWords) -> Self {
+        let first = result.problems.first();
+        Self {
+            added: result.added,
+            extended: result.extended,
+            unchanged: result.unchanged,
+            skipped: result.problems.len(),
+            first_problem: first.map(|(line, problem)| format!("Line {line}: {problem}")),
+        }
+    }
+}
+
+/// Lets the user save all own words as a file. `None` if they cancel.
+#[tauri::command]
+pub async fn export_own_words(window: WebviewWindow) -> Result<Option<Exported>, String> {
+    let dialog = AsyncFileDialog::new()
+        .set_parent(&window)
+        .set_title("Export your words")
+        .set_file_name(FILE_NAME)
+        .add_filter("Table (CSV)", &["csv"]);
+    let Some(file) = dialog.save_file().await else {
+        return Ok(None);
+    };
+    let (text, words) = user_data::with(window.app_handle(), |store| store.export_words())?;
+    fs::write(file.path(), text).map_err(|error| format!("The file was not saved: {error}"))?;
+    Ok(Some(Exported {
+        file: file.file_name(),
+        words,
+    }))
+}
+
+/// Lets the user choose a file and adds its words. `None` if they cancel.
+#[tauri::command]
+pub async fn import_own_words(window: WebviewWindow) -> Result<Option<Imported>, String> {
+    let dialog = AsyncFileDialog::new()
+        .set_parent(&window)
+        .set_title("Import words")
+        .add_filter("Table (CSV) or text", &["csv", "tsv", "txt"]);
+    let Some(file) = dialog.pick_file().await else {
+        return Ok(None);
+    };
+    let text = read(&file)?;
+    let app = window.app_handle();
+    let result = user_data::with(app, |store| store.import_words(&text))?;
+    use_in_suggestions(app);
+    Ok(Some(result.into()))
+}
+
+fn read(file: &FileHandle) -> Result<String, String> {
+    let describe = |error: std::io::Error| format!("The file cannot be read: {error}");
+    let size = fs::metadata(file.path()).map_err(describe)?.len();
+    if size > MAX_FILE_BYTES {
+        return Err("This file is too large for a list of words.".to_owned());
+    }
+    let bytes = fs::read(file.path()).map_err(describe)?;
+    String::from_utf8(bytes).map_err(|_| {
+        "This file is not a list of words. In Excel, save it as \"CSV UTF-8\".".to_owned()
+    })
 }
 
 /// Gives the saved words to the engine. Waits while the dictionary loads.

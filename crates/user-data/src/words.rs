@@ -51,13 +51,9 @@ impl Store {
     ) -> Result<SavedWord, Error> {
         let word = OwnWord::new(latin, khmer)?;
         let change = self.connection.transaction()?;
-        change
-            .execute("INSERT INTO own_words (latin) VALUES (?1)", [word.latin()])
-            .map_err(|error| explain(error, &word))?;
-        let id = change.last_insert_rowid();
-        insert_texts(&change, id, &word)?;
+        let saved = insert(&change, word)?;
         change.commit()?;
-        Ok(SavedWord { id, word })
+        Ok(saved)
     }
 
     /// Replaces the letters and the Khmer texts of a word.
@@ -83,8 +79,7 @@ impl Store {
         if changed == 0 {
             return Err(Error::NotFound);
         }
-        change.execute("DELETE FROM own_word_texts WHERE word_id = ?1", [id])?;
-        insert_texts(&change, id, &word)?;
+        replace_texts(&change, id, &word)?;
         change.commit()?;
         Ok(SavedWord { id, word })
     }
@@ -99,6 +94,24 @@ impl Store {
             .execute("DELETE FROM own_words WHERE id = ?1", [id])?;
         Ok(())
     }
+}
+
+pub(crate) fn insert(change: &Transaction<'_>, word: OwnWord) -> Result<SavedWord, Error> {
+    change
+        .execute("INSERT INTO own_words (latin) VALUES (?1)", [word.latin()])
+        .map_err(|error| explain(error, &word))?;
+    let id = change.last_insert_rowid();
+    insert_texts(change, id, &word)?;
+    Ok(SavedWord { id, word })
+}
+
+pub(crate) fn replace_texts(
+    change: &Transaction<'_>,
+    id: i64,
+    word: &OwnWord,
+) -> Result<(), Error> {
+    change.execute("DELETE FROM own_word_texts WHERE word_id = ?1", [id])?;
+    insert_texts(change, id, word)
 }
 
 fn insert_texts(change: &Transaction<'_>, id: i64, word: &OwnWord) -> Result<(), Error> {

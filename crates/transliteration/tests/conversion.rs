@@ -2,7 +2,7 @@
 
 use std::{path::Path, sync::Arc};
 
-use niyeay_dictionary::{Dictionary, DictionaryFiles, OwnWord};
+use niyeay_dictionary::{Dictionary, DictionaryFiles, OwnWord, Pick};
 use niyeay_transliteration::{
     Candidate, CandidateSource, Composition, EarlierWord, Engine, SentenceWord, Typing,
 };
@@ -414,4 +414,91 @@ fn own_words_can_be_changed_and_removed() {
     for typed in inputs {
         assert_eq!(engine.convert(typed, 9), plain.convert(typed, 9), "{typed}");
     }
+}
+
+fn set_picks(engine: &mut Arc<Engine>, picks: &[(&str, &str, u8)]) {
+    let picks = picks
+        .iter()
+        .map(|&(typed, text, times)| Pick::new(typed, text, times).unwrap())
+        .collect();
+    Arc::get_mut(engine).unwrap().set_picks(picks);
+}
+
+#[test]
+fn a_picked_word_comes_first_for_the_same_letters_only() {
+    let plain = engine();
+    let mut engine = engine();
+    // A known spelling, a beginning, several words and an English word.
+    let picks = [
+        ("der", "ដើរ", 1),
+        ("cho", "ដែរ", 1),
+        ("k", "ខ្ញុំ", 1),
+        ("game", "ចង់", 1),
+        ("tovder", "ទៅដើរ", 1),
+    ];
+    set_picks(&mut engine, &picks);
+    for typed in ["der", "Der", "k", "game", "tovder"] {
+        let wanted = picks.iter().find(|p| p.0 == typed.to_lowercase()).unwrap();
+        assert_eq!(engine.convert(typed, 5)[0].text, wanted.1, "{typed}");
+    }
+    // A text that does not fit the letters is never made up.
+    for typed in ["cho", "derr", "de", "tov", "knhom"] {
+        assert_eq!(engine.convert(typed, 5), plain.convert(typed, 5), "{typed}");
+    }
+    set_picks(&mut engine, &[]);
+    assert_eq!(engine.convert("der", 5), plain.convert("der", 5));
+}
+
+#[test]
+fn letters_can_be_picked_to_stay_as_typed() {
+    let mut engine = engine();
+    assert_eq!(engine.convert("tov", 5)[0].text, "ទៅ");
+    set_picks(&mut engine, &[("tov", "tov", 1)]);
+    let candidates = engine.convert("tov", 5);
+    assert_eq!(texts(&candidates)[..2], ["tov", "ទៅ"]);
+    let sentence = [SentenceWord::Typed("knhom"), SentenceWord::Typed("tov")];
+    assert_eq!(engine.convert_sentence("", &sentence), ["ខ្ញុំ", "tov"]);
+}
+
+#[test]
+fn the_word_before_counts_less_the_more_often_a_word_was_picked() {
+    // After ខ្ញុំ the dictionary strongly expects ដើរ.
+    let mut engine = engine();
+    let best = |engine: &Arc<Engine>| {
+        let mut typing = Typing::new(Arc::clone(engine));
+        typing.candidates("der", "ខ្ញុំ", &[], 5).remove(0).text
+    };
+    assert_eq!(best(&engine), "ដើរ");
+    set_picks(&mut engine, &[("der", "ដែរ", 1)]);
+    assert_eq!(engine.convert("der", 5)[0].text, "ដែរ");
+    set_picks(&mut engine, &[("der", "ដែរ", Pick::MAX_TIMES)]);
+    assert_eq!(best(&engine), "ដែរ");
+}
+
+#[test]
+fn own_words_win_against_picks() {
+    let mut engine = engine_with_own(&[("der", &["ទៅ", "ណាស់"])]);
+    set_picks(&mut engine, &[("der", "ដើរ", 3)]);
+    assert_eq!(texts(&engine.convert("der", 5))[..2], ["ទៅ", "ណាស់"]);
+}
+
+#[test]
+fn a_picked_word_can_be_typed_in_pieces_again() {
+    let mut engine = engine_with(&[
+        ("ទៅ", 5000, "tov"),
+        ("ដែរ", 4000, "der"),
+        ("ទូដេរ", 1, "tovder"),
+    ]);
+    let earlier = [EarlierWord {
+        typed: "tov".to_owned(),
+        text: "ទៅ".to_owned(),
+    }];
+    let best = |engine: &Arc<Engine>| {
+        let mut typing = Typing::new(Arc::clone(engine));
+        typing.candidates("der", "ទៅ", &earlier, 5).remove(0)
+    };
+    assert_eq!(best(&engine).text, "ដែរ");
+    set_picks(&mut engine, &[("tovder", "ទូដេរ", 1)]);
+    let joined = best(&engine);
+    assert_eq!((joined.text.as_str(), joined.joins), ("ទូដេរ", 1));
 }

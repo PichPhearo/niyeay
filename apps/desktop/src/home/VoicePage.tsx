@@ -1,13 +1,22 @@
 import { usePreferences } from "../preferences/usePreferences";
+import type { Change } from "../preferences/usePreferences";
 import { useVoiceSetup } from "../voice/useVoiceSetup";
+import { Choice } from "./Choice";
 import { MicrophoneChoice } from "./MicrophoneChoice";
 import { Page } from "./Page";
 import { SettingRow } from "./SettingRow";
+import { ShortcutField } from "./ShortcutField";
 import { VoiceTest } from "./VoiceTest";
+
+const WAYS_TO_TALK = [
+  ["press", "Press to talk"],
+  ["hold", "Hold to talk"],
+] as const;
 
 export function VoicePage() {
   const { preferences, problem, change } = usePreferences();
   const { setup, error, refresh } = useVoiceSetup();
+  const errorOf = (command: Change) => (problem?.change === command ? problem.message : null);
   const loadError = error ?? (problem?.change === null ? problem.message : null);
 
   return (
@@ -42,7 +51,7 @@ export function VoicePage() {
                   ? "Your microphone is not connected. Until it is back, Niyeay uses the Windows default."
                   : "Used from the next recording on."
             }
-            error={problem?.change === "set_microphone" ? problem.message : null}
+            error={errorOf("set_microphone")}
           >
             <MicrophoneChoice
               id="microphone"
@@ -50,6 +59,39 @@ export function VoicePage() {
               chosen={preferences.microphone}
               onChange={(id) => void change("set_microphone", { id })}
               onOpen={refresh}
+            />
+          </SettingRow>
+          <SettingRow
+            id="talk-shortcut"
+            title="Talk shortcut"
+            description="Start speaking from any app."
+            error={
+              errorOf("set_talk_shortcut") ??
+              (preferences.talkShortcutTaken
+                ? "This shortcut is already in use. Choose another one."
+                : null)
+            }
+          >
+            <ShortcutField
+              shortcut={preferences.talkShortcut}
+              onChange={(shortcut) => void change("set_talk_shortcut", { shortcut })}
+            />
+          </SettingRow>
+          <SettingRow
+            id="way-to-talk"
+            title="How the shortcut works"
+            description={
+              preferences.holdToTalk
+                ? "Hold the keys while you speak. Let go to write."
+                : "Press once to speak. Press again to write."
+            }
+            error={errorOf("set_hold_to_talk")}
+          >
+            <Choice
+              id="way-to-talk"
+              options={WAYS_TO_TALK}
+              value={preferences.holdToTalk ? "hold" : "press"}
+              onChange={(way) => void change("set_hold_to_talk", { on: way === "hold" })}
             />
           </SettingRow>
           <VoiceTest hasSounds={preferences.sounds} />

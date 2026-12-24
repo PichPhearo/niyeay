@@ -1,20 +1,16 @@
-import type { Theme } from "../preferences/usePreferences";
 import { descriptionId, titleId } from "./SettingRow";
 
-const THEMES: [Theme, string][] = [
-  ["system", "System"],
-  ["light", "Light"],
-  ["dark", "Dark"],
-];
-
-interface Props {
+interface Props<T extends string> {
   /** The `id` of its `SettingRow`. */
   id: string;
-  theme: Theme;
-  onChange: (theme: Theme) => void;
+  /** Each value with its label. */
+  options: readonly (readonly [T, string])[];
+  value: T;
+  onChange: (value: T) => void;
 }
 
-export function ThemeChoice({ id, theme, onChange }: Props) {
+/** Lets the user choose one of a few options that are all visible. */
+export function Choice<T extends string>({ id, options, value, onChange }: Props<T>) {
   return (
     <div
       role="radiogroup"
@@ -22,17 +18,17 @@ export function ThemeChoice({ id, theme, onChange }: Props) {
       aria-describedby={descriptionId(id)}
       className="flex shrink-0 rounded-lg p-0.5 ring-1 ring-line"
     >
-      {THEMES.map(([value, label]) => (
+      {options.map(([option, label]) => (
         <label
-          key={value}
+          key={option}
           className="flex h-7 cursor-pointer select-none items-center rounded-md px-3 text-[13px] text-muted transition-colors hover:text-ink has-checked:bg-accent-soft has-checked:font-medium has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent"
         >
           <input
             type="radio"
             name={id}
-            value={value}
-            checked={value === theme}
-            onChange={() => onChange(value)}
+            value={option}
+            checked={option === value}
+            onChange={() => onChange(option)}
             className="sr-only"
           />
           {label}

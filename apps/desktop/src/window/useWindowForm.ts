@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 const SHRINK_MS = 180;
 
 /** `box` is the small typing box that opens from the floating icon. */
-export type WindowForm = "full" | "icon" | "box";
+export type WindowForm = "icon" | "box";
 
 /** The corner of the box where the icon is. */
 export interface Corner {
@@ -25,7 +25,7 @@ export interface Point {
 }
 
 type Command =
-  | "show_full_window"
+  | "open_home"
   | "open_box"
   | "close_box"
   | "show_icon"

@@ -53,7 +53,7 @@ export function VoiceTest({ hasSounds }: { hasSounds: boolean }) {
         </SettingRow>
       </div>
       {(isRecording || isWriting) && (
-        <div className="h-16 pb-4">
+        <div className="pb-4">
           <VoiceWave loudness={loudness} isWriting={isWriting} />
         </div>
       )}

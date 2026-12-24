@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { keyAction, positionAfterReplacing, spokenAfter, wordBefore } from "./composition";
 import type { Word } from "./composition";
-import { convertSentence, suggest } from "./engine";
+import { convertSentence, rememberPick, suggest } from "./engine";
 import type { Suggestion } from "./engine";
 import { contextBefore, piecesBefore, sentenceUpTo, stillInText, wordAt } from "./sentence";
 import type { Converted } from "./sentence";
@@ -36,6 +36,13 @@ function joined(pieces: Converted[], last: Active, text: string): { word: Word; 
   const { end } = last.word;
   const typed = [...pieces, last].map((piece) => piece.typed).join("");
   return { word: { text: text.slice(start, end), start, end }, typed };
+}
+
+/** Without this, typing works as before, so a failure is not shown. */
+function remember(typed: string, text: string) {
+  rememberPick(typed, text).catch((reason: unknown) =>
+    console.error("The pick was not remembered:", reason),
+  );
 }
 
 const CLOSED: Panel = { suggestions: [], selected: 0 };
@@ -174,13 +181,16 @@ export function useTyping() {
     [replace, track],
   );
 
-  /** Puts a suggestion into the text. */
+  /** Puts a suggestion into the text. `isNews` when the user wanted another one than the first. */
   const convert = useCallback(
-    (from: Active, choice: Suggestion, picked: boolean) => {
+    (from: Active, choice: Suggestion, picked: boolean, isNews: boolean) => {
       const pieces = from.pieces.slice(from.pieces.length - choice.joins);
       const { word, typed } = joined(pieces, from, textarea.current?.value ?? "");
       if (!replace(word, choice.text)) {
         return;
+      }
+      if (isNews) {
+        remember(typed, choice.text);
       }
       const isReplaced = (other: Word) => other === word || pieces.some((p) => p === other);
       converted.current = converted.current.filter((other) => !isReplaced(other));
@@ -212,10 +222,11 @@ export function useTyping() {
         return false;
       }
       close();
+      const isNews = picked && (index > 0 || from.reopened);
       if (from.result) {
         const choice = from.result[index];
         if (choice && choice.text !== from.word.text) {
-          convert(from, choice, picked);
+          convert(from, choice, picked, isNews);
           return true;
         }
         if (from.reopened) {
@@ -226,6 +237,9 @@ export function useTyping() {
         } else {
           kept.current = from.word;
           keepAsTyped(from.word, picked);
+          if (choice && isNews) {
+            remember(from.typed, choice.text);
+          }
         }
         return false;
       }
@@ -235,7 +249,7 @@ export function useTyping() {
         .then((suggestions) => {
           const choice = suggestions[index];
           if (choice && choice.text !== from.word.text) {
-            convert(from, choice, picked);
+            convert(from, choice, picked, isNews);
           } else {
             keepAsTyped(from.word, picked);
           }

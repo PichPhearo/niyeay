@@ -1,7 +1,4 @@
-//! Opens Niyeay from any program with a shortcut, and puts text back into that
-//! program.
-//!
-//! Only the shortcut is registered with the system. Other keys are never seen.
+//! Opens Niyeay from any program, and puts text back into that program.
 
 use std::{
     sync::{Mutex, MutexGuard, PoisonError},
@@ -10,12 +7,12 @@ use std::{
 };
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow, plugin::TauriPlugin};
-use tauri_plugin_global_shortcut::{Builder, GlobalShortcutExt, Shortcut, ShortcutState};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
 use crate::{
     external_window::{ExternalWindow, InFront, in_front, shortcut_keys_are_up},
-    home_window, shortcut,
+    home_window,
+    shortcuts::{self, Action},
     window_mode::{self, Form},
 };
 
@@ -36,18 +33,6 @@ pub struct Insertion(Mutex<Target>);
 struct Target {
     /// Where the user was when they pressed the shortcut.
     window: Option<ExternalWindow>,
-    /// `None` only before [`register_shortcut`].
-    shortcut: Option<Shortcut>,
-    shortcut_taken: bool,
-}
-
-impl Target {
-    fn shortcut_label(&self) -> String {
-        self.shortcut
-            .as_ref()
-            .map(shortcut::label)
-            .unwrap_or_default()
-    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -65,86 +50,21 @@ impl Insertion {
     fn lock(&self) -> MutexGuard<'_, Target> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
 
-    fn info(&self) -> InsertionInfo {
-        let target = self.lock();
-        InsertionInfo {
-            target: target.window.map(ExternalWindow::title),
-            shortcut: target.shortcut_label(),
-            shortcut_taken: target.shortcut_taken,
-        }
+fn info(app: &AppHandle) -> InsertionInfo {
+    let window = app.state::<Insertion>().lock().window;
+    let (shortcut, shortcut_taken) = shortcuts::state(app, Action::Open);
+    InsertionInfo {
+        target: window.map(ExternalWindow::title),
+        shortcut,
+        shortcut_taken,
     }
 }
 
-/// Handles the shortcut. It works after [`register_shortcut`].
-pub fn shortcut_plugin() -> TauriPlugin<tauri::Wry> {
-    Builder::new()
-        .with_handler(|app, _, event| {
-            if event.state == ShortcutState::Pressed
-                && let Err(error) = open_or_leave(app)
-            {
-                eprintln!("The shortcut failed: {error}");
-            }
-        })
-        .build()
-}
-
-/// Niyeay also works without the shortcut, so a failure only shows a message.
-pub fn register_shortcut(app: &AppHandle, saved: &str) {
-    let usual = niyeay_user_data::Settings::default().shortcut;
-    let Ok(shortcut) = shortcut::parse(saved).or_else(|_| shortcut::parse(&usual)) else {
-        return;
-    };
-    let failed = app.global_shortcut().register(shortcut).is_err();
-    let insertion = app.state::<Insertion>();
-    let mut target = insertion.lock();
-    target.shortcut = Some(shortcut);
-    target.shortcut_taken = failed;
-}
-
-/// The keys of the shortcut, and whether another program already uses them.
-pub fn shortcut_state(app: &AppHandle) -> (String, bool) {
-    let insertion = app.state::<Insertion>();
-    let target = insertion.lock();
-    (target.shortcut_label(), target.shortcut_taken)
-}
-
-/// Uses another shortcut from now on. `save` gets its name. After an error the
-/// old shortcut still works.
-// The lock is never held while the system is asked: it answers on the thread
-// that also handles the shortcut, which needs the lock.
-pub fn change_shortcut(
-    app: &AppHandle,
-    text: &str,
-    save: impl FnOnce(String) -> Result<(), String>,
-) -> Result<(), String> {
-    let new = shortcut::parse(text)?;
-    let label = shortcut::label(&new);
-    let shortcuts = app.global_shortcut();
-    let is_same = shortcuts.is_registered(new);
-    if !is_same {
-        shortcuts
-            .register(new)
-            .map_err(|_| format!("Another app already uses {label}."))?;
-    }
-    if let Err(error) = save(label) {
-        if !is_same {
-            let _ = shortcuts.unregister(new);
-        }
-        return Err(error);
-    }
-    let insertion = app.state::<Insertion>();
-    let old = {
-        let mut target = insertion.lock();
-        target.shortcut_taken = false;
-        target.shortcut.replace(new)
-    };
-    if let Some(old) = old.filter(|old| *old != new && shortcuts.is_registered(*old))
-        && let Err(error) = shortcuts.unregister(old)
-    {
-        eprintln!("The old shortcut still works: {error}");
-    }
-    app.emit(CHANGED, insertion.info()).map_err(describe)
+/// Tells the page about a new target or shortcut.
+pub fn announce(app: &AppHandle) -> Result<(), String> {
+    app.emit(CHANGED, info(app)).map_err(describe)
 }
 
 /// The window in front. The main window of Niyeay counts as another program.
@@ -168,11 +88,11 @@ pub fn forget_home(app: &AppHandle) -> Result<(), String> {
         }
         target.window = None;
     }
-    app.emit(CHANGED, insertion.info()).map_err(describe)
+    announce(app)
 }
 
 /// Opens the typing box, or closes it if Niyeay is already in front.
-fn open_or_leave(app: &AppHandle) -> Result<(), String> {
+pub fn open_or_leave(app: &AppHandle) -> Result<(), String> {
     let window = app
         .get_webview_window("main")
         .ok_or("The window is closed.")?;
@@ -193,7 +113,7 @@ fn open_or_leave(app: &AppHandle) -> Result<(), String> {
 pub fn remember_program(window: WebviewWindow) -> Result<(), String> {
     let insertion = window.state::<Insertion>();
     if remember_front(&insertion, front(window.app_handle())) {
-        window.emit(CHANGED, insertion.info()).map_err(describe)?;
+        announce(window.app_handle())?;
     }
     Ok(())
 }
@@ -225,7 +145,7 @@ pub fn open_box(window: WebviewWindow) -> Result<(), String> {
     window_mode::change(&window, Form::Box)?;
     window.show().map_err(describe)?;
     window.set_focus().map_err(describe)?;
-    window.emit(CHANGED, insertion.info()).map_err(describe)
+    announce(window.app_handle())
 }
 
 /// Goes back to the other program and lets the page shrink Niyeay to the icon.
@@ -266,8 +186,12 @@ fn describe(error: tauri::Error) -> String {
 }
 
 #[tauri::command]
-pub fn insertion_info(insertion: State<'_, Insertion>) -> InsertionInfo {
-    insertion.info()
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn insertion_info(app: AppHandle) -> InsertionInfo {
+    info(&app)
 }
 
 /// Pastes the clipboard into the window the user came from.

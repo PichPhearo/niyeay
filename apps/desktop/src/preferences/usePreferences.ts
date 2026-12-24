@@ -15,6 +15,13 @@ export interface Preferences {
   canStartWithWindows: boolean;
   /** The `id` of a microphone, or `null` for the one that Windows uses. */
   microphone: string | null;
+  /** The keys for speaking. Empty without voice typing. */
+  talkShortcut: string;
+  talkShortcutTaken: boolean;
+  /** Listen while the keys are held. Otherwise they start and stop it. */
+  holdToTalk: boolean;
+  /** Put words that the user picked before first. */
+  rememberPicks: boolean;
 }
 
 /** The commands that change something, with what they need. */
@@ -24,6 +31,9 @@ interface Changes {
   set_shortcut: { shortcut: string };
   set_start_with_windows: { on: boolean };
   set_microphone: { id: string | null };
+  set_talk_shortcut: { shortcut: string };
+  set_hold_to_talk: { on: boolean };
+  set_remember_picks: { on: boolean };
 }
 
 export type Change = keyof Changes;

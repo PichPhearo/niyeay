@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useState } from "react";
+import { exportMessage, importMessage } from "./wordsFile";
+import type { Exported, Imported } from "./wordsFile";
 
 /** A word that the user added. Keep in step with `own_words.rs`. */
 export interface OwnWord {
@@ -17,6 +19,8 @@ export type OwnWordInput = Omit<OwnWord, "id"> & { id: number | null };
 export function useOwnWords(search: string) {
   const [words, setWords] = useState<OwnWord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** What the last import or export did. */
+  const [notice, setNotice] = useState<string | null>(null);
   /** Goes up with every change, so that the list is read again. */
   const [version, setVersion] = useState(0);
 
@@ -43,11 +47,13 @@ export function useOwnWords(search: string) {
 
   /** Fails with a message for the user. */
   const save = useCallback(async ({ id, latin, khmer }: OwnWordInput): Promise<void> => {
+    setNotice(null);
     await invoke("save_own_word", { id, latin, khmer });
     setVersion((version) => version + 1);
   }, []);
 
   const remove = useCallback(async (id: number): Promise<void> => {
+    setNotice(null);
     try {
       await invoke("delete_own_word", { id });
       setVersion((version) => version + 1);
@@ -56,5 +62,30 @@ export function useOwnWords(search: string) {
     }
   }, []);
 
-  return { words, error, save, remove };
+  /** Lets the user save all words as a file. */
+  const exportAll = useCallback(async (): Promise<void> => {
+    setNotice(null);
+    setError(null);
+    try {
+      const result = await invoke<Exported | null>("export_own_words");
+      setNotice(result && exportMessage(result));
+    } catch (reason) {
+      setError(String(reason));
+    }
+  }, []);
+
+  /** Lets the user choose a file and adds its words. */
+  const importFile = useCallback(async (): Promise<void> => {
+    setNotice(null);
+    setError(null);
+    try {
+      const result = await invoke<Imported | null>("import_own_words");
+      setNotice(result && importMessage(result));
+      setVersion((version) => version + 1);
+    } catch (reason) {
+      setError(String(reason));
+    }
+  }, []);
+
+  return { words, error, notice, save, remove, exportAll, importFile };
 }

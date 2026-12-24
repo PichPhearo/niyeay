@@ -13,10 +13,14 @@
     "windows": [
       {
         "title": "Niyeay",
-        "width": 760,
-        "height": 620,
-        "minWidth": 420,
-        "minHeight": 480,
+        "width": 360,
+        "height": 290,
+        "decorations": false,
+        "shadow": false,
+        "resizable": false,
+        "maximizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
         "transparent": true,
         "visible": false
       },

@@ -2,19 +2,21 @@ interface Props {
   isRecording: boolean;
   /** The microphone is starting, or the recording is being turned into text. */
   isBusy: boolean;
+  /** The keys that do the same. */
+  shortcut?: string;
   onStart: () => void;
   onFinish: () => void;
 }
 
 /** Starts and stops a recording. */
-export function VoiceButton({ isRecording, isBusy, onStart, onFinish }: Props) {
+export function VoiceButton({ isRecording, isBusy, shortcut, onStart, onFinish }: Props) {
   const label = isRecording ? "Stop and write" : isBusy ? "Please wait" : "Speak Khmer";
 
   return (
     <button
       type="button"
       aria-label={label}
-      title={label}
+      title={shortcut && !isBusy ? `${label} (${shortcut})` : label}
       aria-disabled={isBusy}
       // Keeps the caret in the text.
       onMouseDown={(event) => event.preventDefault()}

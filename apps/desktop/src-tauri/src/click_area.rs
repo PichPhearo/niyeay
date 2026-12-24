@@ -1,5 +1,5 @@
 //! Limits a window to parts of itself, so that clicks beside them reach the
-//! program below.
+//! program below. Also keeps this window out of the taskbar.
 
 use tauri::{PhysicalPosition, PhysicalSize, WebviewWindow};
 
@@ -12,7 +12,6 @@ pub fn prepare(window: &WebviewWindow) -> tauri::Result<()> {
     on_windows::prepare(window)
 }
 
-/// Without parts, the whole window is usable again.
 #[cfg(windows)]
 pub fn limit(window: &WebviewWindow, parts: &[Part]) -> tauri::Result<()> {
     on_windows::limit(window, parts)
@@ -33,25 +32,23 @@ pub fn limit(_window: &WebviewWindow, _parts: &[Part]) -> tauri::Result<()> {
 
 #[cfg(windows)]
 mod on_windows {
-    use std::{ffi::c_void, io};
+    use std::io;
 
     use tauri::WebviewWindow;
     use windows::Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
-        Graphics::{
-            Dwm::{DWMWA_FORCE_ICONIC_REPRESENTATION, DwmSetWindowAttribute},
-            Gdi::{
-                BLACKNESS, CombineRgn, CreateRectRgn, DeleteObject, GetWindowDC, GetWindowRgnBox,
-                PatBlt, RGN_ERROR, RGN_OR, ReleaseDC, SetWindowRgn,
-            },
+        Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+        Graphics::Gdi::{
+            BLACKNESS, CombineRgn, CreateRectRgn, DeleteObject, GetWindowDC, PatBlt, RGN_OR,
+            ReleaseDC, SetWindowRgn,
         },
         UI::{
             Shell::{DefSubclassProc, SetWindowSubclass},
-            WindowsAndMessaging::{WM_NCACTIVATE, WM_NCPAINT},
+            WindowsAndMessaging::{
+                GWL_EXSTYLE, GetWindowLongPtrW, STYLESTRUCT, SetWindowLongPtrW, WM_NCACTIVATE,
+                WM_NCPAINT, WM_STYLECHANGING, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+            },
         },
     };
-
-    use windows::core::BOOL;
 
     use super::Part;
 
@@ -60,14 +57,17 @@ mod on_windows {
     const WM_NCUAHDRAWFRAME: u32 = 0xAF;
 
     pub fn prepare(window: &WebviewWindow) -> tauri::Result<()> {
-        // SAFETY: the window is alive while we hold it, and this runs on its
-        // thread. `without_title_bar` uses no data of ours.
-        let added = unsafe { SetWindowSubclass(window.hwnd()?, Some(without_title_bar), 1, 0) };
-        if added.as_bool() {
-            Ok(())
-        } else {
-            Err(io::Error::last_os_error().into())
+        let window = window.hwnd()?;
+        // SAFETY: the window is alive while the caller holds it, and this runs on
+        // its thread. `as_floating` uses no data of ours.
+        let added = unsafe { SetWindowSubclass(window, Some(as_floating), 1, 0) };
+        if !added.as_bool() {
+            return Err(io::Error::last_os_error().into());
         }
+        // SAFETY: only changes numbers. `as_floating` hears about it and adds
+        // what a floating window needs.
+        unsafe { SetWindowLongPtrW(window, GWL_EXSTYLE, GetWindowLongPtrW(window, GWL_EXSTYLE)) };
+        Ok(())
     }
 
     pub fn limit(window: &WebviewWindow, parts: &[Part]) -> tauri::Result<()> {
@@ -94,37 +94,8 @@ mod on_windows {
         if changed == 0 {
             return Err(io::Error::last_os_error().into());
         }
-        if is_limited(window) {
-            erase_title_bar(window);
-        }
-        show_icon_in_preview(window, !parts.is_empty());
+        erase_title_bar(window);
         Ok(())
-    }
-
-    /// Chooses what the taskbar and Alt+Tab show for the window: the icon of the
-    /// app, or a picture of the window. A limited window is mostly see-through,
-    /// so its picture looks empty.
-    fn show_icon_in_preview(window: HWND, show: bool) {
-        let show = BOOL::from(show);
-        // SAFETY: Windows only reads `show`, during the call.
-        let changed = unsafe {
-            DwmSetWindowAttribute(
-                window,
-                DWMWA_FORCE_ICONIC_REPRESENTATION,
-                (&raw const show).cast::<c_void>(),
-                size_of::<BOOL>() as u32,
-            )
-        };
-        if let Err(error) = changed {
-            // Only the preview is worse. Everything else still works.
-            eprintln!("The preview could not be changed: {error}");
-        }
-    }
-
-    fn is_limited(window: HWND) -> bool {
-        let mut bounds = RECT::default();
-        // SAFETY: only writes to `bounds`.
-        unsafe { GetWindowRgnBox(window, &raw mut bounds) != RGN_ERROR }
     }
 
     /// Clears what Windows painted behind the page. It shows through where the
@@ -146,10 +117,15 @@ mod on_windows {
         }
     }
 
-    /// A window without a frame still has a title bar for Windows. Windows
-    /// paints it behind the page when a limited window gains or loses the
-    /// focus. This stops that.
-    unsafe extern "system" fn without_title_bar(
+    /// Handles two things that Windows would do wrong:
+    ///
+    /// - A window without a frame still has a title bar for Windows. Windows
+    ///   paints it behind the page when a limited window gains or loses the
+    ///   focus. This stops that.
+    /// - Only the main window belongs in the taskbar and in Alt+Tab. Tauri sets
+    ///   the style of the window again with many changes, so it is corrected
+    ///   each time.
+    unsafe extern "system" fn as_floating(
         window: HWND,
         message: u32,
         wparam: WPARAM,
@@ -158,16 +134,17 @@ mod on_windows {
         _data: usize,
     ) -> LRESULT {
         let mut lparam = lparam;
-        if matches!(
-            message,
-            WM_NCACTIVATE | WM_NCPAINT | WM_NCUAHDRAWCAPTION | WM_NCUAHDRAWFRAME
-        ) && is_limited(window)
-        {
-            if message != WM_NCACTIVATE {
-                return LRESULT(0);
-            }
+        match message {
+            WM_NCPAINT | WM_NCUAHDRAWCAPTION | WM_NCUAHDRAWFRAME => return LRESULT(0),
             // Documented: "do not repaint", but still handle the change.
-            lparam = LPARAM(-1);
+            WM_NCACTIVATE => lparam = LPARAM(-1),
+            // The number is negative, and Windows sends it as a `WPARAM`.
+            WM_STYLECHANGING if wparam.0 as i32 == GWL_EXSTYLE.0 => {
+                // SAFETY: documented to point to this until the message is handled.
+                let style = unsafe { &mut *(lparam.0 as *mut STYLESTRUCT) };
+                style.styleNew = style.styleNew & !WS_EX_APPWINDOW.0 | WS_EX_TOOLWINDOW.0;
+            }
+            _ => {}
         }
         // SAFETY: passes the message on to the next handler.
         unsafe { DefSubclassProc(window, message, wparam, lparam) }

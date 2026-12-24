@@ -6,6 +6,9 @@ const THEME: &str = "theme";
 const SOUNDS: &str = "sounds";
 const SHORTCUT: &str = "shortcut";
 const MICROPHONE: &str = "microphone";
+const TALK_SHORTCUT: &str = "talk shortcut";
+const HOLD_TO_TALK: &str = "hold to talk";
+const REMEMBER_PICKS: &str = "remember picks";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Theme {
@@ -44,6 +47,12 @@ pub struct Settings {
     pub shortcut: String,
     /// The name that the system gave the microphone, or `None` for its usual one.
     pub microphone: Option<String>,
+    /// The keys that start voice typing.
+    pub talk_shortcut: String,
+    /// Listen while the keys are held. Otherwise they start and stop it.
+    pub hold_to_talk: bool,
+    /// Put words that the user picked before first.
+    pub remember_picks: bool,
 }
 
 impl Default for Settings {
@@ -53,6 +62,9 @@ impl Default for Settings {
             sounds: true,
             shortcut: "Ctrl+Alt+K".to_owned(),
             microphone: None,
+            talk_shortcut: "Ctrl+Alt+J".to_owned(),
+            hold_to_talk: false,
+            remember_picks: true,
         }
     }
 }
@@ -77,6 +89,13 @@ impl Store {
                 SOUNDS => settings.sounds = value.parse().unwrap_or(settings.sounds),
                 SHORTCUT => settings.shortcut = value,
                 MICROPHONE => settings.microphone = Some(value).filter(|id| !id.is_empty()),
+                TALK_SHORTCUT => settings.talk_shortcut = value,
+                HOLD_TO_TALK => {
+                    settings.hold_to_talk = value.parse().unwrap_or(settings.hold_to_talk);
+                }
+                REMEMBER_PICKS => {
+                    settings.remember_picks = value.parse().unwrap_or(settings.remember_picks);
+                }
                 _ => {}
             }
         }
@@ -90,12 +109,15 @@ impl Store {
         let change = self.connection.transaction()?;
         for (name, value) in [
             (THEME, settings.theme.name()),
-            (SOUNDS, if settings.sounds { "true" } else { "false" }),
+            (SOUNDS, name_of(settings.sounds)),
             (SHORTCUT, &settings.shortcut),
             (
                 MICROPHONE,
                 settings.microphone.as_deref().unwrap_or_default(),
             ),
+            (TALK_SHORTCUT, &settings.talk_shortcut),
+            (HOLD_TO_TALK, name_of(settings.hold_to_talk)),
+            (REMEMBER_PICKS, name_of(settings.remember_picks)),
         ] {
             change.execute(
                 "INSERT INTO settings (name, value) VALUES (?1, ?2)
@@ -105,6 +127,11 @@ impl Store {
         }
         Ok(change.commit()?)
     }
+}
+
+/// What `parse` understands again.
+fn name_of(is_on: bool) -> &'static str {
+    if is_on { "true" } else { "false" }
 }
 
 #[cfg(test)]
@@ -121,7 +148,7 @@ mod tests {
     fn unknown_values_do_no_harm() {
         let store = Store::in_memory().unwrap();
         let rows = "INSERT INTO settings VALUES
-                    ('theme', 'pink'), ('sounds', 'loud'), ('from the future', '1')";
+                    ('theme', 'pink'), ('sounds', 'loud'), ('hold to talk', 'maybe'), ('from the future', '1')";
         store.connection.execute(rows, []).unwrap();
         assert_eq!(store.settings().unwrap(), Settings::default());
     }

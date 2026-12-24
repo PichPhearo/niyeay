@@ -3,7 +3,7 @@ use std::{
     sync::Arc,
 };
 
-use niyeay_dictionary::{Dictionary, OwnWord};
+use niyeay_dictionary::{Dictionary, OwnWord, Pick};
 
 use crate::{
     Composition,
@@ -52,6 +52,9 @@ pub struct Weights {
     /// Taken off when the word starts with a capital letter, and once more
     /// when it has several.
     pub capital: f32,
+    /// How far a word that the user picked before is put ahead of all others,
+    /// for each time.
+    pub pick: f32,
 }
 
 impl Default for Weights {
@@ -69,6 +72,9 @@ impl Default for Weights {
             english: 6.0,
             unknown_word: 13.0,
             capital: 2.5,
+            // The word before usually changes a cost by about 1, so it can
+            // still win against a single pick, but not against several.
+            pick: 1.5,
         }
     }
 }
@@ -127,6 +133,8 @@ pub struct Engine {
     pub(crate) index: Index,
     english: HashSet<String>,
     weights: Weights,
+    /// What the user picked before, by the typed letters.
+    picks: HashMap<String, Pick>,
 }
 
 impl Engine {
@@ -141,6 +149,7 @@ impl Engine {
             index: Index::new(dictionary, &weights),
             english: dictionary.english().clone(),
             weights,
+            picks: HashMap::new(),
         }
     }
 
@@ -149,6 +158,16 @@ impl Engine {
     /// like those of the dictionary. This is much faster than a new engine.
     pub fn set_own_words(&mut self, words: &[OwnWord]) {
         self.index.set_own_words(words, &self.weights);
+    }
+
+    /// Replaces what the user picked before. For exactly the same letters, the
+    /// picked word is then put a little ahead of the best other one, unless
+    /// there is an own word for them.
+    pub fn set_picks(&mut self, picks: Vec<Pick>) {
+        let by_letters = picks.into_iter();
+        self.picks = by_letters
+            .map(|pick| (pick.latin().to_owned(), pick))
+            .collect();
     }
 
     /// Suggests up to `limit` Khmer words for one typed word without context.
@@ -244,6 +263,52 @@ impl Engine {
             context = Context::After(word);
         }
         cost
+    }
+
+    /// Moves what the user picked before for `original` ahead of the rest. How
+    /// far apart words are varies a lot, so a fixed bonus would not be enough.
+    pub(crate) fn prefer_pick(&self, original: &str, matches: &mut [Match]) {
+        let Some(pick) = self.picks.get(&original.to_ascii_lowercase()) else {
+            return;
+        };
+        let has_own = matches.iter().any(|m| m.source == CandidateSource::OwnWord);
+        if has_own {
+            return; // The user already decided the order.
+        }
+        let ahead = self.ahead(pick);
+        let original_cost = self.original_cost(original);
+        let mut picked: Option<(usize, f32)> = None;
+        let mut best = f32::INFINITY;
+        for (position, found) in matches.iter().enumerate() {
+            let cost = self.cost_after(Context::Unknown, found);
+            if self.text(found) != pick.text() {
+                best = best.min(cost);
+            } else if picked.is_none_or(|(_, known)| cost < known) {
+                picked = Some((position, cost));
+            }
+        }
+        if pick.keeps_letters() {
+            // The same as making the original cheaper.
+            let missing = original_cost + ahead - best;
+            if missing > 0.0 {
+                for found in matches {
+                    found.difference += missing;
+                }
+            }
+        } else if let Some((position, cost)) = picked {
+            let wanted = best.min(original_cost) - ahead;
+            matches[position].difference -= (cost - wanted).max(0.0);
+        }
+    }
+
+    /// How far ahead `text` must be for `letters`, if the user picked it before.
+    pub(crate) fn picked_ahead(&self, letters: &str, text: &str) -> Option<f32> {
+        let pick = self.picks.get(letters)?;
+        (pick.text() == text).then(|| self.ahead(pick))
+    }
+
+    fn ahead(&self, pick: &Pick) -> f32 {
+        self.weights.pick * f32::from(pick.times())
     }
 
     #[expect(clippy::cast_precision_loss, reason = "a small number")]

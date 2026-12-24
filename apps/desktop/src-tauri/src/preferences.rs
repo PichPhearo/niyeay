@@ -4,7 +4,11 @@ use niyeay_user_data::{Settings, Theme};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
-use crate::{autostart, insertion, user_data, voice};
+use crate::{
+    autostart, insertion, picks,
+    shortcuts::{self, Action},
+    user_data, voice,
+};
 
 /// Sent to the pages with the new [`Preferences`].
 const CHANGED: &str = "preferences-changed";
@@ -23,6 +27,13 @@ pub struct Preferences {
     can_start_with_windows: bool,
     /// The `id` of a microphone, or `None` for the one that Windows uses.
     microphone: Option<String>,
+    /// The keys for speaking.
+    talk_shortcut: String,
+    talk_shortcut_taken: bool,
+    /// Listen while the keys are held. Otherwise they start and stop it.
+    hold_to_talk: bool,
+    /// Put words that the user picked before first.
+    remember_picks: bool,
 }
 
 /// Uses the saved settings when Niyeay starts. Problems must not stop it.
@@ -32,7 +43,7 @@ pub fn apply(app: &AppHandle) {
         Settings::default()
     });
     app.set_theme(window_theme(settings.theme));
-    insertion::register_shortcut(app, &settings.shortcut);
+    shortcuts::register(app, &settings);
 }
 
 fn window_theme(theme: Theme) -> Option<tauri::Theme> {
@@ -45,7 +56,8 @@ fn window_theme(theme: Theme) -> Option<tauri::Theme> {
 
 fn current(app: &AppHandle) -> Result<Preferences, String> {
     let settings = user_data::with(app, |store| store.settings())?;
-    let (shortcut, shortcut_taken) = insertion::shortcut_state(app);
+    let (shortcut, shortcut_taken) = shortcuts::state(app, Action::Open);
+    let (talk_shortcut, talk_shortcut_taken) = shortcuts::state(app, Action::Talk);
     Ok(Preferences {
         theme: settings.theme.name(),
         sounds: settings.sounds,
@@ -54,6 +66,10 @@ fn current(app: &AppHandle) -> Result<Preferences, String> {
         starts_with_windows: autostart::is_possible() && autostart::is_on(),
         can_start_with_windows: autostart::is_possible(),
         microphone: settings.microphone,
+        talk_shortcut,
+        talk_shortcut_taken,
+        hold_to_talk: settings.hold_to_talk,
+        remember_picks: settings.remember_picks,
     })
 }
 
@@ -111,9 +127,45 @@ pub fn set_sounds(on: bool, app: AppHandle) -> Result<Preferences, String> {
     reason = "commands own their arguments"
 )]
 pub fn set_shortcut(shortcut: &str, app: AppHandle) -> Result<Preferences, String> {
-    insertion::change_shortcut(&app, shortcut, |label| {
+    shortcuts::change(&app, Action::Open, shortcut, |label| {
         save(&app, |settings| settings.shortcut = label)
     })?;
+    insertion::announce(&app)?;
+    announce(&app)
+}
+
+/// If the new shortcut cannot be used, the old one stays.
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_talk_shortcut(shortcut: &str, app: AppHandle) -> Result<Preferences, String> {
+    shortcuts::change(&app, Action::Talk, shortcut, |label| {
+        save(&app, |settings| settings.talk_shortcut = label)
+    })?;
+    announce(&app)
+}
+
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_hold_to_talk(on: bool, app: AppHandle) -> Result<Preferences, String> {
+    save(&app, |settings| settings.hold_to_talk = on)?;
+    announce(&app)
+}
+
+/// Turning it off keeps what is saved, but does not use it.
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_remember_picks(on: bool, app: AppHandle) -> Result<Preferences, String> {
+    save(&app, |settings| settings.remember_picks = on)?;
+    picks::use_in_suggestions(&app);
     announce(&app)
 }
 

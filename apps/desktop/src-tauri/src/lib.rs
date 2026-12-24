@@ -5,9 +5,11 @@ mod external_window;
 mod home_window;
 mod insertion;
 mod own_words;
+mod picks;
 mod preferences;
 mod saved_place;
 mod shortcut;
+mod shortcuts;
 mod suggestions;
 mod tray;
 mod user_data;
@@ -17,6 +19,7 @@ mod window_mode;
 use std::thread;
 
 use insertion::Insertion;
+use shortcuts::Shortcuts;
 use suggestions::Suggestions;
 use tauri::Manager;
 use user_data::UserData;
@@ -36,13 +39,17 @@ pub fn run() {
         .manage(UserData::default())
         .manage(WindowMode::default())
         .manage(Insertion::default())
+        .manage(Shortcuts::default())
         .manage(Voice::default())
-        .plugin(insertion::shortcut_plugin())
+        .plugin(shortcuts::plugin())
         .on_window_event(tray::on_window_event)
         .setup(|app| {
             preferences::apply(app.handle());
             let handle = app.handle().clone();
-            thread::spawn(move || own_words::use_in_suggestions(&handle));
+            thread::spawn(move || {
+                own_words::use_in_suggestions(&handle);
+                picks::use_in_suggestions(&handle);
+            });
             if let Err(error) = tray::create(app.handle()) {
                 eprintln!("The tray symbol could not be shown: {error}");
             }
@@ -58,7 +65,6 @@ pub fn run() {
             suggestions::dictionary_info,
             window_mode::window_state,
             window_mode::show_icon,
-            window_mode::show_full_window,
             window_mode::drag_box,
             window_mode::move_icon,
             window_mode::drop_icon,
@@ -74,15 +80,23 @@ pub fn run() {
             voice::recording_level,
             voice::finish_recording,
             voice::cancel_recording,
+            home_window::open_home,
             preferences::preferences,
             preferences::set_theme,
             preferences::set_sounds,
             preferences::set_shortcut,
+            preferences::set_talk_shortcut,
+            preferences::set_hold_to_talk,
+            preferences::set_remember_picks,
             preferences::set_start_with_windows,
             preferences::set_microphone,
             own_words::own_words,
             own_words::save_own_word,
             own_words::delete_own_word,
+            own_words::export_own_words,
+            own_words::import_own_words,
+            picks::remember_pick,
+            picks::forget_picks,
             about::licenses
         ])
         .run(tauri::generate_context!())

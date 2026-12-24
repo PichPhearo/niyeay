@@ -9,7 +9,7 @@ import type { OwnWord } from "./useOwnWords";
 export function MyWordsPage() {
   const searchField = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
-  const { words, error, save, remove } = useOwnWords(search);
+  const { words, error, notice, save, remove, exportAll, importFile } = useOwnWords(search);
   /** The word in the dialog, "new" for another one, or `null` when it is closed. */
   const [edited, setEdited] = useState<OwnWord | "new" | null>(null);
   const isEmpty = words?.length === 0 && search === "";
@@ -18,9 +18,15 @@ export function MyWordsPage() {
     <Page
       title="My Words"
       action={
-        <Button isMain onClick={() => setEdited("new")}>
-          Add word
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => void importFile()}>Import</Button>
+          <Button disabled={isEmpty} onClick={() => void exportAll()}>
+            Export
+          </Button>
+          <Button isMain onClick={() => setEdited("new")}>
+            Add word
+          </Button>
+        </div>
       }
     >
       <p className="-mt-4 mb-6 text-muted">
@@ -41,6 +47,9 @@ export function MyWordsPage() {
           {error}
         </p>
       )}
+      <p role="status" className="mt-4 text-muted empty:hidden">
+        {notice}
+      </p>
       {words && words.length > 0 && (
         <ul aria-label="Your words" className="mt-2">
           {words.map((word) => (

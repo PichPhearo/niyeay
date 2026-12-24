@@ -26,6 +26,16 @@ pub fn open(app: &AppHandle) {
     });
 }
 
+/// For the menu of the floating icon.
+#[tauri::command]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn open_home(app: AppHandle) {
+    open(&app);
+}
+
 /// Opens the window with the settings. A new window starts with them.
 pub fn open_settings(app: &AppHandle) {
     report(app.emit_to(LABEL, SHOW_SETTINGS, ()));

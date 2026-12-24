@@ -4,6 +4,7 @@
 //! - [`Typing`] does the same, and also joins words that were typed in pieces.
 //! - [`Engine::convert_sentence`] chooses the words of a sentence together.
 //! - [`Engine::set_own_words`] adds the words of the user.
+//! - [`Engine::set_picks`] prefers what the user picked before.
 //!
 //! Suggestions come from known spellings that are close to the typed letters,
 //! ranked by how common the word is and what comes before it. English words

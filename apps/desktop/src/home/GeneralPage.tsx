@@ -1,11 +1,18 @@
 import { usePreferences } from "../preferences/usePreferences";
-import type { Change } from "../preferences/usePreferences";
+import type { Change, Theme } from "../preferences/usePreferences";
 import { playChime } from "../voice/chime";
+import { Choice } from "./Choice";
 import { Page } from "./Page";
+import { RememberPicks } from "./RememberPicks";
 import { SettingRow } from "./SettingRow";
 import { ShortcutField } from "./ShortcutField";
 import { Switch } from "./Switch";
-import { ThemeChoice } from "./ThemeChoice";
+
+const THEMES: [Theme, string][] = [
+  ["system", "System"],
+  ["light", "Light"],
+  ["dark", "Dark"],
+];
 
 export function GeneralPage() {
   const { preferences, problem, change } = usePreferences();
@@ -43,9 +50,10 @@ export function GeneralPage() {
             description="System follows the colours of Windows."
             error={errorOf("set_theme")}
           >
-            <ThemeChoice
+            <Choice
               id="theme"
-              theme={preferences.theme}
+              options={THEMES}
+              value={preferences.theme}
               onChange={(theme) => void change("set_theme", { theme })}
             />
           </SettingRow>
@@ -81,6 +89,11 @@ export function GeneralPage() {
               onChange={(shortcut) => void change("set_shortcut", { shortcut })}
             />
           </SettingRow>
+          <RememberPicks
+            isOn={preferences.rememberPicks}
+            error={errorOf("set_remember_picks")}
+            onChange={(on) => void change("set_remember_picks", { on })}
+          />
         </>
       )}
     </Page>

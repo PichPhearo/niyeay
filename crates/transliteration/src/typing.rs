@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use crate::{Candidate, Composition, Engine, engine::Ranked, language::Context};
+use crate::{Candidate, CandidateSource, Composition, Engine, engine::Ranked, language::Context};
 
 /// A word may be typed with spaces inside it, as in `sil pak`. This many
 /// earlier pieces can belong to the word being typed.
@@ -64,6 +64,11 @@ impl Typing {
         }
         let context = self.engine.context_after(before);
         let mut ranked = self.current.rank(context);
+        let has_own = ranked.iter().any(|r| r.source == CandidateSource::OwnWord);
+        let separately = ranked
+            .iter()
+            .map(|other| other.cost)
+            .fold(self.engine.original_cost(typed), f32::min);
         // Capital letters start a name or an English word, not the rest of a
         // Khmer word.
         if typed.bytes().all(|b| b.is_ascii_lowercase()) {
@@ -79,7 +84,12 @@ impl Typing {
                 for found in &composition.single_words() {
                     let text = self.engine.text(found);
                     // Compared with keeping the earlier words.
-                    let cost = self.engine.cost_after(context, found) + spaces - cost;
+                    let mut cost = self.engine.cost_after(context, found) + spaces - cost;
+                    if let Some(ahead) = self.engine.picked_ahead(&whole, &text)
+                        && !has_own
+                    {
+                        cost = cost.min(separately - ahead);
+                    }
                     // The same text without joining: only the end is new.
                     let end = text.strip_prefix(&separate);
                     let same = ranked

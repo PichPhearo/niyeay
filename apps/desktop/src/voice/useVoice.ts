@@ -9,6 +9,9 @@ const LEVEL_EVERY_MS = 60;
 
 type Stage = "idle" | "starting" | "recording" | "writing";
 
+/** What the talk shortcut asks for. Keep in step with `TalkRequest` in `voice/mod.rs`. */
+export type TalkRequest = "toggle" | "start" | "stop";
+
 /**
  * Records speech and turns it into text. The sound never reaches this page.
  * `hasSounds` plays a chime at the start and at the end.
@@ -20,6 +23,8 @@ export function useVoice(onText: (text: string) => void, hasSounds: boolean) {
   const [loudness] = useState(() => new Loudness());
   /** The same as `stage`, but already up to date between two renders. */
   const current = useRef<Stage>("idle");
+  /** Counts the starts, because a slow microphone can be started again before it is on. */
+  const starts = useRef(0);
 
   const chime = useCallback(
     (kind: "start" | "stop") => {
@@ -59,12 +64,16 @@ export function useVoice(onText: (text: string) => void, hasSounds: boolean) {
     if (current.current !== "idle") {
       return;
     }
+    const thisStart = ++starts.current;
     change("starting");
     setError(null);
     loudness.clear();
     chime("start");
     try {
       await invoke("start_recording");
+      if (thisStart !== starts.current) {
+        return;
+      }
       // Cancelled in the meantime. The type checker does not see `cancel`.
       if ((current.current as Stage) === "idle") {
         await invoke("cancel_recording");
@@ -72,8 +81,10 @@ export function useVoice(onText: (text: string) => void, hasSounds: boolean) {
         change("recording");
       }
     } catch (reason) {
-      setError(String(reason));
-      change("idle");
+      if (thisStart === starts.current) {
+        setError(String(reason));
+        change("idle");
+      }
     }
   }, [change, chime, loudness]);
 
@@ -96,6 +107,23 @@ export function useVoice(onText: (text: string) => void, hasSounds: boolean) {
       change("idle");
     }
   }, [change, chime, onText]);
+
+  const onTalkKey = useCallback(
+    (request: TalkRequest) => {
+      const isStop =
+        request === "stop" || (request === "toggle" && current.current === "recording");
+      if (!isStop) {
+        void start();
+      } else if (current.current === "starting") {
+        // The keys were let go before the microphone was on.
+        cancel();
+        setError("Hold the keys until you have finished speaking.");
+      } else {
+        void finish();
+      }
+    },
+    [start, finish, cancel],
+  );
 
   useEffect(() => {
     if (stage === "recording") {
@@ -134,5 +162,5 @@ export function useVoice(onText: (text: string) => void, hasSounds: boolean) {
     return () => clearInterval(timer);
   }, [stage, loudness, change, cancel]);
 
-  return { isAvailable, stage, error, loudness, start, finish, cancel };
+  return { isAvailable, stage, error, loudness, start, finish, cancel, onTalkKey };
 }

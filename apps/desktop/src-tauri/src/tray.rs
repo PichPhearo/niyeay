@@ -12,7 +12,6 @@ use crate::{home_window, insertion, voice::Voice, window_mode};
 const TRAY: &str = "main";
 const OPEN: &str = "open";
 const SETTINGS: &str = "settings";
-const FULL: &str = "full";
 const TOGGLE: &str = "toggle";
 const QUIT: &str = "quit";
 
@@ -26,7 +25,6 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             &item(SETTINGS, "Settings")?,
             &line()?,
             &item(TOGGLE, "Show or hide the icon")?,
-            &item(FULL, "Open full typing window")?,
             &line()?,
             &item(QUIT, "Exit")?,
         ],
@@ -57,7 +55,6 @@ fn on_menu_event(app: &AppHandle, event: MenuEvent) {
     match event.id().as_ref() {
         OPEN => home_window::open(app),
         SETTINGS => home_window::open_settings(app),
-        FULL => with_window(app, open_full),
         TOGGLE => with_window(app, window_mode::toggle),
         QUIT => app.exit(0),
         _ => {}
@@ -87,10 +84,6 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         api.prevent_close();
         with_window(app, window_mode::hide);
     }
-}
-
-fn open_full(window: &WebviewWindow) -> Result<(), String> {
-    window_mode::show_full_window(window.clone())
 }
 
 fn with_window(app: &AppHandle, action: impl FnOnce(&WebviewWindow) -> Result<(), String>) {

@@ -6,7 +6,8 @@ use crate::Error;
 
 /// One script for every version of the file, oldest first. Never change a
 /// script that was released. Add a new one instead.
-const VERSIONS: [&str; 1] = ["
+const VERSIONS: [&str; 2] = [
+    "
     CREATE TABLE settings (
         name TEXT PRIMARY KEY,
         value TEXT NOT NULL
@@ -24,7 +25,18 @@ const VERSIONS: [&str; 1] = ["
         khmer TEXT NOT NULL,
         PRIMARY KEY (word_id, position)
     ) STRICT;
-"];
+",
+    "
+    -- What the user picked instead of the first suggestion: only the last word
+    -- for each spelling, without a date. Rows are kept in the order of the
+    -- alphabet, so that nobody can tell when something was typed.
+    CREATE TABLE picks (
+        latin TEXT PRIMARY KEY,
+        text TEXT NOT NULL,
+        times INTEGER NOT NULL
+    ) STRICT, WITHOUT ROWID;
+",
+];
 
 /// The file with the user's data.
 #[derive(Debug)]
@@ -56,6 +68,8 @@ impl Store {
 
     fn prepare(mut connection: Connection) -> Result<Self, Error> {
         connection.pragma_update(None, "foreign_keys", true)?;
+        // What the user deletes must not stay readable in the file.
+        connection.pragma_update_and_check(None, "secure_delete", true, |_| Ok(()))?;
         let saved: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
         let done = usize::try_from(saved).map_err(|_| Error::TooNew)?;
         let missing = VERSIONS.get(done..).ok_or(Error::TooNew)?;
@@ -86,6 +100,9 @@ mod tests {
             sounds: false,
             shortcut: "Ctrl+Shift+J".to_owned(),
             microphone: Some("wasapi:{1}".to_owned()),
+            talk_shortcut: "Alt+Shift+T".to_owned(),
+            hold_to_talk: true,
+            remember_picks: false,
         };
         {
             let mut store = Store::open(&path).unwrap();
@@ -97,6 +114,36 @@ mod tests {
         assert_eq!(store.words("").unwrap().len(), 1);
         drop(store);
         fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn keeps_the_words_of_the_first_version() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection.execute_batch(VERSIONS[0]).unwrap();
+        connection.pragma_update(None, "user_version", 1).unwrap();
+        let old = "INSERT INTO own_words VALUES (1, 'tv');
+                   INSERT INTO own_word_texts VALUES (1, 0, 'ទៅ')";
+        connection.execute_batch(old).unwrap();
+        let mut store = Store::prepare(connection).unwrap();
+        assert_eq!(store.words("").unwrap()[0].word.latin(), "tv");
+        store.remember_pick("tv", "តូវ").unwrap();
+        assert_eq!(store.picks().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn deleted_words_are_not_left_in_the_file() {
+        let path = env::temp_dir().join(format!("niyeay-deleted-{}.sqlite", process::id()));
+        let mut store = Store::open(&path).unwrap();
+        let has = |text: &str| {
+            let file = fs::read(&path).unwrap();
+            file.windows(text.len()).any(|part| part == text.as_bytes())
+        };
+        store.remember_pick("secretword", "ទៅ").unwrap();
+        assert!(has("secretword"));
+        store.forget_picks().unwrap();
+        assert!(!has("secretword"));
+        drop(store);
+        fs::remove_file(&path).unwrap();
     }
 
     #[test]

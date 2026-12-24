@@ -11,13 +11,14 @@ const ORIGIN = [
 interface Props {
   isShown: boolean;
   corner: Corner;
-  onFullWindow: () => void;
+  /** Opens the main window. */
+  onOpen: () => void;
   onHide: () => void;
   onClose: () => void;
 }
 
 /** The menu of the floating icon. It opens beside the icon. */
-export function IconMenu({ isShown, corner, onFullWindow, onHide, onClose }: Props) {
+export function IconMenu({ isShown, corner, onOpen, onHide, onClose }: Props) {
   const menu = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -60,14 +61,14 @@ export function IconMenu({ isShown, corner, onFullWindow, onHide, onClose }: Pro
         onContextMenu={(event) => event.preventDefault()}
         className={`fixed z-30 flex w-52 select-none flex-col rounded-2xl bg-surface p-1.5 shadow-floating outline-none motion-reduce:transition-none ${
           corner.right ? "right-2.5" : "left-2.5"
-        } ${corner.bottom ? "bottom-17" : "top-17"} ${ORIGIN[Number(corner.bottom)][Number(corner.right)]} ${
+        } ${corner.bottom ? "bottom-15" : "top-15"} ${ORIGIN[Number(corner.bottom)][Number(corner.right)]} ${
           isShown
             ? "transition-[scale,opacity] duration-150 ease-grow"
             : "invisible scale-90 opacity-0 transition-[scale,opacity,visibility] duration-100"
         }`}
       >
-        <Item label="Open full window" onClick={onFullWindow}>
-          <path d="M9.5 3h3.5v3.5M13 3 9 7M6.5 13H3V9.5M3 13l4-4" />
+        <Item label="Open Niyeay" onClick={onOpen}>
+          <path d="M4 3h8a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 4 3ZM6 3v10" />
         </Item>
         <Item label="Hide to tray" onClick={onHide}>
           <path d="M8 3v6M5.25 6.5 8 9.25l2.75-2.75M3 12.75h10" />

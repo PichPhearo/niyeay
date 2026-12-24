@@ -31,14 +31,14 @@ React UI -> Tauri commands -> transliteration -> dictionary
 
 ## Transliteration design
 
-Approved, built in stages. See [ADR 2](ADR/0002-dictionary-and-khmer-text.md), [ADR 3](ADR/0003-matching-by-known-spellings.md), [ADR 4](ADR/0004-sentences-and-english-words.md), [ADR 5](ADR/0005-words-typed-in-pieces.md) [ADR 6](ADR/0006-guessed-spellings.md) and [ADR 8](ADR/0008-user-data-and-own-words.md).
+Approved, built in stages. See [ADR 2](ADR/0002-dictionary-and-khmer-text.md), [ADR 3](ADR/0003-matching-by-known-spellings.md), [ADR 4](ADR/0004-sentences-and-english-words.md), [ADR 5](ADR/0005-words-typed-in-pieces.md) [ADR 6](ADR/0006-guessed-spellings.md), [ADR 8](ADR/0008-user-data-and-own-words.md) and [ADR 9](ADR/0009-remembering-picks.md).
 
 - Search a dictionary for words that could match the typed letters, instead of building Khmer letter by letter.
 - Choose the words of a sentence together, and keep English words as typed.
 - Keep dictionary sources as reviewable text files. See [the data guide](../data/dictionary/README.md).
-- Use SQLite only for what belongs to the user: settings, own words and, later, history.
+- Use SQLite only for what belongs to the user: settings, own words and picked words.
 
-Not built yet: learning from the user's choices, words without a known spelling, and the compiled dictionary file.
+Not built yet: words without a known spelling, and the compiled dictionary file.
 
 ## Typing screen
 
@@ -46,8 +46,9 @@ Not built yet: learning from the user's choices, words without a known spelling,
 - `useTyping.ts` watches the word at the caret and asks the engine for suggestions. `composition.ts` and `sentence.ts` hold the rules without any browser code, with tests.
 - After each word, earlier words that the user did not pick may change to fit the sentence.
 - The engine loads in the background when the app starts. It remembers the word being typed, so each letter costs one step.
-- Typed text is never saved or sent anywhere.
+- Typed text is never sent anywhere. Only a word that the user picks instead of the first suggestion is saved, if "Remember my choices" is on. `picks.rs` does that.
 - Words from "My Words" are used at once. `own_words.rs` saves them and gives them to the engine.
+- "My Words" can be exported and imported as a CSV file (`words_file.rs`). An import never removes or reorders a word of the user. Rust opens the file dialog, so the pages have no access to files.
 - Development builds use `data/local/chhunneng` if it exists. Release builds contain only `data/dictionary`.
 - The content security policy allows only the app's own files.
 
@@ -65,7 +66,10 @@ Not built yet: learning from the user's choices, words without a known spelling,
 - The user can choose a microphone on the page "Voice". Its system name is saved with the settings. If it is not connected, Niyeay uses the one of Windows.
 - A recording belongs to the window that started it. The typing box and the page "Voice" cannot end or read each other's recording, but a new one ends the old one.
 
-Not built yet: installing the service and the model for users, and a shortcut for speaking. Release builds do not show the button.
+- The talk shortcut, at first Ctrl+Alt+J, opens the typing box and speaks into it from any program. On the page "Voice" the user chooses the keys, and whether to press them twice or to hold them. Rust only says what the keys ask for (`TalkRequest`). `useVoice.ts` knows whether it is recording and decides.
+- Letting go before the microphone is on cancels the recording, so it never stays on.
+
+Not built yet: installing the service and the model for users. Release builds do not show the button.
 
 ## Main window
 
@@ -79,10 +83,9 @@ Not built yet: installing the service and the model for users, and a shortcut fo
 
 ## Window forms
 
-The floating window has three forms, so the text stays and typing needs no second web page:
+The floating window has two forms, so the text stays:
 
-- **Full:** a normal window.
-- **Icon:** a small button above other programs. Niyeay starts this way. It can be dragged and never takes the focus. A dot shows unfinished text. The right-click menu opens the full window or hides Niyeay.
+- **Icon:** a small button above other programs. Niyeay starts this way. It can be dragged and never takes the focus. A dot shows unfinished text. The right-click menu opens the main window or hides the icon.
 - **Box:** a small typing box above or below the icon, towards the middle of the screen. The icon stays visible, and a click on it closes the box. They move together.
 
 The page draws the menu of the icon (`IconMenu.tsx`). The window becomes a box for it, because the menu needs the space and the focus.
@@ -91,9 +94,9 @@ Closing the window only hides it. The tray symbol (`tray.rs`) is the place to qu
 
 `window_mode.rs` changes the window. `saved_place.rs` keeps the place of the icon in `window.json`, in the settings folder of the app. If that screen is gone, the icon moves to one that is there.
 
-The icon and the box have the same window size, because Windows cannot resize a window smoothly. `click_area.rs` limits the window to the icon and the open box, so clicks beside them reach the program below. It also stops Windows from painting its title bar behind the see-through page, and shows the app's icon in the taskbar preview, because a picture of a mostly see-through window looks empty. The page draws the box growing out of the icon and shrinking into it. To shrink, the page first shows the animation and then calls `show_icon`. Without animations in Windows, it changes at once.
+The icon and the box have the same window size, because Windows cannot resize a window smoothly. `click_area.rs` limits the window to the icon and the open box, so clicks beside them reach the program below. It also stops Windows from painting its title bar behind the see-through page, and keeps this window out of the taskbar and Alt+Tab. Only the main window is there. The page draws the box growing out of the icon and shrinking into it. To shrink, the page first shows the animation and then calls `show_icon`. Without animations in Windows, it changes at once.
 
-The icon and the box have no Windows frame. The page draws their rounded corners and shadow inside a see-through edge of 10 pixels. The page adapts with the `box:` styles, and all colours are in `styles.css`.
+The icon and the box have no Windows frame. The page draws their rounded corners and shadow inside a see-through edge of 10 pixels. All colours are in `styles.css`.
 
 ## Shortcut and text insertion
 
@@ -102,7 +105,7 @@ The icon and the box have no Windows frame. The page draws their rounded corners
 - Ctrl+Enter finishes the last word, copies the text and presses Ctrl+V in that window. The box shows its title first.
 - Before pasting, Niyeay waits until Enter and the shortcut keys are released, because a held Enter could send a message. It pastes only if the right window is in front.
 - The shortcut is Ctrl+Alt+K until the user chooses another. It needs two of Ctrl, Alt and Shift, so that keys such as Ctrl+C keep working. If the new one is taken, the old one stays.
-- Niyeay registers only this shortcut. It never sees other keys and never reads text from other programs.
+- `shortcuts.rs` registers this shortcut and the one for speaking, which is left out without voice typing. They can never be the same. Niyeay never sees other keys and never reads text from other programs.
 - `insertion.rs` holds the steps. `external_window` has the calls to Windows. Only this module and `click_area.rs` have `unsafe` code.
 - The inserted text stays on the clipboard and replaces what was there. If pasting fails, the user can still press Ctrl+V.
 
@@ -112,6 +115,6 @@ Known limits:
 - On keyboards with AltGr, AltGr is the same as Ctrl+Alt.
 - Only Windows is supported.
 
-The symbol is drawn in `NiyeaySymbol.tsx` and, for the program file, the taskbar and the tray, in `src-tauri/icons/icon.svg`. Another design with a Khmer letter is kept in [images](images/) and `NiyeayLogo.tsx`, but not used.
+The logo, an N that ends in a sound wave, is drawn in `NiyeaySymbol.tsx` and, for the program file, the taskbar and the tray, in `src-tauri/icons/icon.svg`. Another design with a Khmer letter is kept in [images](images/) and `NiyeayLogo.tsx`, but not used.
 
 Significant decisions are recorded in [ADR](ADR/).

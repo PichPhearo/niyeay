@@ -20,13 +20,16 @@ use std::{
 use recorder::{Microphone, Recording};
 use serde::{Serialize, Serializer};
 use service::{Connection, Place};
-use tauri::{AppHandle, State, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
-use crate::user_data;
+use crate::{insertion, user_data};
 
 /// The service ends after this time without use. Must be longer than the
 /// longest recording.
 const IDLE_TIME: Duration = Duration::from_mins(5);
+
+/// Sent to the typing box with a [`TalkRequest`].
+const TALK_KEY: &str = "talk-key";
 
 /// What can go wrong, in words for the user.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -230,6 +233,45 @@ pub fn is_connected(id: &str) -> bool {
         .any(|microphone| microphone.id == id)
 }
 
+/// What the typing box should do after the talk shortcut. The box knows whether
+/// it is recording, so it decides what a toggle means.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+enum TalkRequest {
+    Toggle,
+    Start,
+    Stop,
+}
+
+impl TalkRequest {
+    fn from_key(is_held_to_talk: bool, is_pressed: bool) -> Option<Self> {
+        match (is_held_to_talk, is_pressed) {
+            (false, true) => Some(Self::Toggle),
+            (false, false) => None,
+            (true, true) => Some(Self::Start),
+            (true, false) => Some(Self::Stop),
+        }
+    }
+}
+
+/// The talk shortcut was pressed or released. Opens the typing box first, so the
+/// user always sees that Niyeay listens.
+pub fn on_talk_key(app: &AppHandle, is_pressed: bool) -> Result<(), String> {
+    let settings = user_data::with(app, |store| store.settings()).unwrap_or_default();
+    let Some(request) = TalkRequest::from_key(settings.hold_to_talk, is_pressed) else {
+        return Ok(());
+    };
+    let window = app
+        .get_webview_window("main")
+        .ok_or("The window is closed.")?;
+    if is_pressed {
+        insertion::open_box(window.clone())?;
+    }
+    window
+        .emit(TALK_KEY, request)
+        .map_err(|error| error.to_string())
+}
+
 /// Turns the microphone on. The model loads while the user speaks.
 ///
 /// A recording of the other window ends, because the user now speaks here.
@@ -296,6 +338,15 @@ pub fn cancel_recording(window: WebviewWindow, voice: State<'_, Voice>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_talk_key_can_be_pressed_or_held() {
+        let request = TalkRequest::from_key;
+        assert_eq!(request(false, true), Some(TalkRequest::Toggle));
+        assert_eq!(request(false, false), None);
+        assert_eq!(request(true, true), Some(TalkRequest::Start));
+        assert_eq!(request(true, false), Some(TalkRequest::Stop));
+    }
 
     #[test]
     fn a_recording_belongs_to_one_window() {

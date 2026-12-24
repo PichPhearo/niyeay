@@ -1,8 +1,7 @@
-//! The three forms of the window: full, a floating icon, and the small typing
-//! box that opens from the icon.
+//! The two forms of the floating window: an icon, and the small typing box that
+//! opens from it.
 //!
-//! It is one window in three forms, so the text stays and no second web page
-//! uses memory. The icon stays visible beside the open box. Both forms have the
+//! It is one window in two forms, so the text stays. The icon stays visible beside the open box. Both forms have the
 //! same window size: the page can then animate between them, and `click_area`
 //! lets clicks beside them through.
 
@@ -17,10 +16,11 @@ use tauri::{
 use crate::{click_area, saved_place, voice::Voice};
 
 // Both have a see-through edge of 10 pixels for the shadow, which the page draws.
-const ICON_SIZE: LogicalSize<f64> = LogicalSize::new(68.0, 68.0);
+const ICON_SIZE: LogicalSize<f64> = LogicalSize::new(60.0, 60.0);
 const BOX_SIZE: LogicalSize<f64> = LogicalSize::new(360.0, 240.0);
-/// The box above or below the icon. Their see-through edges overlap.
-const WINDOW_SIZE: LogicalSize<f64> = LogicalSize::new(360.0, 298.0);
+/// The box above or below the icon. Their see-through edges overlap. Keep in step
+/// with `tauri.conf.json`.
+const WINDOW_SIZE: LogicalSize<f64> = LogicalSize::new(360.0, 290.0);
 /// Space between the icon and the edges of the screen at first.
 const MARGIN: f64 = 8.0;
 /// Sent to the page with a `WindowState`.
@@ -30,7 +30,6 @@ const CHANGED: &str = "window-changed";
 #[serde(rename_all = "camelCase")]
 pub enum Form {
     #[default]
-    Full,
     Icon,
     Box,
 }
@@ -54,20 +53,9 @@ pub struct WindowMode(Mutex<Mode>);
 #[derive(Default)]
 struct Mode {
     form: Form,
-    /// Where the full window was.
-    full: Option<Placement>,
     /// Where the icon is, or will be when the box closes.
     icon: Option<PhysicalPosition<i32>>,
     corner: Corner,
-}
-
-#[derive(Debug, Clone, Copy)]
-struct Placement {
-    /// Of the whole window, with its frame.
-    position: PhysicalPosition<i32>,
-    /// Without the frame.
-    size: PhysicalSize<u32>,
-    maximized: bool,
 }
 
 impl WindowMode {
@@ -100,19 +88,6 @@ pub fn show_icon(window: WebviewWindow) -> Result<(), String> {
     change(&window, Form::Icon)
 }
 
-// Not async, so that it runs on the thread that owns the window.
-#[tauri::command]
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "commands own their arguments"
-)]
-pub fn show_full_window(window: WebviewWindow) -> Result<(), String> {
-    change(&window, Form::Full)?;
-    window.show().map_err(|error| error.to_string())?;
-    window.unminimize().map_err(|error| error.to_string())?;
-    window.set_focus().map_err(|error| error.to_string())
-}
-
 /// Moves the icon to the mouse, together with the box if it is open. `grab` is
 /// the point of the window that the user holds.
 ///
@@ -124,9 +99,6 @@ pub fn show_full_window(window: WebviewWindow) -> Result<(), String> {
     reason = "commands own their arguments"
 )]
 pub fn move_icon(grab: LogicalPosition<f64>, window: WebviewWindow) -> Result<(), String> {
-    if window.state::<WindowMode>().lock().form == Form::Full {
-        return Ok(());
-    }
     let move_to_mouse = || {
         let mouse = window.cursor_position()?;
         let grab: PhysicalPosition<f64> = grab.to_physical(window.scale_factor()?);
@@ -144,12 +116,9 @@ pub fn move_icon(grab: LogicalPosition<f64>, window: WebviewWindow) -> Result<()
 pub fn drop_icon(window: WebviewWindow) -> Result<(), String> {
     let mode = window.state::<WindowMode>();
     let mut mode = mode.lock();
-    if mode.form == Form::Full {
-        return Ok(());
-    }
     let settle = |mode: &mut Mode| {
-        leave(&window, mode)?;
-        show_floating(&window, mode, mode.form)?;
+        remember_icon(&window, mode)?;
+        arrange(&window, mode, mode.form)?;
         window.emit(CHANGED, mode.state())
     };
     settle(&mut mode).map_err(|error| error.to_string())
@@ -167,25 +136,25 @@ pub fn drag_box(window: WebviewWindow) -> Result<(), String> {
 
 /// Shows Niyeay as the icon where it was last time. The window starts hidden.
 pub fn start_as_icon(window: &WebviewWindow) -> Result<(), String> {
-    let place = saved_place::load(window.app_handle());
-    window.state::<WindowMode>().lock().icon = place;
-    click_area::prepare(window).map_err(|error| error.to_string())?;
-    let changed = change(window, Form::Icon);
+    let start = || {
+        click_area::prepare(window)?;
+        let mode = window.state::<WindowMode>();
+        let mut mode = mode.lock();
+        mode.icon = saved_place::load(window.app_handle());
+        arrange(window, &mut mode, Form::Icon)?;
+        window.emit(CHANGED, mode.state())
+    };
+    let started = start().map_err(|error| error.to_string());
     // Without this, a failure would leave Niyeay running but invisible.
     window.show().map_err(|error| error.to_string())?;
-    changed
+    started
 }
 
 /// Hides the window. Its text stays.
 pub fn hide(window: &WebviewWindow) -> Result<(), String> {
     window.state::<Voice>().cancel(window.label());
     window.hide().map_err(|error| error.to_string())?;
-    let form = window.state::<WindowMode>().lock().form;
-    // The full window stays as it is: leaving the maximized state would show it.
-    if form == Form::Box {
-        change(window, Form::Icon)?;
-    }
-    Ok(())
+    change(window, Form::Icon)
 }
 
 /// Hides the window, or shows it as the icon if it is hidden.
@@ -203,12 +172,8 @@ pub fn change(window: &WebviewWindow, form: Form) -> Result<(), String> {
     let mode = window.state::<WindowMode>();
     let mut mode = mode.lock();
     if mode.form != form {
-        leave(window, &mut mode).map_err(describe)?;
-        match form {
-            Form::Full => show_full(window, &mode),
-            Form::Icon | Form::Box => show_floating(window, &mut mode, form),
-        }
-        .map_err(describe)?;
+        remember_icon(window, &mut mode).map_err(describe)?;
+        arrange(window, &mut mode, form).map_err(describe)?;
         mode.form = form;
         // The microphone must never stay on without its stop button.
         if form == Form::Icon {
@@ -219,55 +184,19 @@ pub fn change(window: &WebviewWindow, form: Form) -> Result<(), String> {
     window.emit(CHANGED, mode.state()).map_err(describe)
 }
 
-/// Remembers where the current form is.
-fn leave(window: &WebviewWindow, mode: &mut Mode) -> tauri::Result<()> {
-    match mode.form {
-        Form::Full => {
-            // A minimized window has no useful size, and cannot get a new one.
-            if window.is_minimized()? {
-                window.unminimize()?;
-            }
-            let frame = frame_size(window)?;
-            let maximized = window.is_maximized()?;
-            if maximized {
-                window.unmaximize()?;
-            }
-            mode.full = Some(placement(window, frame, maximized)?);
-        }
-        Form::Icon | Form::Box => {
-            // The user may have moved it.
-            let window_position = window.outer_position()?;
-            let offset = icon_offset(mode.corner, sizes(window.scale_factor()?));
-            mode.icon = Some(PhysicalPosition::new(
-                window_position.x + offset.x,
-                window_position.y + offset.y,
-            ));
-        }
-    }
+/// The user may have moved the window.
+fn remember_icon(window: &WebviewWindow, mode: &mut Mode) -> tauri::Result<()> {
+    let window_position = window.outer_position()?;
+    let offset = icon_offset(mode.corner, sizes(window.scale_factor()?));
+    mode.icon = Some(PhysicalPosition::new(
+        window_position.x + offset.x,
+        window_position.y + offset.y,
+    ));
     Ok(())
 }
 
-fn show_full(window: &WebviewWindow, mode: &Mode) -> tauri::Result<()> {
-    click_area::limit(window, &[])?;
-    window.set_always_on_top(false)?;
-    window.set_focusable(true)?;
-    window.set_shadow(true)?;
-    window.set_decorations(true)?;
-    window.set_resizable(true)?;
-    window.set_maximizable(true)?;
-    // Before the size, because changing the limits ends the maximized state.
-    let windows = &window.config().app.windows;
-    let config = windows.iter().find(|config| config.label == window.label());
-    let min_size = config.and_then(|c| Some(LogicalSize::new(c.min_width?, c.min_height?)));
-    window.set_min_size(min_size)?;
-    if let Some(full) = mode.full {
-        place(window, full)?;
-    }
-    Ok(())
-}
-
-/// Shows the icon or the box.
-fn show_floating(window: &WebviewWindow, mode: &mut Mode, form: Form) -> tauri::Result<()> {
+/// Prepares the window for the icon or the box.
+fn arrange(window: &WebviewWindow, mode: &mut Mode, form: Form) -> tauri::Result<()> {
     let (area, scale) = screen_of(window, mode.icon)?;
     let sizes = sizes(scale);
     let icon = match mode.icon {
@@ -289,9 +218,8 @@ fn show_floating(window: &WebviewWindow, mode: &mut Mode, form: Form) -> tauri::
     } else {
         click_area::limit(window, &[icon_area, box_area])?;
     }
-    let is_floating = mode.form != Form::Full;
-    if !is_floating || window.outer_position()? != position {
-        float(window, position)?;
+    if window.outer_position()? != position {
+        place(window, position)?;
     }
     // Clicking the icon must not take the focus from the other program.
     window.set_focusable(form == Form::Box)?;
@@ -304,18 +232,11 @@ fn show_floating(window: &WebviewWindow, mode: &mut Mode, form: Form) -> tauri::
     Ok(())
 }
 
-/// Shows the window without a frame, above other programs.
-fn float(window: &WebviewWindow, position: PhysicalPosition<i32>) -> tauri::Result<()> {
-    window.set_maximizable(false)?;
-    window.set_resizable(false)?;
-    window.set_decorations(false)?;
-    window.set_shadow(false)?;
-    window.set_min_size(Some(WINDOW_SIZE))?;
+fn place(window: &WebviewWindow, position: PhysicalPosition<i32>) -> tauri::Result<()> {
     // The position first and last: another screen can have another scale.
     window.set_position(position)?;
     window.set_size(WINDOW_SIZE)?;
-    window.set_position(position)?;
-    window.set_always_on_top(true)
+    window.set_position(position)
 }
 
 /// The sizes of the icon, the box and the window with both, in pixels.
@@ -423,42 +344,6 @@ fn screen_of(
     monitor
         .map(|monitor| (*monitor.work_area(), monitor.scale_factor()))
         .ok_or(tauri::Error::WindowNotFound)
-}
-
-/// How much the frame adds to the size of the page.
-fn frame_size(window: &WebviewWindow) -> tauri::Result<PhysicalSize<u32>> {
-    let (outer, inner) = (window.outer_size()?, window.inner_size()?);
-    Ok(PhysicalSize::new(
-        outer.width.saturating_sub(inner.width),
-        outer.height.saturating_sub(inner.height),
-    ))
-}
-
-fn placement(
-    window: &WebviewWindow,
-    frame: PhysicalSize<u32>,
-    maximized: bool,
-) -> tauri::Result<Placement> {
-    // `inner_size` is out of date right after `unmaximize`. This is not.
-    let outer = window.outer_size()?;
-    Ok(Placement {
-        position: window.outer_position()?,
-        size: PhysicalSize::new(
-            outer.width.saturating_sub(frame.width),
-            outer.height.saturating_sub(frame.height),
-        ),
-        maximized,
-    })
-}
-
-fn place(window: &WebviewWindow, placement: Placement) -> tauri::Result<()> {
-    // The position first: another screen can have another scale.
-    window.set_position(placement.position)?;
-    window.set_size(placement.size)?;
-    if placement.maximized {
-        window.maximize()?;
-    }
-    Ok(())
 }
 
 /// The position that puts a window in the bottom right corner of `area`, but

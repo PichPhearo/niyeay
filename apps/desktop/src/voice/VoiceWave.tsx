@@ -24,7 +24,7 @@ export function VoiceWave({ loudness, isWriting }: Props) {
     <div
       aria-hidden="true"
       data-wave
-      className={`flex h-full animate-fade items-center justify-center gap-1 box:h-12 ${
+      className={`flex h-12 animate-fade items-center justify-center gap-1 ${
         isWriting ? "text-muted" : "text-ink"
       }`}
     >
@@ -37,7 +37,7 @@ export function VoiceWave({ loudness, isWriting }: Props) {
               transform: `scaleY(${isWriting ? QUIET : height})`,
               animationDelay: `${place * 60}ms`,
             }}
-            className={`h-10 w-[3px] rounded-full bg-current transition-transform duration-100 ease-out motion-reduce:transition-none box:h-9 ${
+            className={`h-9 w-[3px] rounded-full bg-current transition-transform duration-100 ease-out motion-reduce:transition-none ${
               isWriting ? "animate-pulse motion-reduce:animate-none" : ""
             }`}
           />
