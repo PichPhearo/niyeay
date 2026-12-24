@@ -1,3 +1,107 @@
+<div align="center">
+
+<img src="apps/desktop/src-tauri/icons/128x128@2x.png" alt="Niyeay logo" width="110">
+
 # Niyeay
 
-An open-source Khmer Smart Input Assistant.
+**Type Khmer with Latin letters or your voice, in any Windows app.**
+
+Works offline · Free and open source · [ភាសាខ្មែរ](#khmer)
+
+<img src="docs/images/typing-box.png" alt="The typing box. “knhom tv” is already ខ្ញុំទៅ, and “psar” shows Khmer suggestions, first ផ្សារ." width="420">
+
+</div>
+
+Many people type Khmer in chats with Latin letters, like `knhom tv psar`. Niyeay turns that into ខ្ញុំទៅផ្សារ while you type. There is no keyboard layout to learn.
+
+> [!NOTE]
+> Niyeay is not released yet. Until there is a download, you can [build it yourself](#build-it-yourself).
+
+## What it can do
+
+- **Type the way you chat.** Niyeay knows 26,586 Khmer words and accepts different spellings of the same word. It looks at the whole sentence and keeps English words in English.
+- **Use it in any app.** Press a shortcut, type, and Niyeay puts the Khmer text into the app you were using.
+- **Convert what you already typed.** Select the Latin letters in a chat or document and press a shortcut.
+- **Speak Khmer.** Voice typing is optional. It needs one download of about 424 MB and then works offline on a normal processor.
+- **Teach it your words.** Add names, short forms and your own spellings. Niyeay also remembers which suggestion you pick.
+- **Khmer or English menus**, light and dark colours, and Khmer or Western numbers.
+
+<img src="docs/images/typing-page.png" alt="The Typing page with shortcuts, conversion, numbers and remembered choices" width="720">
+
+## How to use it
+
+| Keys | What they do |
+|---|---|
+| `Ctrl+Alt+K` | Open the typing box |
+| `Space` | Take the first suggestion |
+| `1` to `6` | Take that suggestion |
+| `Ctrl+Enter` | Put the text into the app you were using |
+| `Ctrl+Alt+J` | Speak |
+| `Ctrl+Alt+L` | Convert the selected text |
+| `Esc` | Close the suggestions, then the box |
+
+You can change the three `Ctrl+Alt` shortcuts in the settings. Click a converted word to choose another one.
+
+## Your privacy
+
+- What you type and say stays on your computer. Niyeay has no account and no server.
+- Recordings are never saved.
+- The internet is used only when you download voice typing or open a link.
+
+## What you need
+
+- Windows 11. Other systems may follow later.
+- For voice typing, a 64-bit Intel or AMD processor. A graphics card is not needed.
+
+## Build it yourself
+
+You need [Rust](https://rustup.rs) with the Visual Studio C++ build tools, and [Node.js](https://nodejs.org) 22.12 or later.
+
+```powershell
+cd apps/desktop
+npm ci
+npm run tauri dev
+```
+
+[Run and stop Niyeay](docs/RUNNING.md) helps if something does not start. [Make a release](docs/RELEASING.md) explains how to build the setup file.
+
+## Help us
+
+Khmer speakers can help the most, even without programming. Most of the word list has not been checked by a person yet, so wrong or missing words are likely.
+
+- [Correct or add words](data/dictionary/README.md)
+- [Improve the Khmer texts of the app](apps/desktop/src/language/khmer.ts)
+- [Contribute code](docs/CONTRIBUTING.md), and read the [architecture](docs/ARCHITECTURE.md) and the [roadmap](docs/ROADMAP.md) first
+
+## Thanks
+
+Niyeay is built on the open work of others:
+
+- Spellings by [Chrea Chanchhunneng](https://github.com/Chhunneng/khmer-text-transliteration)
+- Word counts and chat spellings by [Samdei Type](https://github.com/Samdei-Labs/samdei-type)
+- Khmer words from [ICU](https://github.com/unicode-org/icu) by the Unicode Consortium
+- The voice model [Krama Khmer ASR](https://huggingface.co/Nukthean/krama-asr-khmer-onnx) by Nukthean
+
+[All notices](THIRD_PARTY_NOTICES.md) and [libraries](THIRD_PARTY_LIBRARIES.md)
+
+## License
+
+[Apache License 2.0](LICENSE)
+
+---
+
+<a name="khmer"></a>
+
+## ភាសាខ្មែរ
+
+**វាយអក្សរខ្មែរដោយប្រើអក្សរឡាតាំង ឬសំឡេងរបស់អ្នក ក្នុងកម្មវិធី Windows ណាក៏បាន។**
+
+អ្នកវាយ `knhom tv psar` ហើយ Niyeay សរសេរ ខ្ញុំទៅផ្សារ។ អ្នកមិនចាំបាច់រៀនក្ដារចុចខ្មែរទេ។
+
+- **វាយដូចពេលឆាត។** Niyeay ស្គាល់ពាក្យខ្មែរ 26,586 ពាក្យ ហើយទុកពាក្យអង់គ្លេសនៅដដែល។
+- **ប្រើក្នុងកម្មវិធីណាក៏បាន។** ចុច `Ctrl+Alt+K` វាយអក្សរ រួចចុច `Ctrl+Enter` ដើម្បីបញ្ចូលអត្ថបទ។
+- **ប្ដូរអត្ថបទដែលបានវាយរួច។** ជ្រើសអត្ថបទ រួចចុច `Ctrl+Alt+L`។
+- **និយាយជំនួសការវាយ។** ចុច `Ctrl+Alt+J` ហើយនិយាយភាសាខ្មែរ។ ត្រូវទាញយកម្ដង ទំហំប្រហែល 424 MB។
+- **ដំណើរការដោយមិនប្រើអ៊ីនធឺណិត។** អ្វីដែលអ្នកវាយ និងនិយាយ មិនចេញពីកុំព្យូទ័ររបស់អ្នកទេ។
+
+Niyeay មិនទាន់ចេញជាផ្លូវការនៅឡើយទេ។ បើអ្នកឃើញពាក្យខុស ឬខ្វះ សូម[ជួយកែ](data/dictionary/README.md)។
