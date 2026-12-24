@@ -46,7 +46,8 @@
 - [x] Add transcription interface
 - [x] Choose and try a microphone
 - [x] Shortcut for speaking: press or hold
-- [ ] Install the voice service and model for users
+- [x] Install the voice service and model for users
+- [ ] Test the installation on a new Windows
 
 ## Phase 4 - Release
 - [ ] Performance benchmarks

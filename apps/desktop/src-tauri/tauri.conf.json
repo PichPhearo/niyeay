@@ -34,6 +34,7 @@
         "minWidth": 480,
         "minHeight": 420,
         "center": true,
+        "decorations": false,
         "visible": false
       }
     ],

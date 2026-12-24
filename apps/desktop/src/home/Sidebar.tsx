@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { NiyeaySymbol } from "../window/NiyeaySymbol";
 
 export type PageName = "general" | "words" | "voice" | "about";
 
@@ -51,12 +50,8 @@ export function Sidebar({ page, onSelect }: Props) {
   return (
     <nav
       aria-label="Pages"
-      className="flex w-14 shrink-0 select-none flex-col gap-1 p-2 sm:w-52 sm:p-3"
+      className="flex w-14 shrink-0 select-none flex-col gap-1 p-2 pt-1 sm:w-52 sm:px-3"
     >
-      <div className="mb-3 flex h-10 items-center gap-2.5 px-2 sm:px-2.5">
-        <NiyeaySymbol className="size-6 shrink-0" />
-        <span className="hidden text-[15px] font-semibold sm:inline">Niyeay</span>
-      </div>
       {ITEMS.map(({ page: name, label, icon }) => (
         <button
           key={name}

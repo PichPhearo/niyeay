@@ -9,7 +9,7 @@ use niyeay_user_data::Settings;
 use tauri::{AppHandle, Manager, plugin::TauriPlugin};
 use tauri_plugin_global_shortcut::{Builder, GlobalShortcutExt, Shortcut, ShortcutState};
 
-use crate::{insertion, shortcut, voice};
+use crate::{insertion, shortcut, user_data, voice};
 
 /// What a shortcut does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,7 +31,7 @@ struct Keys {
 
 #[derive(Debug, Clone, Copy, Default)]
 struct Key {
-    /// `None` only before [`register`].
+    /// `None` before [`register`], and for speaking without voice typing.
     shortcut: Option<Shortcut>,
     /// True if another program already uses it.
     is_taken: bool,
@@ -85,13 +85,34 @@ pub fn register(app: &AppHandle, saved: &Settings) {
     let usual = Settings::default();
     register_one(app, Action::Open, &saved.shortcut, &usual.shortcut);
     // Without voice typing, other programs can have the keys.
-    if voice::has_voice() {
+    if voice::is_ready(app) {
         register_one(
             app,
             Action::Talk,
             &saved.talk_shortcut,
             &usual.talk_shortcut,
         );
+    }
+}
+
+/// Voice typing was installed or removed.
+pub fn update_talk(app: &AppHandle) {
+    let key = *app.state::<Shortcuts>().lock().of(Action::Talk);
+    match (voice::is_ready(app), key.shortcut) {
+        (true, None) => {
+            let saved = user_data::with(app, |store| store.settings()).unwrap_or_default();
+            let usual = Settings::default().talk_shortcut;
+            register_one(app, Action::Talk, &saved.talk_shortcut, &usual);
+        }
+        (false, Some(shortcut)) => {
+            *app.state::<Shortcuts>().lock().of(Action::Talk) = Key::default();
+            if !key.is_taken
+                && let Err(error) = app.global_shortcut().unregister(shortcut)
+            {
+                eprintln!("The talk shortcut is still in use: {error}");
+            }
+        }
+        _ => {}
     }
 }
 

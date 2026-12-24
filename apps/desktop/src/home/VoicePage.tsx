@@ -6,6 +6,8 @@ import { MicrophoneChoice } from "./MicrophoneChoice";
 import { Page } from "./Page";
 import { SettingRow } from "./SettingRow";
 import { ShortcutField } from "./ShortcutField";
+import { VoiceFiles } from "./VoiceFiles";
+import { VoiceInstall } from "./VoiceInstall";
 import { VoiceTest } from "./VoiceTest";
 
 const WAYS_TO_TALK = [
@@ -26,17 +28,13 @@ export function VoicePage() {
           {loadError}
         </p>
       )}
-      {setup?.status === "notIncluded" && (
+      {setup?.status === "notAvailable" && (
         <p className="max-w-prose leading-6">
-          This copy of Niyeay does not contain voice typing yet.
+          Voice typing is not available for this kind of computer yet.
         </p>
       )}
-      {setup?.status === "modelMissing" && (
-        <p className="max-w-prose leading-6">
-          The voice model is not installed yet. The guide in{" "}
-          <span className="select-text font-medium">services/voice/README.md</span> shows how to
-          install it.
-        </p>
+      {setup?.status === "notInstalled" && (
+        <VoiceInstall install={setup.install} downloadSize={setup.downloadSize} />
       )}
       {setup?.status === "ready" && preferences && (
         <>
@@ -95,15 +93,18 @@ export function VoicePage() {
             />
           </SettingRow>
           <VoiceTest hasSounds={preferences.sounds} />
+          {setup.installedSize !== null && (
+            <VoiceFiles size={setup.installedSize} canRemove={!setup.isDevelopment} />
+          )}
         </>
       )}
-      {setup && setup.status !== "notIncluded" && (
+      {setup?.status === "ready" && (
         <div className="mt-6 flex max-w-prose flex-col gap-2 text-[13px] leading-5 text-muted">
           <p>
             Voice typing works on your computer. Your recordings are never saved or sent. Its memory
             is free again after five minutes without use.
           </p>
-          <p>Voice model: Krama Khmer ASR v3 by Nukthean, Apache 2.0.</p>
+          <p>The voice model is Krama Khmer ASR v3 by Nukthean, Apache 2.0.</p>
         </div>
       )}
     </Page>

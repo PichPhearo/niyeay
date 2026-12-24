@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Button } from "../Button";
 import { IconButton } from "./IconButton";
+import { WindowBar } from "./WindowBar";
 import type { OwnWord, OwnWordInput } from "./useOwnWords";
 
 /** Keep in step with `own_word.rs`. */
@@ -60,6 +61,10 @@ export function WordDialog({ word, onSave, onClose }: Props) {
       onClose={onClose}
       className="m-auto w-[min(27rem,calc(100vw-2rem))] animate-fade rounded-2xl bg-surface p-6 text-sm text-ink shadow-dialog backdrop:animate-fade backdrop:bg-black/40 motion-reduce:animate-none motion-reduce:backdrop:animate-none"
     >
+      {/* An open dialog blocks the rest of the page, but not the window itself. */}
+      <div className="fixed inset-x-0 top-0">
+        <WindowBar />
+      </div>
       <form
         onSubmit={(event) => void submit(event)}
         // The message may no longer be true.

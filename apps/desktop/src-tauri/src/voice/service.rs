@@ -13,7 +13,7 @@ use std::{
 use serde::Deserialize;
 use serde_json::json;
 
-use super::VoiceError;
+use super::{VoiceError, install};
 
 const PROTOCOL: u32 = 1;
 /// Starting and loading take about 3 seconds, but longer on a slow disk.
@@ -30,8 +30,9 @@ const STOP_TIME: Duration = Duration::from_secs(1);
 #[derive(Debug, Clone)]
 pub struct Place {
     pub python: PathBuf,
-    /// The folder that contains `niyeay_voice`.
-    pub source: PathBuf,
+    /// The folder that contains `niyeay_voice`, or `None` if it is installed
+    /// together with Python.
+    pub source: Option<PathBuf>,
     pub model: PathBuf,
 }
 
@@ -68,10 +69,20 @@ impl Connection {
         command
             .args(["-m", "niyeay_voice", "--model"])
             .arg(&place.model)
-            .env("PYTHONPATH", &place.source)
+            .env_remove("PYTHONHOME")
+            .env_remove("PYTHONPATH")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
+        match (&place.source, place.python.parent()) {
+            (Some(source), _) => {
+                command.env("PYTHONPATH", source);
+            }
+            (None, Some(runtime)) => {
+                install::write_service(runtime).map_err(|_| VoiceError::Service)?;
+            }
+            (None, None) => return Err(VoiceError::Service),
+        }
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -283,10 +294,16 @@ mod tests {
 
     /// Needs the model and a sound file of 16 kHz, one channel, 16 bits, without
     /// a header. Run it with `cargo test -p desktop real_service -- --ignored`.
+    /// `NIYEAY_VOICE_INSTALLED` can name the folder of an installation.
     #[test]
     #[ignore = "needs the voice model and NIYEAY_VOICE_SOUND"]
     fn real_service_writes_text_and_ends() {
-        let place = super::super::find_service().expect("the service is set up");
+        let place = env::var("NIYEAY_VOICE_INSTALLED")
+            .map_or_else(
+                |_| super::super::development_service(),
+                |folder| install::installed(folder.as_ref()),
+            )
+            .expect("the service is set up");
         let sound = fs::read(env::var("NIYEAY_VOICE_SOUND").unwrap()).unwrap();
         let mut connection = Connection::start(&place).unwrap();
         connection.load().unwrap();

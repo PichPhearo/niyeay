@@ -82,7 +82,7 @@ fn save(app: &AppHandle, change: impl FnOnce(&mut Settings)) -> Result<(), Strin
 }
 
 /// Tells all pages about a change.
-fn announce(app: &AppHandle) -> Result<Preferences, String> {
+pub fn announce(app: &AppHandle) -> Result<Preferences, String> {
     let preferences = current(app)?;
     app.emit(CHANGED, &preferences)
         .map_err(|error| error.to_string())?;

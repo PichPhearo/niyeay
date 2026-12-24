@@ -5,8 +5,12 @@
 //! after a while without use, so typing alone never needs its memory. The sound
 //! stays in memory until it is text and is then gone.
 
+mod download;
+mod install;
+mod parts;
 mod recorder;
 mod service;
+pub mod setup;
 mod sound;
 
 use std::{
@@ -20,6 +24,7 @@ use std::{
 use recorder::{Microphone, Recording};
 use serde::{Serialize, Serializer};
 use service::{Connection, Place};
+use setup::{InstallState, Installer};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
 use crate::{insertion, user_data};
@@ -54,8 +59,12 @@ impl fmt::Display for VoiceError {
             }
             Self::Microphone => "The microphone stopped working. Please try again.",
             Self::NotRecording => "Nothing was recorded.",
-            Self::ModelMissing => "The voice model is not installed yet.",
-            Self::ModelDamaged => "The voice model is damaged. Please install it again.",
+            Self::ModelMissing => {
+                "Voice typing is not installed yet. Open Niyeay and choose Voice."
+            }
+            Self::ModelDamaged => {
+                "The voice model is damaged. Open Niyeay, choose Voice, and install it again."
+            }
             Self::Memory => "There is not enough free memory for voice typing.",
             Self::TooSlow => "Voice typing took too long and was stopped.",
             Self::Service => "Voice typing did not work. Please try again.",
@@ -80,6 +89,14 @@ impl Voice {
     /// window.
     pub fn cancel(&self, window: &str) {
         lock(&self.recording).take(window);
+    }
+
+    /// Ends the service, so that its files can be deleted, and keeps it from
+    /// starting until `action` is done.
+    fn without_service<T>(&self, action: impl FnOnce() -> T) -> T {
+        let mut running = lock(&self.service.0);
+        running.connection = None;
+        action()
     }
 }
 
@@ -117,24 +134,25 @@ struct Running {
 
 impl Service {
     /// Starts the service if needed and loads the model.
-    fn prepare(self: &Arc<Self>) -> Result<(), VoiceError> {
-        self.with(Connection::load)
+    fn prepare(self: &Arc<Self>, app: &AppHandle) -> Result<(), VoiceError> {
+        self.with(app, Connection::load)
     }
 
-    fn transcribe(self: &Arc<Self>, sound: &[u8]) -> Result<String, VoiceError> {
-        self.with(|connection| connection.transcribe(sound))
+    fn transcribe(self: &Arc<Self>, app: &AppHandle, sound: &[u8]) -> Result<String, VoiceError> {
+        self.with(app, |connection| connection.transcribe(sound))
     }
 
     /// Waits until the service is free, so a recording that ends early waits for
     /// the model.
     fn with<T>(
         self: &Arc<Self>,
+        app: &AppHandle,
         action: impl FnOnce(&mut Connection) -> Result<T, VoiceError>,
     ) -> Result<T, VoiceError> {
         let mut running = lock(&self.0);
         let mut connection = match running.connection.take() {
             Some(connection) => connection,
-            None => Connection::start(&find_service().ok_or(VoiceError::Service)?)?,
+            None => Connection::start(&find_service(app).ok_or(VoiceError::ModelMissing)?)?,
         };
         // After an error the service is not kept. The next try starts a new one.
         let result = action(&mut connection)?;
@@ -160,8 +178,13 @@ impl Service {
     }
 }
 
-/// Finds the service. Only development builds have it so far.
-fn find_service() -> Option<Place> {
+/// Finds the service: that of a development copy, or the installed one.
+fn find_service(app: &AppHandle) -> Option<Place> {
+    development_service().or_else(|| install::installed(&setup::folder(app)?))
+}
+
+/// The service and model in the source code folder.
+fn development_service() -> Option<Place> {
     if !cfg!(debug_assertions) {
         return None;
     }
@@ -173,9 +196,9 @@ fn find_service() -> Option<Place> {
     });
     let model = env::var_os("NIYEAY_VOICE_MODEL")
         .map_or_else(|| folder.join("models/krama-v3"), PathBuf::from);
-    python.is_file().then(|| Place {
+    (python.is_file() && model.is_dir()).then(|| Place {
         python,
-        source: folder.join("src"),
+        source: Some(folder.join("src")),
         model,
     })
 }
@@ -184,10 +207,18 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Whether this copy of Niyeay contains voice typing.
-#[tauri::command]
-pub fn has_voice() -> bool {
-    find_service().is_some()
+/// Whether voice typing is installed.
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn has_voice(app: AppHandle) -> bool {
+    is_ready(&app)
+}
+
+pub fn is_ready(app: &AppHandle) -> bool {
+    find_service(app).is_some()
 }
 
 /// What the page "Voice" needs to know.
@@ -196,33 +227,55 @@ pub fn has_voice() -> bool {
 pub struct VoiceSetup {
     status: VoiceStatus,
     microphones: Vec<Microphone>,
+    /// How many bytes an installation downloads.
+    download_size: u64,
+    /// How many bytes the installed files need.
+    installed_size: Option<u64>,
+    /// The model is in the source code folder, so Niyeay must not remove it.
+    is_development: bool,
+    install: InstallState,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 enum VoiceStatus {
-    /// This copy of Niyeay does not contain voice typing.
-    NotIncluded,
-    ModelMissing,
+    /// There is no voice typing for this kind of computer.
+    NotAvailable,
+    NotInstalled,
     Ready,
 }
 
 impl VoiceStatus {
-    fn current() -> Self {
-        match find_service() {
-            None => Self::NotIncluded,
-            Some(place) if place.model.is_dir() => Self::Ready,
-            Some(_) => Self::ModelMissing,
+    fn current(app: &AppHandle) -> Self {
+        if is_ready(app) {
+            Self::Ready
+        } else if install::is_possible() {
+            Self::NotInstalled
+        } else {
+            Self::NotAvailable
         }
     }
 }
 
 /// Does not turn a microphone on.
 #[tauri::command(async)]
-pub fn voice_setup() -> VoiceSetup {
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn voice_setup(app: AppHandle) -> VoiceSetup {
+    let development = development_service();
+    let installed_size = match &development {
+        Some(place) => install::size_of(&place.model).ok(),
+        None => setup::folder(&app).and_then(|folder| install::installed_size(&folder)),
+    };
     VoiceSetup {
-        status: VoiceStatus::current(),
+        status: VoiceStatus::current(&app),
         microphones: recorder::microphones(),
+        download_size: install::download_size(),
+        installed_size,
+        is_development: development.is_some(),
+        install: app.state::<Installer>().state(),
     }
 }
 
@@ -282,7 +335,7 @@ pub fn start_recording(
     voice: State<'_, Voice>,
 ) -> Result<(), VoiceError> {
     // Said before the user speaks for nothing.
-    if VoiceStatus::current() != VoiceStatus::Ready {
+    if !is_ready(&app) {
         return Err(VoiceError::ModelMissing);
     }
     let mut recording = lock(&voice.recording);
@@ -300,7 +353,7 @@ pub fn start_recording(
         recording.0 = Some((window.label().to_owned(), started));
         let service = Arc::clone(&voice.service);
         // A failure comes up again when the recording is turned into text.
-        thread::spawn(move || service.prepare());
+        thread::spawn(move || service.prepare(&app));
     }
     Ok(())
 }
@@ -321,12 +374,13 @@ pub fn recording_level(
 /// Turns the microphone off and returns what was said. Empty without speech.
 #[tauri::command(async)]
 pub fn finish_recording(
+    app: AppHandle,
     window: WebviewWindow,
     voice: State<'_, Voice>,
 ) -> Result<String, VoiceError> {
     let recording = lock(&voice.recording).take(window.label());
     let sound = recording.ok_or(VoiceError::NotRecording)?.finish()?;
-    voice.service.transcribe(&sound)
+    voice.service.transcribe(&app, &sound)
 }
 
 /// Used when the user changes their mind.

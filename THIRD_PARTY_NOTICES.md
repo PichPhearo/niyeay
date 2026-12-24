@@ -27,6 +27,19 @@
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+## Voice typing
+
+These works are not part of Niyeay. They are downloaded from their makers when
+the user installs voice typing, together with their own licenses.
+
+[Krama Khmer ASR v3](https://huggingface.co/Nukthean/krama-asr-khmer-onnx) by Nukthean, Apache License 2.0.
+
+[Python](https://www.python.org) by the Python Software Foundation, PSF License.
+
+[NumPy](https://numpy.org) by the NumPy Developers, BSD 3-Clause License.
+
+[ONNX Runtime](https://onnxruntime.ai) by Microsoft, MIT License.
+
 ## SCOWL / English Speller Database
 
 `data/dictionary/english.txt` is made from the [English Speller Database](https://wordlist.aspell.net).

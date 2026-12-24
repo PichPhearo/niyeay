@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playChime } from "./chime";
 import { Loudness } from "./loudness";
@@ -43,7 +44,14 @@ export function useVoice(onText: (text: string) => void, hasSounds: boolean) {
   useEffect(() => {
     // A recording from before the page was loaded again has no stop button.
     void invoke("cancel_recording").catch(() => undefined);
-    invoke<boolean>("has_voice").then(setIsAvailable, () => undefined);
+    const check = () => invoke<boolean>("has_voice").then(setIsAvailable, () => undefined);
+    void check();
+    // The user can install and remove voice typing in the main window.
+    const stop = listen("voice-changed", check);
+    stop.catch(() => undefined);
+    return () => {
+      stop.then((unlisten) => unlisten()).catch(() => undefined);
+    };
   }, []);
 
   const cancel = useCallback(() => {

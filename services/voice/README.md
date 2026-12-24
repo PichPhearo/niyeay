@@ -1,23 +1,24 @@
 # Niyeay Voice Service
 
-Optional, offline Khmer speech-to-text for the microphone button in Niyeay. Only development builds have it so far.
+Optional, offline Khmer speech-to-text for the microphone button in Niyeay. Users install it on the page "Voice". See [ADR 10](../../docs/ADR/0010-installing-voice-typing.md).
 
 - Typing works without this service.
 - Sound stays on the user's computer. The service has no network code, keeps no recordings and never logs sound or text.
-- Models are never downloaded automatically or committed to Git.
+- Models are never downloaded without a click of the user or committed to Git.
+- After changing a library, the model or the list of Python files, update `apps/desktop/src-tauri/src/voice/parts.rs`. Its tests notice a difference.
 
 ## Model
 
 [Krama Khmer ASR v3](https://huggingface.co/Nukthean/krama-asr-khmer-onnx) by Nukthean, Apache-2.0, 384 MB. [ADR 7](../../docs/ADR/0007-voice-model-and-service.md) explains the choice.
 
-Download these files of revision `9554f6e80d9055bb0ee19686fc6bb51f306442e4` into `services/voice/models/krama-v3`: `config.json`, `vocab.json`, `logmel_params.npz`, `encoder.int8.onnx` and `decoder.int8.onnx`. The Python file of the model is not needed. Then check them:
+For development, download these files of revision `9554f6e80d9055bb0ee19686fc6bb51f306442e4` into `services/voice/models/krama-v3`: `config.json`, `vocab.json`, `logmel_params.npz`, `encoder.int8.onnx` and `decoder.int8.onnx`. The Python file of the model is not needed. Then check them:
 
 ```powershell
 $env:PYTHONPATH = "src"
 uv run python -m niyeay_voice --model models/krama-v3 --check
 ```
 
-The folder can be a link to another drive. `NIYEAY_VOICE_MODEL` names a different folder.
+The folder can be a link to another drive. `NIYEAY_VOICE_MODEL` names a different folder. If that folder does not exist, a development copy behaves as if voice typing was not installed, so the page "Voice" offers the download.
 
 ## Messages
 

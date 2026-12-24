@@ -1,11 +1,13 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
+import { NiyeaySymbol } from "../window/NiyeaySymbol";
 import { AboutPage } from "./AboutPage";
 import { GeneralPage } from "./GeneralPage";
 import { MyWordsPage } from "./MyWordsPage";
 import { Sidebar } from "./Sidebar";
 import type { PageName } from "./Sidebar";
 import { VoicePage } from "./VoicePage";
+import { WindowBar } from "./WindowBar";
 
 const PAGES = {
   general: GeneralPage,
@@ -28,14 +30,25 @@ export function Home() {
   }, []);
 
   return (
-    <div className="flex h-screen bg-page text-sm text-ink">
-      <Sidebar page={page} onSelect={setPage} />
-      <main
-        key={page}
-        className="min-w-0 flex-1 animate-fade overflow-y-auto border-l border-line bg-surface motion-reduce:animate-none"
-      >
-        <Page />
-      </main>
+    <div className="flex h-screen flex-col bg-page text-sm text-ink">
+      <WindowBar>
+        <div className="flex items-center gap-2.5 pl-4.5 sm:pl-5">
+          <NiyeaySymbol className="size-5 shrink-0" />
+          <span className="font-semibold">Niyeay</span>
+        </div>
+      </WindowBar>
+      <div className="flex min-h-0 flex-1">
+        <Sidebar page={page} onSelect={setPage} />
+        <div className="min-w-0 flex-1 overflow-hidden rounded-tl-2xl border-l border-t border-line bg-surface">
+          <main
+            key={page}
+            // The hidden texts for screen readers would otherwise make the window scroll.
+            className="relative h-full animate-fade overflow-y-auto motion-reduce:animate-none"
+          >
+            <Page />
+          </main>
+        </div>
+      </div>
     </div>
   );
 }

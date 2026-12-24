@@ -23,7 +23,7 @@ use shortcuts::Shortcuts;
 use suggestions::Suggestions;
 use tauri::Manager;
 use user_data::UserData;
-use voice::Voice;
+use voice::{Voice, setup::Installer};
 use window_mode::WindowMode;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -41,6 +41,7 @@ pub fn run() {
         .manage(Insertion::default())
         .manage(Shortcuts::default())
         .manage(Voice::default())
+        .manage(Installer::default())
         .plugin(shortcuts::plugin())
         .on_window_event(tray::on_window_event)
         .setup(|app| {
@@ -76,6 +77,9 @@ pub fn run() {
             insertion::paste_into_target,
             voice::has_voice,
             voice::voice_setup,
+            voice::setup::install_voice,
+            voice::setup::cancel_voice_install,
+            voice::setup::remove_voice,
             voice::start_recording,
             voice::recording_level,
             voice::finish_recording,

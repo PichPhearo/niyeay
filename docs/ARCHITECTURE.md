@@ -10,7 +10,7 @@ Niyeay is a modular, offline-first desktop application. Windows 11 is the first 
 | Transliteration engine | `crates/transliteration` | Candidate search and ranking | Words and sentences work |
 | Dictionary | `crates/dictionary`, `data/dictionary` | Khmer text handling, loading and validating word data | Format and checks ready |
 | User data | `crates/user-data` | Settings and own words of the user, in SQLite | Works |
-| Voice service | `services/voice` | Optional speech-to-text in Python | Works in development builds |
+| Voice service | `services/voice` | Optional speech-to-text in Python | Works on Windows |
 
 ## Dependency direction
 
@@ -69,12 +69,15 @@ Not built yet: words without a known spelling, and the compiled dictionary file.
 - The talk shortcut, at first Ctrl+Alt+J, opens the typing box and speaks into it from any program. On the page "Voice" the user chooses the keys, and whether to press them twice or to hold them. Rust only says what the keys ask for (`TalkRequest`). `useVoice.ts` knows whether it is recording and decides.
 - Letting go before the microphone is on cancels the recording, so it never stays on.
 
-Not built yet: installing the service and the model for users. Release builds do not show the button.
+- Voice typing is not part of the Niyeay installer. The page "Voice" downloads it when the user asks, and removes it again. See [ADR 10](ADR/0010-installing-voice-typing.md).
+- `parts.rs` lists the files, `download.rs` gets and checks them, `install.rs` unpacks and removes them, and `setup.rs` has the commands for the page.
+- The microphone button and the talk shortcut only exist while voice typing is installed.
 
 ## Main window
 
 - The main window (`home.html`, `src/home`) has the pages General, My Words, Voice and About. In the code it is called `home`, because the floating window has the name `main`.
 - `home_window.rs` makes it when it is first opened, so typing alone does not need its memory. Closing it hides it.
+- It has no bar of Windows. `WindowBar.tsx` moves the window and has its buttons, for which `capabilities/home.json` gives the permission.
 - The page "Voice" lets the user choose a microphone and try it. The text it shows is not kept.
 - The page "About" shows the licenses of Niyeay and of the works in `THIRD_PARTY_NOTICES.md`. Both files are part of the program (`about.rs`).
 - `preferences.rs` saves each change and sends it to both windows. Tauri sets the light or dark theme, and `styles.css` follows it.
