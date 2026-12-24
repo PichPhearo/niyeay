@@ -59,6 +59,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
+  --color-scroll: var(--scroll);
   --shadow-floating: var(--floating-shadow);
   --shadow-menu: var(--menu-shadow);
   --shadow-dialog: var(--dialog-shadow);
@@ -97,6 +98,20 @@
     }
     82% {
       transform: translateY(-2px);
+    }
+  }
+
+  /* The icon shakes when there was nothing to convert. */
+  --animate-refused: refused 360ms ease-in-out;
+
+  @keyframes refused {
+    20%,
+    60% {
+      transform: translateX(-5px);
+    }
+    40%,
+    80% {
+      transform: translateX(5px);
     }
   }
 }

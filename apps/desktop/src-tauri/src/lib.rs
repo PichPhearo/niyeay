@@ -9,6 +9,7 @@ mod own_words;
 mod picks;
 mod preferences;
 mod saved_place;
+mod selection;
 mod shortcut;
 mod shortcuts;
 mod suggestions;
@@ -20,6 +21,7 @@ mod window_mode;
 use std::thread;
 
 use insertion::Insertion;
+use selection::Converting;
 use shortcuts::Shortcuts;
 use suggestions::Suggestions;
 use tauri::Manager;
@@ -41,6 +43,7 @@ pub fn run() {
         .manage(WindowMode::default())
         .manage(Insertion::default())
         .manage(Shortcuts::default())
+        .manage(Converting::default())
         .manage(Voice::default())
         .manage(Installer::default())
         .plugin(shortcuts::plugin())
@@ -95,6 +98,8 @@ pub fn run() {
             preferences::set_hold_to_talk,
             preferences::set_remember_picks,
             preferences::set_khmer_numbers,
+            preferences::set_convert_shortcut,
+            preferences::set_convert_in_box,
             preferences::set_start_with_windows,
             preferences::set_microphone,
             own_words::own_words,

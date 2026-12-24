@@ -3,6 +3,7 @@
 //! - [`Composition`] suggests Khmer words for one word while it is typed.
 //! - [`Typing`] does the same, and also joins words that were typed in pieces.
 //! - [`suggest_signs`] offers Khmer numbers and full stops.
+//! - [`Engine::convert_text`] converts a whole text, such as a message.
 //! - [`Engine::convert_sentence`] chooses the words of a sentence together.
 //! - [`Engine::set_own_words`] adds the words of the user.
 //! - [`Engine::set_picks`] prefers what the user picked before.
@@ -24,9 +25,11 @@ mod sentence;
 mod signs;
 mod split;
 mod typing;
+mod whole_text;
 
 pub use composition::Composition;
 pub use engine::{Candidate, CandidateSource, Engine, Weights};
 pub use sentence::SentenceWord;
 pub use signs::suggest_signs;
 pub use typing::{EarlierWord, MAX_EARLIER_PIECES, Typing};
+pub use whole_text::{Change, ConvertedText};

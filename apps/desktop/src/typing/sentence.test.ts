@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contextBefore, piecesBefore, sentenceUpTo, stillInText, wordAt } from "./sentence";
+import { contextBefore, convertedIn, piecesBefore, sentenceUpTo, stillInText, wordAt } from "./sentence";
 import type { Converted } from "./sentence";
 
 /** Finds each part in the text, in order, as a converted word. */
@@ -17,6 +17,22 @@ const upToLast = (text: string, parts: string[]) => {
   const last = words[words.length - 1] as Converted;
   return sentenceUpTo(words, last, text).map((word) => word.text);
 };
+
+describe("convertedIn", () => {
+  it("finds the place of each changed part", () => {
+    const parts = [
+      { text: "Hi ", typed: null, isSign: false },
+      { text: "ទៅ", typed: "tov", isSign: false },
+      { text: "។", typed: ".", isSign: true },
+      { text: "\nok", typed: null, isSign: false },
+    ];
+    const text = parts.map((part) => part.text).join("");
+    const words = convertedIn(parts);
+    expect(words.map((word) => word.typed)).toEqual(["tov", "."]);
+    expect(stillInText(words, text)).toEqual(words);
+    expect(wordAt(words, 4)?.typed).toBe("tov");
+  });
+});
 
 describe("sentenceUpTo", () => {
   it("joins words with or without spaces between them", () => {

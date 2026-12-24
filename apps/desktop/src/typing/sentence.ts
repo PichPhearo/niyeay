@@ -1,4 +1,5 @@
 import type { Word } from "./composition";
+import type { TextPart } from "./engine";
 
 /** Longer sentences are not chosen together. Keep in step with `suggestions.rs`. */
 const MAX_SENTENCE_WORDS = 8;
@@ -19,6 +20,16 @@ export interface Converted extends Word {
 
 export function contextBefore(text: string, position: number): string {
   return text.slice(Math.max(0, position - CONTEXT_LENGTH), position);
+}
+
+/** The converted words of a text that is made of `parts`. */
+export function convertedIn(parts: TextPart[]): Converted[] {
+  let end = 0;
+  return parts.flatMap(({ text, typed, isSign }) => {
+    const start = end;
+    end += text.length;
+    return typed === null ? [] : [{ text, start, end, typed, picked: false, isSign }];
+  });
 }
 
 /** Drops words that the user has edited since they were converted. */

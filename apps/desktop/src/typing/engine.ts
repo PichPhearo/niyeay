@@ -16,6 +16,14 @@ export interface Piece {
   text: string;
 }
 
+/** A part of a text that was converted at once. */
+export interface TextPart {
+  text: string;
+  /** What it was before, or `null` if it did not change. */
+  typed: string | null;
+  isSign: boolean;
+}
+
 export interface DictionaryInfo {
   words: number;
 }

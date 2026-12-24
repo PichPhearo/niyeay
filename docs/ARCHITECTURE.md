@@ -109,9 +109,11 @@ The icon and the box have no Windows frame. The page draws their rounded corners
 - Ctrl+Enter finishes the last word, copies the text and presses Ctrl+V in that window. The box shows its title first.
 - Before pasting, Niyeay waits until Enter and the shortcut keys are released, because a held Enter could send a message. It pastes only if the right window is in front.
 - The shortcut is Ctrl+Alt+K until the user chooses another. It needs two of Ctrl, Alt and Shift, so that keys such as Ctrl+C keep working. If the new one is taken, the old one stays.
-- `shortcuts.rs` registers this shortcut and the one for speaking, which is left out without voice typing. They can never be the same. Niyeay never sees other keys and never reads text from other programs.
+- `shortcuts.rs` registers this shortcut, the one for speaking, which is left out without voice typing, and the one that converts selected text. They can never be the same. Niyeay never sees other keys.
 - `insertion.rs` holds the steps. `external_window` has the calls to Windows. Only this module and `click_area.rs` have `unsafe` code.
 - The inserted text stays on the clipboard and replaces what was there. If pasting fails, the user can still press Ctrl+V.
+
+`selection.rs` converts the text that is selected in another program, when the user presses Ctrl+Alt+L. It is the only place that reads text from other programs. It copies and converts the text, and shows it in the typing box or pastes it, as the user chose. Then it puts back what was on the clipboard. See [ADR 12](ADR/0012-converting-selected-text.md).
 
 Known limits:
 

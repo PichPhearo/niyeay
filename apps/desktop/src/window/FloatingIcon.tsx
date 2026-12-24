@@ -6,14 +6,23 @@ import type { Corner, Point } from "./useWindowForm";
 /** Moving the mouse further than this drags the icon instead of clicking it. */
 const DRAG_DISTANCE = 4;
 
+/** Jumps because text was put into another program, or shakes because it was not. */
+export type IconMotion = "delivered" | "refused";
+
+const MOTIONS: Record<IconMotion, string> = {
+  delivered: "animate-delivered",
+  refused: "animate-refused",
+};
+
 interface Props {
   /** The typing box is open. A click closes it. */
   isOpen: boolean;
   corner: Corner;
   /** Shows a dot, so that the user does not forget unfinished text. */
   hasText: boolean;
-  /** Jumps once, because text was just put into another program. */
-  hasDelivered: boolean;
+  /** Moves once. */
+  motion: IconMotion | null;
+  onMotionEnd: () => void;
   /** Opens or closes the typing box. */
   onToggle: () => void;
   /** The user drags the icon, holding it at `grab`. */
@@ -30,7 +39,8 @@ export function FloatingIcon({
   isOpen,
   corner,
   hasText,
-  hasDelivered,
+  motion,
+  onMotionEnd,
   onToggle,
   onDrag,
   onDrop,
@@ -88,7 +98,8 @@ export function FloatingIcon({
       }}
       className={`fixed z-10 grid size-10 select-none place-items-center rounded-[14px] bg-accent text-on-accent shadow-floating transition-[scale] duration-180 ease-out hover:scale-105 active:scale-95 motion-reduce:animate-none motion-reduce:transition-none ${
         corner.right ? "right-2.5" : "left-2.5"
-      } ${corner.bottom ? "bottom-2.5" : "top-2.5"} ${hasDelivered ? "animate-delivered" : ""}`}
+      } ${corner.bottom ? "bottom-2.5" : "top-2.5"} ${motion ? MOTIONS[motion] : ""}`}
+      onAnimationEnd={onMotionEnd}
     >
       <NiyeaySymbol className="size-6.5" />
       {hasDot && (

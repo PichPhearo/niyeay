@@ -21,7 +21,7 @@ const CHANGED: &str = "insertion-changed";
 /// Tells the page to show Niyeay shrinking, and then to call `show_icon`.
 const SHRINKING: &str = "window-shrinking";
 /// How long the user may hold the keys before nothing is inserted.
-const RELEASE_TIME: Duration = Duration::from_secs(2);
+pub const RELEASE_TIME: Duration = Duration::from_secs(2);
 /// How long the other window may take to come to the front.
 const ACTIVATE_TIME: Duration = Duration::from_secs(1);
 const CHECK_EVERY: Duration = Duration::from_millis(10);
@@ -68,7 +68,7 @@ pub fn announce(app: &AppHandle) -> Result<(), String> {
 }
 
 /// The window in front. The main window of Niyeay counts as another program.
-fn front(app: &AppHandle) -> InFront {
+pub fn front(app: &AppHandle) -> InFront {
     in_front(home(app))
 }
 
@@ -226,7 +226,7 @@ pub fn paste_into_target(app: AppHandle, insertion: State<'_, Insertion>) -> Res
 }
 
 /// Checks until `condition` is true. Returns false if that takes too long.
-fn wait_until(limit: Duration, condition: impl Fn() -> bool) -> bool {
+pub fn wait_until(limit: Duration, condition: impl Fn() -> bool) -> bool {
     let started = Instant::now();
     while !condition() {
         if started.elapsed() >= limit {

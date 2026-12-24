@@ -13,6 +13,8 @@ import { FloatingIcon } from "./window/FloatingIcon";
 import { IconMenu } from "./window/IconMenu";
 import { InsertButton } from "./window/InsertButton";
 import { useInsertion } from "./window/useInsertion";
+import { useSelectedText } from "./window/useSelectedText";
+import { useSelectionResult } from "./window/useSelectionResult";
 import { useWindowForm } from "./window/useWindowForm";
 
 /** The floating icon and its typing box. */
@@ -67,6 +69,14 @@ export default function App() {
   }, [isBoxShown, cancelVoice]);
   const isInserting = useRef(false);
   const [hasDelivered, setHasDelivered] = useState(false);
+  const selection = useSelectionResult();
+  const { isWaiting: hasSelectedText } = useSelectedText(isBoxShown, (parts) => void typing.show(parts));
+  useEffect(() => {
+    // A menu would stay in front of the text.
+    if (hasSelectedText) {
+      setMenuOver(null);
+    }
+  }, [hasSelectedText]);
   useEffect(() => {
     if (isBox) {
       setHasDelivered(false);
@@ -172,7 +182,11 @@ export default function App() {
         isOpen={isBoxShown}
         corner={corner}
         hasText={typing.hasText}
-        hasDelivered={isIcon && hasDelivered}
+        motion={selection.motion ?? (isIcon && hasDelivered ? "delivered" : null)}
+        onMotionEnd={() => {
+          selection.clear();
+          setHasDelivered(false);
+        }}
         onToggle={() => {
           setMenuOver(null);
           run(isBoxShown ? "close_box" : "open_box");

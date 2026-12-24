@@ -4,7 +4,7 @@
 
 use crate::{Candidate, CandidateSource, Engine, language::Context};
 
-const FULL_STOP: &str = "។";
+pub(crate) const FULL_STOP: &str = "។";
 const END_OF_TEXT: &str = "៕";
 const RIEL: &str = "៛";
 /// Written after a word that is said twice.
@@ -90,7 +90,7 @@ fn candidate(text: String, source: CandidateSource) -> Candidate {
     }
 }
 
-fn khmer_number(digits: &str) -> String {
+pub(crate) fn khmer_number(digits: &str) -> String {
     let zero = u32::from('០');
     digits
         .chars()

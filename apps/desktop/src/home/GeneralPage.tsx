@@ -2,6 +2,8 @@ import { usePreferences } from "../preferences/usePreferences";
 import type { Change, Theme } from "../preferences/usePreferences";
 import { playChime } from "../voice/chime";
 import { Choice } from "./Choice";
+import { ConvertDemo } from "./ConvertDemo";
+import { Help } from "./Help";
 import { Page } from "./Page";
 import { RememberPicks } from "./RememberPicks";
 import { SettingRow } from "./SettingRow";
@@ -17,6 +19,11 @@ const THEMES: [Theme, string][] = [
 const NUMBERS = [
   ["latin", "123"],
   ["khmer", "១២៣"],
+] as const;
+
+const CONVERTED_TEXT = [
+  ["box", "Show in box"],
+  ["replace", "Replace"],
 ] as const;
 
 export function GeneralPage() {
@@ -92,6 +99,40 @@ export function GeneralPage() {
             <ShortcutField
               shortcut={preferences.shortcut}
               onChange={(shortcut) => void change("set_shortcut", { shortcut })}
+            />
+          </SettingRow>
+          <SettingRow
+            id="convert-shortcut"
+            title="Convert selected text"
+            description="Select what you typed in any app, then press these keys to turn it into Khmer. The icon shakes if it did not work."
+            error={
+              errorOf("set_convert_shortcut") ??
+              (preferences.convertShortcutTaken
+                ? "Another app already uses this shortcut. Choose another one."
+                : null)
+            }
+          >
+            <ShortcutField
+              shortcut={preferences.convertShortcut}
+              onChange={(shortcut) => void change("set_convert_shortcut", { shortcut })}
+            />
+          </SettingRow>
+          <SettingRow
+            id="converted-text"
+            title="Converted text"
+            help={
+              <Help label="How the two options work">
+                <ConvertDemo shortcut={preferences.convertShortcut} />
+              </Help>
+            }
+            description="Check it in the typing box before you insert it, or replace the selected text at once."
+            error={errorOf("set_convert_in_box")}
+          >
+            <Choice
+              id="converted-text"
+              options={CONVERTED_TEXT}
+              value={preferences.convertInBox ? "box" : "replace"}
+              onChange={(place) => void change("set_convert_in_box", { on: place === "box" })}
             />
           </SettingRow>
           <SettingRow

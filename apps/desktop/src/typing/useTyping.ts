@@ -10,8 +10,8 @@ import {
 } from "./composition";
 import type { Word } from "./composition";
 import { convertSentence, rememberPick, suggest } from "./engine";
-import type { Suggestion } from "./engine";
-import { contextBefore, piecesBefore, sentenceUpTo, stillInText, wordAt } from "./sentence";
+import type { Suggestion, TextPart } from "./engine";
+import { contextBefore, convertedIn, piecesBefore, sentenceUpTo, stillInText, wordAt } from "./sentence";
 import type { Converted } from "./sentence";
 
 /** The word whose suggestions are open. */
@@ -294,6 +294,31 @@ export function useTyping(khmerNumbers: boolean) {
     document.execCommand("delete");
   }, []);
 
+  /** Shows a converted text instead of the text before. Undo brings that back. */
+  const show = useCallback(
+    async (parts: TextPart[]) => {
+      await finish();
+      const element = textarea.current;
+      if (!element) {
+        return;
+      }
+      const text = parts.map((part) => part.text).join("");
+      element.focus();
+      element.select();
+      replacing.current = true;
+      if (!document.execCommand("insertText", false, text)) {
+        element.value = text;
+        setHasText(text !== "");
+      }
+      replacing.current = false;
+      kept.current = null;
+      asTyped.current = [];
+      // The user can click each word to choose another one.
+      converted.current = convertedIn(parts);
+    },
+    [finish],
+  );
+
   /** Adds spoken text at the caret. Undo removes it. */
   const addSpoken = useCallback(
     async (spoken: string) => {
@@ -432,6 +457,7 @@ export function useTyping(khmerNumbers: boolean) {
     choose,
     finish,
     addSpoken,
+    show,
     clear,
     onInput,
     onKeyDown,

@@ -36,6 +36,7 @@
 - [x] Import and export own words
 - [x] Shortcut that can be changed
 - [x] Start with Windows
+- [x] Convert selected text in any program
 - [ ] Improved text insertion
 
 ## Phase 3 - Voice Recognition

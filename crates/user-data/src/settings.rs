@@ -10,6 +10,8 @@ const TALK_SHORTCUT: &str = "talk shortcut";
 const HOLD_TO_TALK: &str = "hold to talk";
 const REMEMBER_PICKS: &str = "remember picks";
 const KHMER_NUMBERS: &str = "khmer numbers";
+const CONVERT_SHORTCUT: &str = "convert shortcut";
+const CONVERT_IN_BOX: &str = "convert in box";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Theme {
@@ -56,6 +58,11 @@ pub struct Settings {
     pub remember_picks: bool,
     /// Offer ១២៣ before 123.
     pub khmer_numbers: bool,
+    /// The keys that convert the selected text.
+    pub convert_shortcut: String,
+    /// Show the converted selection in the typing box instead of replacing it at
+    /// once.
+    pub convert_in_box: bool,
 }
 
 impl Default for Settings {
@@ -69,6 +76,8 @@ impl Default for Settings {
             hold_to_talk: false,
             remember_picks: true,
             khmer_numbers: false,
+            convert_shortcut: "Ctrl+Alt+L".to_owned(),
+            convert_in_box: true,
         }
     }
 }
@@ -94,6 +103,10 @@ impl Store {
                 SHORTCUT => settings.shortcut = value,
                 MICROPHONE => settings.microphone = Some(value).filter(|id| !id.is_empty()),
                 TALK_SHORTCUT => settings.talk_shortcut = value,
+                CONVERT_SHORTCUT => settings.convert_shortcut = value,
+                CONVERT_IN_BOX => {
+                    settings.convert_in_box = value.parse().unwrap_or(settings.convert_in_box);
+                }
                 HOLD_TO_TALK => {
                     settings.hold_to_talk = value.parse().unwrap_or(settings.hold_to_talk);
                 }
@@ -126,6 +139,8 @@ impl Store {
             (HOLD_TO_TALK, name_of(settings.hold_to_talk)),
             (REMEMBER_PICKS, name_of(settings.remember_picks)),
             (KHMER_NUMBERS, name_of(settings.khmer_numbers)),
+            (CONVERT_SHORTCUT, &settings.convert_shortcut),
+            (CONVERT_IN_BOX, name_of(settings.convert_in_box)),
         ] {
             change.execute(
                 "INSERT INTO settings (name, value) VALUES (?1, ?2)

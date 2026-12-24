@@ -1,5 +1,5 @@
 //! The shortcuts that work in every program: one opens Niyeay, one is for
-//! speaking.
+//! speaking, and one converts the selected text.
 //!
 //! Only these are registered with the system. Other keys are never seen.
 
@@ -9,7 +9,7 @@ use niyeay_user_data::Settings;
 use tauri::{AppHandle, Manager, plugin::TauriPlugin};
 use tauri_plugin_global_shortcut::{Builder, GlobalShortcutExt, Shortcut, ShortcutState};
 
-use crate::{insertion, shortcut, user_data, voice};
+use crate::{insertion, selection, shortcut, user_data, voice};
 
 /// What a shortcut does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,6 +18,8 @@ pub enum Action {
     Open,
     /// Starts and stops voice typing.
     Talk,
+    /// Converts the selected text.
+    Convert,
 }
 
 #[derive(Default)]
@@ -27,6 +29,7 @@ pub struct Shortcuts(Mutex<Keys>);
 struct Keys {
     open: Key,
     talk: Key,
+    convert: Key,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -48,6 +51,7 @@ impl Keys {
         match action {
             Action::Open => &mut self.open,
             Action::Talk => &mut self.talk,
+            Action::Convert => &mut self.convert,
         }
     }
 
@@ -56,6 +60,8 @@ impl Keys {
             Some(Action::Open)
         } else if self.talk.shortcut == Some(shortcut) {
             Some(Action::Talk)
+        } else if self.convert.shortcut == Some(shortcut) {
+            Some(Action::Convert)
         } else {
             None
         }
@@ -71,6 +77,10 @@ pub fn plugin() -> TauriPlugin<tauri::Wry> {
             let result = match action {
                 Some(Action::Open) if is_pressed => insertion::open_or_leave(app),
                 Some(Action::Talk) => voice::on_talk_key(app, is_pressed),
+                Some(Action::Convert) => {
+                    selection::on_key(app, is_pressed);
+                    Ok(())
+                }
                 _ => Ok(()),
             };
             if let Err(error) = result {
@@ -84,6 +94,12 @@ pub fn plugin() -> TauriPlugin<tauri::Wry> {
 pub fn register(app: &AppHandle, saved: &Settings) {
     let usual = Settings::default();
     register_one(app, Action::Open, &saved.shortcut, &usual.shortcut);
+    register_one(
+        app,
+        Action::Convert,
+        &saved.convert_shortcut,
+        &usual.convert_shortcut,
+    );
     // Without voice typing, other programs can have the keys.
     if voice::is_ready(app) {
         register_one(
@@ -191,10 +207,12 @@ mod tests {
         let mut keys = Keys {
             open: key("Ctrl+Alt+K"),
             talk: key("Ctrl+Alt+J"),
+            convert: key("Ctrl+Alt+L"),
         };
         let action = |keys: &Keys, text| keys.action(shortcut::parse(text).unwrap());
         assert_eq!(action(&keys, "Ctrl+Alt+K"), Some(Action::Open));
         assert_eq!(action(&keys, "Ctrl+Alt+J"), Some(Action::Talk));
+        assert_eq!(action(&keys, "Ctrl+Alt+L"), Some(Action::Convert));
         *keys.of(Action::Talk) = key("Alt+Shift+T");
         assert_eq!(action(&keys, "Ctrl+Alt+J"), None);
         assert_eq!(action(&keys, "Alt+Shift+T"), Some(Action::Talk));
@@ -203,7 +221,12 @@ mod tests {
     #[test]
     fn the_usual_shortcuts_can_be_used() {
         let usual = Settings::default();
-        let open = shortcut::parse(&usual.shortcut).unwrap();
-        assert_ne!(open, shortcut::parse(&usual.talk_shortcut).unwrap());
+        let all = [
+            &usual.shortcut,
+            &usual.talk_shortcut,
+            &usual.convert_shortcut,
+        ];
+        let all = all.map(|text| shortcut::parse(text).unwrap());
+        assert!(all[0] != all[1] && all[1] != all[2] && all[0] != all[2]);
     }
 }

@@ -550,3 +550,79 @@ fn a_number_decides_between_words_like_a_number_word() {
     let sentence = [SentenceWord::Typed("neak"), SentenceWord::Typed("bei")];
     assert_eq!(engine.convert_sentence("3 ", &sentence), ["នាក់", "បី"]);
 }
+
+#[test]
+fn whole_texts_keep_everything_that_is_not_khmer() {
+    let engine = engine();
+    for (text, expected) in [
+        ("knhom tov", "ខ្ញុំទៅ"),
+        ("knhom  tov.\r\nknhom chong!", "ខ្ញុំ ទៅ។\r\nខ្ញុំចង់!"),
+        ("knhom play game, tov (tov.)", "ខ្ញុំ play game, ទៅ (ទៅ។)"),
+        ("tov 3 tov 2026.", "ទៅ 3 ទៅ 2026."),
+        ("ខ្ញុំtov tov", "ខ្ញុំទៅទៅ"),
+        ("tov... a@b.com MP3 1,500", "ទៅ... a@b.com MP3 1,500"),
+        ("ខ្ញុំទៅ។ 25", "ខ្ញុំទៅ។ 25"),
+        ("", ""),
+    ] {
+        assert_eq!(engine.convert_text(text, false).text, expected, "{text}");
+    }
+    let numbers = engine.convert_text("tov 1,500 MP3 10:30", true);
+    assert_eq!(numbers.text, "ទៅ ១,៥០០ MP3 ១០:៣០");
+    let changes = numbers.changes.iter();
+    let changes: Vec<_> = changes
+        .map(|c| (&numbers.text[c.place.clone()], c.typed.as_str(), c.is_sign))
+        .collect();
+    assert_eq!(
+        changes,
+        [
+            ("ទៅ", "tov", false),
+            ("១", "1", true),
+            ("៥០០", "500", true),
+            ("១០", "10", true),
+            ("៣០", "30", true),
+        ]
+    );
+    // As in a sentence, the words are chosen together.
+    assert_eq!(engine.convert_text("knhom der", false).text, "ខ្ញុំដើរ");
+}
+
+#[test]
+fn short_chat_words_stay_as_typed() {
+    let dictionary = Dictionary::parse(DictionaryFiles {
+        words: "khmer\tfrequency\tsource\tstatus\n\
+                នៅ\t900\ttest\tverified\n\
+                អក\t500\ttest\tverified\n\
+                អូខេ\t2\ttest\tverified\n",
+        spellings: "latin\tkhmer\tkind\tsource\tstatus\n\
+                    no\tនៅ\tvariant\ttest\tverified\n\
+                    nov\tនៅ\tvariant\ttest\tverified\n\
+                    ok\tអក\tvariant\ttest\tverified\n\
+                    ok\tអូខេ\tvariant\ttest\tverified\n",
+        rules: "typed\tknown\tcost\tsource\tstatus\n",
+        pairs: "first\tsecond\tcount\tsource\n\
+                អក\tនៅ\t400\ttest\n",
+        english: "ok\nno\n",
+        sources: "[test]\nname = \"Test\"\nlicense = \"CC0-1.0\"\nversion = \"1\"\n",
+    })
+    .unwrap();
+    let mut engine = Arc::new(Engine::new(&dictionary));
+    let find = |engine: &Arc<Engine>, typed: &str| {
+        let found = engine.convert(typed, 5);
+        found.into_iter().map(|c| c.text).collect::<Vec<_>>()
+    };
+    assert_eq!(find(&engine, "ok")[..3], ["ok", "អូខេ", "អក"]);
+    assert_eq!(find(&engine, "Ok")[0], "Ok");
+    assert_eq!(find(&engine, "no")[0], "no");
+    assert_eq!(find(&engine, "nov")[0], "នៅ");
+
+    // What the user wants counts more.
+    let change = |engine: &mut Arc<Engine>, picks, own: &[OwnWord]| {
+        let engine = Arc::get_mut(engine).unwrap();
+        engine.set_picks(picks);
+        engine.set_own_words(own);
+    };
+    change(&mut engine, vec![Pick::new("no", "នៅ", 1).unwrap()], &[]);
+    assert_eq!(find(&engine, "no")[0], "នៅ");
+    change(&mut engine, vec![], &[OwnWord::new("ok", &["អក"]).unwrap()]);
+    assert_eq!(find(&engine, "ok")[0], "អក");
+}

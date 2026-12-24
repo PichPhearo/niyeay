@@ -5,6 +5,8 @@ interface Props {
   id: string;
   title: string;
   description: ReactNode;
+  /** Shown beside the title. */
+  help?: ReactNode;
   error?: string | null;
   children: ReactNode;
 }
@@ -13,13 +15,16 @@ export const titleId = (id: string) => `${id}-title`;
 export const descriptionId = (id: string) => `${id}-description`;
 
 /** One setting: what it does, and its control. */
-export function SettingRow({ id, title, description, error, children }: Props) {
+export function SettingRow({ id, title, description, help, error, children }: Props) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line py-4 last:border-b-0">
       <div className="min-w-48 flex-1">
-        <h2 id={titleId(id)} className="font-medium">
-          {title}
-        </h2>
+        <div className="relative flex items-center gap-1">
+          <h2 id={titleId(id)} className="font-medium">
+            {title}
+          </h2>
+          {help}
+        </div>
         <p id={descriptionId(id)} className="mt-0.5 text-[13px] text-muted">
           {description}
         </p>

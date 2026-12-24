@@ -87,7 +87,7 @@ impl Composition {
         let mut matches = self.single_words();
         if self.has_only_letters() {
             matches.extend(self.engine.several_words(&self.letters));
-            self.engine.prefer_pick(&self.original, &mut matches);
+            self.engine.prefer_picks(&self.original, &mut matches);
         }
         matches
     }

@@ -36,6 +36,11 @@ pub struct Preferences {
     remember_picks: bool,
     /// Offer ១២៣ before 123.
     khmer_numbers: bool,
+    /// The keys that convert the selected text.
+    convert_shortcut: String,
+    convert_shortcut_taken: bool,
+    /// Show the converted selection in the typing box first.
+    convert_in_box: bool,
 }
 
 /// Uses the saved settings when Niyeay starts. Problems must not stop it.
@@ -60,6 +65,7 @@ fn current(app: &AppHandle) -> Result<Preferences, String> {
     let settings = user_data::with(app, |store| store.settings())?;
     let (shortcut, shortcut_taken) = shortcuts::state(app, Action::Open);
     let (talk_shortcut, talk_shortcut_taken) = shortcuts::state(app, Action::Talk);
+    let (convert_shortcut, convert_shortcut_taken) = shortcuts::state(app, Action::Convert);
     Ok(Preferences {
         theme: settings.theme.name(),
         sounds: settings.sounds,
@@ -73,6 +79,9 @@ fn current(app: &AppHandle) -> Result<Preferences, String> {
         hold_to_talk: settings.hold_to_talk,
         remember_picks: settings.remember_picks,
         khmer_numbers: settings.khmer_numbers,
+        convert_shortcut,
+        convert_shortcut_taken,
+        convert_in_box: settings.convert_in_box,
     })
 }
 
@@ -147,6 +156,29 @@ pub fn set_talk_shortcut(shortcut: &str, app: AppHandle) -> Result<Preferences, 
     shortcuts::change(&app, Action::Talk, shortcut, |label| {
         save(&app, |settings| settings.talk_shortcut = label)
     })?;
+    announce(&app)
+}
+
+/// If the new shortcut cannot be used, the old one stays.
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_convert_shortcut(shortcut: &str, app: AppHandle) -> Result<Preferences, String> {
+    shortcuts::change(&app, Action::Convert, shortcut, |label| {
+        save(&app, |settings| settings.convert_shortcut = label)
+    })?;
+    announce(&app)
+}
+
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_convert_in_box(on: bool, app: AppHandle) -> Result<Preferences, String> {
+    save(&app, |settings| settings.convert_in_box = on)?;
     announce(&app)
 }
 

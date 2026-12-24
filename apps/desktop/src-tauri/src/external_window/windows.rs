@@ -9,8 +9,8 @@ use windows::Win32::{
     UI::{
         Input::KeyboardAndMouse::{
             GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT,
-            KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY, VK_CONTROL, VK_LWIN, VK_MENU, VK_RETURN,
-            VK_RWIN, VK_SHIFT, VK_V,
+            KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY, VK_CONTROL, VK_INSERT,
+            VK_LWIN, VK_MENU, VK_RETURN, VK_RWIN, VK_SHIFT, VK_V,
         },
         WindowsAndMessaging::{
             GetClassNameW, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, IsWindow,
@@ -21,12 +21,23 @@ use windows::Win32::{
 
 use super::InFront;
 
+/// A key that no keyboard has.
+const NO_KEY: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
+
 /// Parts of Windows itself that take no text.
 const SHELL_CLASSES: [&str; 4] = [
     "Progman",
     "WorkerW",
     "Shell_TrayWnd",
     "Shell_SecondaryTrayWnd",
+];
+
+/// Windows with a command line. Khmer text there would be run as a command.
+const TERMINAL_CLASSES: [&str; 4] = [
+    "ConsoleWindowClass",
+    "CASCADIA_HOSTING_WINDOW_CLASS",
+    "mintty",
+    "PuTTY",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,21 +79,32 @@ impl ExternalWindow {
 
     /// Presses Ctrl+V, but only if this window is in front.
     pub fn paste(self) -> bool {
+        self.press_with_control(VK_V, KEYBD_EVENT_FLAGS(0))
+    }
+
+    /// Presses Ctrl+Insert, but only if this window is in front. It copies like
+    /// Ctrl+C, which would also stop programs in a command line.
+    pub fn copy(self) -> bool {
+        self.press_with_control(VK_INSERT, KEYEVENTF_EXTENDEDKEY)
+    }
+
+    pub fn is_terminal(self) -> bool {
+        TERMINAL_CLASSES.contains(&class_of(self.hwnd()).as_str())
+    }
+
+    fn press_with_control(self, pressed: VIRTUAL_KEY, kind: KEYBD_EVENT_FLAGS) -> bool {
         if Self::from_hwnd(unsafe { GetForegroundWindow() }) != self || !self.exists() {
             return false;
         }
-        let inputs = [
-            key(VK_CONTROL, true),
-            key(VK_V, true),
-            key(VK_V, false),
-            key(VK_CONTROL, false),
-        ];
-        let size = i32::try_from(size_of::<INPUT>()).unwrap_or_default();
-        let sent = unsafe { SendInput(&inputs, size) };
-        usize::try_from(sent) == Ok(inputs.len())
+        send(&[
+            key(VK_CONTROL, KEYBD_EVENT_FLAGS(0)),
+            key(pressed, kind),
+            key(pressed, kind | KEYEVENTF_KEYUP),
+            key(VK_CONTROL, KEYEVENTF_KEYUP),
+        ])
     }
 
-    fn hwnd(self) -> HWND {
+    pub(super) fn hwnd(self) -> HWND {
         HWND(self.handle as *mut _)
     }
 }
@@ -98,12 +120,26 @@ pub fn in_front(home: Option<ExternalWindow>) -> InFront {
     if found.process == unsafe { GetCurrentProcessId() } && home != Some(found) {
         return InFront::Niyeay;
     }
-    let mut buffer = [0; 64];
-    let length = unsafe { GetClassNameW(window, &mut buffer) };
-    if SHELL_CLASSES.contains(&text(&buffer, length).as_str()) {
+    if SHELL_CLASSES.contains(&class_of(window).as_str()) {
         return InFront::Nothing;
     }
     InFront::Other(found)
+}
+
+/// Call while the keys of a shortcut are down. Programs never see its last key, so
+/// for them Alt was pressed alone. That opens a menu when the user lets go of it.
+pub fn keep_menus_closed() {
+    send(&[
+        key(NO_KEY, KEYBD_EVENT_FLAGS(0)),
+        key(NO_KEY, KEYEVENTF_KEYUP),
+    ]);
+}
+
+/// Returns false if Windows did not accept all of them.
+fn send(inputs: &[INPUT]) -> bool {
+    let size = i32::try_from(size_of::<INPUT>()).unwrap_or_default();
+    let sent = unsafe { SendInput(inputs, size) };
+    usize::try_from(sent) == Ok(inputs.len())
 }
 
 /// Whether the user has let go of Enter and the keys used in shortcuts. No
@@ -115,30 +151,32 @@ pub fn shortcut_keys_are_up() -> bool {
         .all(|key| unsafe { GetAsyncKeyState(i32::from(key.0)) } >= 0)
 }
 
+fn class_of(window: HWND) -> String {
+    let mut buffer = [0; 64];
+    let length = unsafe { GetClassNameW(window, &mut buffer) };
+    text(&buffer, length)
+}
+
 fn process_of(window: HWND) -> u32 {
     let mut process = 0;
     unsafe { GetWindowThreadProcessId(window, Some(&raw mut process)) };
     process
 }
 
-fn key(key: VIRTUAL_KEY, down: bool) -> INPUT {
+fn key(key: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS) -> INPUT {
     INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
             ki: KEYBDINPUT {
                 wVk: key,
-                dwFlags: if down {
-                    KEYBD_EVENT_FLAGS(0)
-                } else {
-                    KEYEVENTF_KEYUP
-                },
+                dwFlags: flags,
                 ..Default::default()
             },
         },
     }
 }
 
-fn text(buffer: &[u16], length: i32) -> String {
+pub(super) fn text(buffer: &[u16], length: i32) -> String {
     let length = usize::try_from(length).unwrap_or(0).min(buffer.len());
     String::from_utf16_lossy(&buffer[..length])
 }
@@ -186,5 +224,6 @@ mod tests {
         unsafe { DestroyWindow(hwnd) }.unwrap();
         assert!(!window.exists());
         assert!(!window.paste());
+        assert!(!window.copy());
     }
 }

@@ -1,0 +1,254 @@
+/* The two small films of `ConvertDemo.tsx`. Both have the same times until the
+   keys are pressed (40%), so that the difference is easy to see. */
+
+/* Without animations: the moment that explains the most. */
+.demo-keys,
+.demo-cursor,
+.demo-box .demo-khmer,
+.demo-replace .demo-latin,
+.demo-replace .demo-selection {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo {
+    --time: 8s;
+    --move: cubic-bezier(0.77, 0, 0.175, 1);
+    --appear: cubic-bezier(0.23, 1, 0.32, 1);
+    /* When the text in the other program changes. */
+    --latin: demo-latin-late;
+    --khmer: demo-khmer-late;
+    --selection: demo-selection-late;
+    --cursor: demo-cursor-insert;
+  }
+
+  .demo-replace {
+    --latin: demo-latin-early;
+    --khmer: demo-khmer-early;
+    --selection: demo-selection-early;
+    --cursor: demo-cursor-leave;
+  }
+
+  .demo .demo-latin {
+    animation: var(--latin) var(--time) linear infinite;
+  }
+  .demo .demo-khmer {
+    animation: var(--khmer) var(--time) linear infinite;
+  }
+  .demo .demo-selection {
+    animation: var(--selection) var(--time) var(--move) infinite;
+  }
+  .demo .demo-cursor {
+    animation: var(--cursor) var(--time) var(--move) infinite;
+  }
+  .demo .demo-keys {
+    animation: demo-keys var(--time) var(--appear) infinite;
+  }
+  .demo .demo-popup {
+    animation: demo-popup var(--time) var(--appear) infinite;
+    transform-origin: bottom right;
+  }
+  .demo .demo-insert {
+    animation: demo-insert var(--time) var(--appear) infinite;
+  }
+}
+
+/* The mouse goes to the text, selects it, and then clicks on the button. */
+@keyframes demo-cursor-insert {
+  0%,
+  6% {
+    opacity: 1;
+    transform: translate(110px, 60px);
+  }
+  15%,
+  17% {
+    transform: translate(0, 0);
+  }
+  28%,
+  50% {
+    transform: translate(100%, 0);
+  }
+  60%,
+  74% {
+    transform: translate(160px, 66px);
+  }
+  90%,
+  100% {
+    opacity: 1;
+    transform: translate(110px, 60px);
+  }
+}
+
+@keyframes demo-cursor-leave {
+  0%,
+  6% {
+    opacity: 1;
+    transform: translate(110px, 60px);
+  }
+  15%,
+  17% {
+    transform: translate(0, 0);
+  }
+  28%,
+  50% {
+    transform: translate(100%, 0);
+  }
+  60%,
+  100% {
+    opacity: 1;
+    transform: translate(110px, 60px);
+  }
+}
+
+@keyframes demo-selection-late {
+  0%,
+  17% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  28%,
+  66% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  67%,
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-selection-early {
+  0%,
+  17% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  28%,
+  41% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  42%,
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-keys {
+  0%,
+  31% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  33%,
+  36% {
+    opacity: 1;
+    transform: none;
+  }
+  38% {
+    opacity: 1;
+    transform: translateY(1px) scale(0.95);
+  }
+  40%,
+  42% {
+    opacity: 1;
+    transform: none;
+  }
+  44%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes demo-popup {
+  0%,
+  43% {
+    opacity: 0;
+    transform: scale(0.95) translateY(4px);
+  }
+  46%,
+  65% {
+    opacity: 1;
+    transform: none;
+  }
+  67%,
+  100% {
+    opacity: 0;
+    transform: scale(0.95) translateY(4px);
+  }
+}
+
+@keyframes demo-insert {
+  0%,
+  61% {
+    transform: none;
+  }
+  63% {
+    transform: scale(0.85);
+  }
+  65%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes demo-latin-late {
+  0%,
+  66% {
+    opacity: 1;
+  }
+  67%,
+  96% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes demo-khmer-late {
+  0%,
+  66% {
+    opacity: 0;
+  }
+  67%,
+  94% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes demo-latin-early {
+  0%,
+  41% {
+    opacity: 1;
+  }
+  42%,
+  96% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes demo-khmer-early {
+  0%,
+  41% {
+    opacity: 0;
+  }
+  42%,
+  94% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0;
+  }
+}

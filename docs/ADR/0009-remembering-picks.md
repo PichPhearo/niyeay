@@ -17,6 +17,7 @@ The costs of the first and second suggestion for the 6,000 most common spellings
 - Only exactly the same letters count, with or without capitals. Letters can also be picked to stay as typed.
 - Own words win against picks, because the user set their order on purpose.
 - The user can turn it off, which also stops using what is saved, and can forget everything. SQLite then overwrites the deleted rows (`secure_delete`).
+- The engine has a few picks of its own, for short words that are common in chats: `ok`, `hi`, `yes`, `no` and `lol` stay as typed. Picks and own words of the user win against them.
 
 ## Consequences
 

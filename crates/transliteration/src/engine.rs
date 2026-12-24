@@ -24,6 +24,17 @@ const OWN_WORD_COST: f32 = -1000.0;
 /// change, so that the order of the user stays.
 const NEXT_OWN_WORD_COST: f32 = 100.0;
 
+/// What people mean by short words that are common in chats, as if they had picked
+/// it before. A later entry for the same letters comes first.
+const USUAL_PICKS: [(&str, &str); 6] = [
+    ("ok", "អូខេ"),
+    ("ok", "ok"),
+    ("hi", "hi"),
+    ("yes", "yes"),
+    ("no", "no"),
+    ("lol", "lol"),
+];
+
 /// How strongly each signal counts. Costs are added up; the lowest total wins.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Weights {
@@ -138,6 +149,8 @@ pub struct Engine {
     weights: Weights,
     /// What the user picked before, by the typed letters.
     picks: HashMap<String, Pick>,
+    /// [`USUAL_PICKS`]
+    usual_picks: Vec<Pick>,
 }
 
 impl Engine {
@@ -153,6 +166,10 @@ impl Engine {
             english: dictionary.english().clone(),
             weights,
             picks: HashMap::new(),
+            usual_picks: USUAL_PICKS
+                .iter()
+                .filter_map(|(latin, text)| Pick::new(latin, text, Pick::MAX_TIMES))
+                .collect(),
         }
     }
 
@@ -268,16 +285,22 @@ impl Engine {
         cost
     }
 
-    /// Moves what the user picked before for `original` ahead of the rest. How
-    /// far apart words are varies a lot, so a fixed bonus would not be enough.
-    pub(crate) fn prefer_pick(&self, original: &str, matches: &mut [Match]) {
-        let Some(pick) = self.picks.get(&original.to_ascii_lowercase()) else {
-            return;
-        };
+    /// Moves what is usually meant by `original`, and then what the user picked
+    /// before, ahead of the rest.
+    pub(crate) fn prefer_picks(&self, original: &str, matches: &mut [Match]) {
         let has_own = matches.iter().any(|m| m.source == CandidateSource::OwnWord);
         if has_own {
             return; // The user already decided the order.
         }
+        let letters = original.to_ascii_lowercase();
+        let usual = self.usual_picks.iter().filter(|p| p.latin() == letters);
+        for pick in usual.chain(self.picks.get(&letters)) {
+            self.prefer(pick, original, matches);
+        }
+    }
+
+    /// How far apart words are varies a lot, so a fixed bonus would not be enough.
+    fn prefer(&self, pick: &Pick, original: &str, matches: &mut [Match]) {
         let ahead = self.ahead(pick);
         let original_cost = self.original_cost(original);
         let mut picked: Option<(usize, f32)> = None;
@@ -294,7 +317,7 @@ impl Engine {
             // The same as making the original cheaper.
             let missing = original_cost + ahead - best;
             if missing > 0.0 {
-                for found in matches {
+                for found in matches.iter_mut() {
                     found.difference += missing;
                 }
             }

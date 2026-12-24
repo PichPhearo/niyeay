@@ -8,8 +8,8 @@ use std::{
 
 use niyeay_dictionary::{Dictionary, DictionaryFiles, LoadError, OwnWord, Pick};
 use niyeay_transliteration::{
-    Candidate, CandidateSource, EarlierWord, Engine, MAX_EARLIER_PIECES, SentenceWord, Typing,
-    suggest_signs,
+    Candidate, CandidateSource, ConvertedText, EarlierWord, Engine, MAX_EARLIER_PIECES,
+    SentenceWord, Typing, suggest_signs,
 };
 use serde::{Deserialize, Serialize};
 use tauri::State;
@@ -21,6 +21,8 @@ const MAX_WORD_LENGTH: usize = 40;
 /// More words than this are not converted together. Keep in step with
 /// `sentence.ts`.
 const MAX_SENTENCE_WORDS: usize = 8;
+/// Longer texts would take several seconds.
+const MAX_TEXT_LENGTH: usize = 5_000;
 
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -188,6 +190,14 @@ impl Suggestions {
         loaded.change(|engine| engine.set_picks(picks))
     }
 
+    /// Converts all Romanized words of a text.
+    pub fn convert_text(&self, text: &str, khmer_numbers: bool) -> Result<ConvertedText, String> {
+        if text.chars().count() > MAX_TEXT_LENGTH {
+            return Err("The text is too long.".to_owned());
+        }
+        self.with(|loaded| Ok(loaded.engine.convert_text(text, khmer_numbers)))
+    }
+
     /// Lets `action` use the engine. Waits if it is still loading.
     fn with<T>(&self, action: impl FnOnce(&Loaded) -> Result<T, String>) -> Result<T, String> {
         let loaded = self.lock()?.read().unwrap_or_else(PoisonError::into_inner);
@@ -340,6 +350,16 @@ mod tests {
         assert!(find()[0].is_original);
         suggestions.refresh_picks(|| Ok(vec![])).unwrap();
         assert_eq!(find(), before);
+    }
+
+    #[test]
+    fn converts_whole_texts() {
+        let suggestions = Suggestions::default();
+        assert!(suggestions.0.set(Ok(RwLock::new(loaded()))).is_ok());
+        let text = suggestions.convert_text("knh tv Game 3", true);
+        assert_eq!(text.unwrap().text, "ខ្ញុំទៅ Game ៣");
+        let long = "a".repeat(MAX_TEXT_LENGTH + 1);
+        assert!(suggestions.convert_text(&long, true).is_err());
     }
 
     #[test]
