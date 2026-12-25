@@ -1,6 +1,6 @@
 //! The real model, which is part of the repository.
 
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use niyeay_sentence_model::{ModelFiles, SentenceModel};
 
@@ -9,7 +9,8 @@ const FILES: ModelFiles = ModelFiles {
     decoder: include_bytes!("../../../data/sentence-model/decoder.onnx"),
     letters: include_str!("../../../data/sentence-model/letters.json"),
 };
-static MODEL: LazyLock<SentenceModel> = LazyLock::new(|| SentenceModel::load(FILES).unwrap());
+static MODEL: LazyLock<Arc<SentenceModel>> =
+    LazyLock::new(|| Arc::new(SentenceModel::load(FILES).unwrap()));
 
 #[test]
 fn reads_whole_sentences() {

@@ -16,6 +16,10 @@ use crate::{
 
 /// A reader gets at most this many words at once.
 pub(crate) const MOST_WORDS: usize = 8;
+/// While a word is typed, it is read with this many words before it. More take
+/// longer for every letter and did not help. The whole sentence is read when
+/// the word is finished.
+const EARLIER_WORDS: usize = 3;
 /// Readings of a word that tell where it may begin and end in a text.
 const LANDMARKS: usize = 3;
 /// How much a letter counts that is not in any of them.
@@ -99,21 +103,22 @@ impl Engine {
 
     /// Puts the text first that suits the words before it best, and then those
     /// that sound most like the typed letters. `before` is all text in front of
-    /// the word, and `earlier` are the words at its end. Keeps up to `limit`
+    /// the `word`, and `earlier` are the words at its end. Keeps up to `limit`
     /// Khmer texts, so there should be more `candidates` to choose from.
     pub fn advise(
         self: &Arc<Self>,
         candidates: &mut Vec<Candidate>,
-        typed: &str,
+        word: &Composition,
         before: &str,
         earlier: &[EarlierWord],
         limit: usize,
     ) {
+        let typed = word.original();
         if let Some(reader) = &self.reader
             && !typed.is_empty()
             && typed.bytes().all(|b| b.is_ascii_alphabetic())
         {
-            self.advise_first(candidates, typed, before, earlier);
+            self.advise_first(candidates, word, before, earlier);
             self.sort_by_sound(reader.as_ref(), candidates, typed, limit);
         }
         let mut khmer = 0;
@@ -199,10 +204,11 @@ impl Engine {
     fn advise_first(
         self: &Arc<Self>,
         candidates: &mut Vec<Candidate>,
-        typed: &str,
+        word: &Composition,
         before: &str,
         earlier: &[EarlierWord],
     ) {
+        let typed = word.original();
         let Some(first) = candidates.first() else {
             return;
         };
@@ -211,9 +217,9 @@ impl Engine {
         }
         let mut front = before;
         let mut words = vec![SentenceWord::Typed(typed)];
-        let mut matches = vec![Composition::of(self, typed).matches()];
+        let mut matches = vec![word.matches()];
         let mut ours = vec![first.text.clone()];
-        for EarlierWord { typed, text } in earlier.iter().rev().take(MOST_WORDS - 1) {
+        for EarlierWord { typed, text } in earlier.iter().rev().take(EARLIER_WORDS) {
             let Some(rest) = front.trim_end_matches(' ').strip_suffix(text.as_str()) else {
                 break;
             };

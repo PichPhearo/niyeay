@@ -11,6 +11,7 @@ People do not agree on where to put spaces in Romanized Khmer. Many type one bet
 
 - While a word is typed, also read it together with the one or two words before it. Compare the cost with keeping them separate, plus a small cost for each space (`space_inside`).
 - Show joined words in the same list. Choosing one replaces the pieces.
+- After a word that stayed Latin, such as `bro` in `bro pg`, only join letters that are exactly a known spelling, and do not put that first if the second part is a word of its own. This was added later, because `bro pg` became បង.
 - Never join a word that the user picked, or across punctuation, a second space or a word with a capital letter that stayed Latin.
 
 ## Results

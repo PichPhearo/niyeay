@@ -88,14 +88,14 @@ impl SentenceModel {
     }
 
     /// Reads what was typed. The answer can then be asked for texts.
-    pub fn read(&self, typed: &str) -> Result<Sentence<'_>, ModelError> {
+    pub fn read(self: &Arc<Self>, typed: &str) -> Result<Sentence, ModelError> {
         let end = typed.char_indices().nth(LONGEST_INPUT);
         let typed = end.map_or(typed, |(end, _)| &typed[..end]);
         let letters = self.letters.typed(typed);
         let length = letters.len();
         let input = NdTensor::from_data([1, length], letters);
         let heard = self.encoder.run(vec![input.into()], &self.threads)?;
-        Ok(Sentence::new(self, heard, length))
+        Ok(Sentence::new(Arc::clone(self), heard, length))
     }
 
     pub(crate) fn shape(&self) -> Shape {
@@ -103,7 +103,8 @@ impl SentenceModel {
     }
 
     /// Adds the letter `last` to each text. Returns how likely every letter is
-    /// to come next, and replaces the memory of the texts, `past`.
+    /// to come next, and replaces the memory of the texts, `past`. All texts
+    /// share what was `heard`.
     pub(crate) fn next(
         &self,
         last: Vec<i32>,
@@ -121,7 +122,7 @@ impl SentenceModel {
             inputs.push(part.into());
         }
         for part in heard {
-            inputs.push(part.slice((..texts, .., .., ..)).into());
+            inputs.push(part.view().into());
         }
         let mut outputs = self.decoder.run_all(inputs, &self.threads)?.into_iter();
         let scores = outputs.next().ok_or(ModelError::new("no output"))?;

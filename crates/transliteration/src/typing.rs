@@ -35,8 +35,18 @@ pub struct Typing {
 struct Earlier {
     before: String,
     words: Vec<EarlierWord>,
-    /// For the last one, two... words: what is before them, and their cost.
-    pieces: Vec<(Context, f32)>,
+    /// For the last one, two... words.
+    pieces: Vec<Pieces>,
+}
+
+/// Earlier words that may belong to the current one.
+#[derive(Debug, Clone, Copy)]
+struct Pieces {
+    /// What is before them.
+    context: Context,
+    cost: f32,
+    /// Whether one of them stayed as typed.
+    has_latin: bool,
 }
 
 impl Typing {
@@ -49,6 +59,12 @@ impl Typing {
             current: empty,
             earlier: Earlier::default(),
         }
+    }
+
+    /// The word of the last call of [`Typing::candidates`].
+    #[must_use]
+    pub fn word(&self) -> &Composition {
+        &self.current
     }
 
     /// Suggests like [`Composition::candidates_after`]. `before` is all text in
@@ -67,6 +83,10 @@ impl Typing {
         }
         let context = self.engine.context_after(before);
         let mut ranked = self.current.rank(context);
+        let is_word = self.engine.is_english(typed)
+            || ranked
+                .iter()
+                .any(|r| r.source == CandidateSource::KnownSpelling);
         let has_own = ranked.iter().any(|r| r.source == CandidateSource::OwnWord);
         let separately = ranked
             .iter()
@@ -78,16 +98,30 @@ impl Typing {
             let mut whole = typed.to_owned();
             let mut separate = String::new();
             let pieces = earlier.iter().rev().zip(&self.earlier.pieces);
-            for (n, (word, &(context, cost))) in pieces.enumerate() {
+            for (n, (word, pieces)) in pieces.enumerate() {
                 whole.insert_str(0, &word.typed);
                 separate.insert_str(0, &word.text);
                 let composition = &mut self.joined[n];
                 composition.set(&whole);
                 let spaces = self.engine.space_inside_cost(n + 1);
                 for found in &composition.single_words() {
+                    // An English word such as `bro` stays, unless the letters
+                    // are exactly one Khmer word. Even then it stays at first if
+                    // the current letters are a word of their own.
+                    let is_sure = matches!(
+                        found.source,
+                        CandidateSource::KnownSpelling | CandidateSource::OwnWord
+                    );
+                    if pieces.has_latin && !is_sure {
+                        continue;
+                    }
                     let text = self.engine.text(found);
                     // Compared with keeping the earlier words.
-                    let mut cost = self.engine.cost_after(context, found) + spaces - cost;
+                    let mut cost =
+                        self.engine.cost_after(pieces.context, found) + spaces - pieces.cost;
+                    if pieces.has_latin && is_word && found.source != CandidateSource::OwnWord {
+                        cost = cost.max(separately + spaces);
+                    }
                     if let Some(ahead) = self.engine.picked_ahead(&whole, &text)
                         && !has_own
                     {
@@ -122,9 +156,11 @@ impl Earlier {
         let mut pieces = Vec::new();
         let mut rest = before;
         let mut total = 0.0;
+        let mut has_latin = false;
         for word in words.iter().rev().take(MAX_EARLIER_PIECES) {
             // A name or an English word, not a piece of a Khmer word.
-            if word.text == word.typed && word.typed.bytes().any(|b| b.is_ascii_uppercase()) {
+            let is_latin = word.text == word.typed;
+            if is_latin && word.typed.bytes().any(|b| b.is_ascii_uppercase()) {
                 break;
             }
             let Some(front) = rest.trim_end_matches(' ').strip_suffix(&word.text) else {
@@ -135,7 +171,12 @@ impl Earlier {
                 break;
             };
             total += cost;
-            pieces.push((context, total));
+            has_latin |= is_latin;
+            pieces.push(Pieces {
+                context,
+                cost: total,
+                has_latin,
+            });
             rest = front;
         }
         Self {

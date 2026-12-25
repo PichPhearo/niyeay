@@ -231,6 +231,38 @@ fn separate_words_stay_separate() {
 }
 
 #[test]
+fn an_english_word_stays_before_a_khmer_one() {
+    let engine = engine_with(&[
+        ("ផង", 5000, "pg"),
+        ("បង", 9000, "brong"),
+        ("ចាំ", 4000, "jam"),
+        ("ប្រចាំ", 9000, "brojam"),
+        ("ប្រទេស", 9000, "broteh"),
+    ]);
+    let after_bro = |engine: &Arc<Engine>, typed: &str| {
+        let bro = EarlierWord {
+            typed: "bro".to_owned(),
+            text: "bro".to_owned(),
+        };
+        Typing::new(Arc::clone(engine)).candidates(typed, "bro ", &[bro], 5)
+    };
+    let found = after_bro(&engine, "pg");
+    assert_eq!(found[0].text, "ផង");
+    assert!(found.iter().all(|candidate| candidate.joins == 0));
+    // An exact spelling is offered, but does not come first.
+    let found = after_bro(&engine, "jam");
+    assert_eq!((found[0].text.as_str(), found[0].joins), ("ចាំ", 0));
+    assert!(found.iter().any(|c| c.text == "ប្រចាំ" && c.joins == 1));
+    // Alone, these letters are not a word.
+    let found = after_bro(&engine, "teh");
+    assert_eq!((found[0].text.as_str(), found[0].joins), ("ប្រទេស", 1));
+    // The user wanted it before.
+    let mut engine = engine;
+    set_picks(&mut engine, &[("brojam", "ប្រចាំ", 1)]);
+    assert_eq!(after_bro(&engine, "jam")[0].text, "ប្រចាំ");
+}
+
+#[test]
 fn capital_letters_are_not_pieces() {
     assert_eq!(best_after(&[("Kn", "Kn")], " ", "hom").1, 0);
     assert_eq!(best_after(&[("kn", "kn")], " ", "Hom").1, 0);
@@ -750,7 +782,7 @@ fn a_reader_puts_a_suggestion_first() {
         let mut typing = Typing::new(Arc::clone(&engine));
         let mut candidates = typing.candidates("der", "ខ្ញុំ", &[], 2);
         assert_eq!(texts(&candidates), ["ដើរ", "ដែរ", "der"]);
-        engine.advise(&mut candidates, "der", "ខ្ញុំ", &[earlier], 2);
+        engine.advise(&mut candidates, typing.word(), "ខ្ញុំ", &[earlier], 2);
         candidates
     };
     assert_eq!(texts(&suggest("ខ្ញុំដែរ")), ["ដែរ", "ដើរ", "der"]);
@@ -780,8 +812,9 @@ impl SentenceReader for Listener {
 fn heard(mut engine: Engine, typed: &str, known: &'static [(&'static str, f32)]) -> Vec<String> {
     engine.set_reader(Some(Arc::new(Listener(known))));
     let engine = Arc::new(engine);
-    let mut candidates = Typing::new(Arc::clone(&engine)).candidates(typed, "", &[], 5);
-    engine.advise(&mut candidates, typed, "", &[], 3);
+    let mut typing = Typing::new(Arc::clone(&engine));
+    let mut candidates = typing.candidates(typed, "", &[], 5);
+    engine.advise(&mut candidates, typing.word(), "", &[], 3);
     candidates.into_iter().map(|c| c.text).collect()
 }
 

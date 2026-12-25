@@ -138,7 +138,7 @@ impl Loaded {
                 .map(|Piece { typed, text }| EarlierWord { typed, text })
                 .collect()
         };
-        let (mut candidates, is_advised) = {
+        let (mut candidates, advised) = {
             let mut typing = self.typing.lock().unwrap_or_else(PoisonError::into_inner);
             let typing = typing.get_or_insert_with(|| Typing::new(Arc::clone(&self.engine)));
             // Reading the sentence takes longer than typing a letter on slow computers.
@@ -149,12 +149,12 @@ impl Loaded {
                 MAX_SUGGESTIONS
             };
             let candidates = typing.candidates(word, before, &earlier_words(pieces), count);
-            (candidates, is_advised)
+            (candidates, is_advised.then(|| typing.word().clone()))
         };
-        if is_advised {
+        if let Some(word) = advised {
             let sentence = earlier_words(sentence);
             self.engine
-                .advise(&mut candidates, word, before, &sentence, MAX_SUGGESTIONS);
+                .advise(&mut candidates, &word, before, &sentence, MAX_SUGGESTIONS);
         }
         Ok(candidates.into_iter().map(Suggestion::from).collect())
     }
@@ -423,18 +423,24 @@ mod tests {
 
     #[test]
     fn joins_a_word_typed_with_a_space() {
-        let piece = |typed: &str| Piece {
+        let piece = |typed: &str, text: &str| Piece {
             typed: typed.to_owned(),
-            text: typed.to_owned(),
+            text: text.to_owned(),
         };
         let suggestions = loaded()
-            .suggest("an", "re ", vec![piece("re")], vec![], || true)
+            .suggest("an", "រេ", vec![piece("re", "រេ")], vec![], || true)
             .unwrap();
         assert_eq!(
             (suggestions[0].text.as_str(), suggestions[0].joins),
             ("រៀន", 1)
         );
-        let many = vec![piece("a"), piece("b"), piece("c")];
+        // `bro` stays, although `bropg` is close to other words.
+        let suggestions = loaded()
+            .suggest("pg", "bro ", vec![piece("bro", "bro")], vec![], || true)
+            .unwrap();
+        assert_eq!(suggestions[0].text, "កំពុង");
+        assert!(suggestions.iter().all(|s| s.joins == 0));
+        let many = ["a", "b", "c"].map(|letter| piece(letter, letter)).into();
         assert!(loaded().suggest("d", "abc", many, vec![], || true).is_err());
     }
 
@@ -508,7 +514,7 @@ mod tests {
             ("rn", "រៀន"),
             ("mj", "ម៉េច"),
             ("mex", "ម៉េច"),
-            ("pg", "ផង"),
+            ("pg", "កំពុង"),
             ("png", "ផង"),
             ("ny", "និយាយ"),
             ("nyy", "និយាយ"),
@@ -529,6 +535,10 @@ mod tests {
             }
         };
         check(&loaded);
+        for typed in ["bro", "sis", "bestie", "babe"] {
+            let found = loaded.suggest(typed, "", vec![], vec![], || true);
+            assert!(found.unwrap()[0].is_original, "{typed}");
+        }
         let reader = crate::sentence_model::load().unwrap();
         loaded
             .change(|engine| engine.set_reader(Some(reader)))

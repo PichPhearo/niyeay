@@ -1,5 +1,7 @@
 //! Finds the likeliest Khmer texts for a typed sentence.
 
+use std::sync::Arc;
+
 use rten_tensor::{NdTensor, prelude::*};
 
 use crate::{
@@ -24,9 +26,8 @@ pub struct Reading {
 
 /// A typed sentence that the model has read.
 #[derive(Debug)]
-pub struct Sentence<'m> {
-    model: &'m SentenceModel,
-    /// For one text. `Memory` for several texts repeats it.
+pub struct Sentence {
+    model: Arc<SentenceModel>,
     heard: Vec<Memory>,
     length: usize,
 }
@@ -37,8 +38,8 @@ struct Unfinished {
     cost: f32,
 }
 
-impl<'m> Sentence<'m> {
-    pub(crate) fn new(model: &'m SentenceModel, heard: Vec<Memory>, length: usize) -> Self {
+impl Sentence {
+    pub(crate) fn new(model: Arc<SentenceModel>, heard: Vec<Memory>, length: usize) -> Self {
         Self {
             model,
             heard,
@@ -51,7 +52,6 @@ impl<'m> Sentence<'m> {
     /// can be better.
     pub fn likeliest(&self, count: usize) -> Result<Vec<Reading>, ModelError> {
         let count = count.max(1);
-        let heard = self.heard_by(count);
         let mut past = self.empty_past();
         let mut texts = vec![Unfinished {
             letters: Vec::new(),
@@ -64,7 +64,7 @@ impl<'m> Sentence<'m> {
                 .map(|text| *text.letters.last().unwrap_or(&START));
             let scores = self
                 .model
-                .next(last.collect(), position, &mut past, &heard)?;
+                .next(last.collect(), position, &mut past, &self.heard)?;
             let mut longer: Vec<(f32, usize, i32)> = Vec::new();
             for (row, text) in texts.iter().enumerate() {
                 let costs = costs(&row_of(&scores, row));
@@ -110,7 +110,7 @@ impl<'m> Sentence<'m> {
             if (finished.get(count - 1)).is_some_and(|text| text.cost <= best_unfinished) {
                 break;
             }
-            past = past.iter().map(|part| rows_of(part, &rows)).collect();
+            past = rows_of_all(past, &rows);
         }
         finished.truncate(count);
         let readings = finished.into_iter().map(|text| Reading {
@@ -125,7 +125,6 @@ impl<'m> Sentence<'m> {
     pub fn costs(&self, texts: &[&str], most: f32) -> Result<Vec<f32>, ModelError> {
         let letters = |text: &&str| self.model.letters.converted(text);
         let texts: Vec<Vec<i32>> = texts.iter().map(letters).collect();
-        let heard = self.heard_by(texts.len());
         let mut past = self.empty_past();
         let mut totals = vec![0.0; texts.len()];
         // Texts with the same beginning share a row.
@@ -134,7 +133,7 @@ impl<'m> Sentence<'m> {
         let mut position = 0;
         while !unfinished.is_empty() {
             let count = last.len();
-            let scores = self.model.next(last, position, &mut past, &heard)?;
+            let scores = self.model.next(last, position, &mut past, &self.heard)?;
             let costs: Vec<Vec<f32>> = (0..count).map(|r| costs(&row_of(&scores, r))).collect();
             let mut beginnings: Vec<(usize, i32)> = Vec::new();
             unfinished.retain_mut(|(text, row)| {
@@ -159,16 +158,11 @@ impl<'m> Sentence<'m> {
                 letter != END
             });
             let rows: Vec<usize> = beginnings.iter().map(|&(row, _)| row).collect();
-            past = rows_of_all(&past, &rows);
+            past = rows_of_all(past, &rows);
             last = beginnings.into_iter().map(|(_, letter)| letter).collect();
             position += 1;
         }
         Ok(totals)
-    }
-
-    /// What was heard, for `count` texts.
-    fn heard_by(&self, count: usize) -> Vec<Memory> {
-        rows_of_all(&self.heard, &vec![0; count])
     }
 
     /// The memory of one text without letters.
@@ -179,19 +173,23 @@ impl<'m> Sentence<'m> {
     }
 }
 
-fn rows_of_all(parts: &[Memory], rows: &[usize]) -> Vec<Memory> {
-    parts.iter().map(|part| rows_of(part, rows)).collect()
+fn rows_of_all(parts: Vec<Memory>, rows: &[usize]) -> Vec<Memory> {
+    let choose = |part: Memory| {
+        let are_all = rows.iter().copied().eq(0..part.size(0));
+        if are_all { part } else { rows_of(&part, rows) }
+    };
+    parts.into_iter().map(choose).collect()
 }
 
 /// The chosen rows of a memory. A row can be chosen several times.
 fn rows_of(part: &Memory, rows: &[usize]) -> Memory {
     let [_, heads, letters, width] = part.shape();
     let size = heads * letters * width;
-    let numbers = part.to_vec();
-    let chosen = rows
-        .iter()
-        .flat_map(|row| &numbers[row * size..(row + 1) * size]);
-    let chosen: Vec<f32> = chosen.copied().collect();
+    let numbers = part.to_slice();
+    let mut chosen = Vec::with_capacity(rows.len() * size);
+    for row in rows {
+        chosen.extend_from_slice(&numbers[row * size..(row + 1) * size]);
+    }
     NdTensor::from_data([rows.len(), heads, letters, width], chosen)
 }
 

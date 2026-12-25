@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
 };
 
-use niyeay_sentence_model::{ModelError, ModelFiles, SentenceModel};
+use niyeay_sentence_model::{ModelError, ModelFiles, Reading, Sentence, SentenceModel};
 use niyeay_transliteration::{Advice, SentenceReader};
 use tauri::{AppHandle, Manager};
 
@@ -20,48 +20,58 @@ const REMEMBERED: usize = 4;
 
 #[derive(Debug)]
 struct Reader {
-    model: SentenceModel,
-    /// The last typed texts with what they may mean, newest last.
-    last: Mutex<VecDeque<(String, Vec<Advice>)>>,
+    model: Arc<SentenceModel>,
+    /// What was read last, newest at the end.
+    last: Mutex<VecDeque<Known>>,
+}
+
+#[derive(Debug)]
+struct Known {
+    typed: String,
+    sentence: Sentence,
+    /// The likeliest texts.
+    texts: Vec<Advice>,
+}
+
+impl Known {
+    fn new(model: &Arc<SentenceModel>, typed: &str) -> Result<Self, ModelError> {
+        let sentence = model.read(typed)?;
+        let texts = sentence.likeliest(TEXTS)?.into_iter();
+        let texts = texts.map(|Reading { text, cost }| Advice { text, cost });
+        Ok(Self {
+            typed: typed.to_owned(),
+            texts: texts.collect(),
+            sentence,
+        })
+    }
+
+    /// The likeliest texts, and those of `texts`.
+    fn with(&self, texts: &[&str], most: f32) -> Result<Vec<Advice>, ModelError> {
+        let is_missing = |text: &&str| self.texts.iter().all(|known| known.text != *text);
+        let missing: Vec<&str> = texts.iter().copied().filter(is_missing).collect();
+        let costs = self.sentence.costs(&missing, most)?;
+        let others = missing.iter().zip(costs).map(|(text, cost)| Advice {
+            text: (*text).to_owned(),
+            cost,
+        });
+        Ok(self.texts.iter().cloned().chain(others).collect())
+    }
 }
 
 impl Reader {
     /// The likeliest texts for the typed letters, and those of `texts`.
     fn texts(&self, typed: &str, texts: &[&str], most: f32) -> Result<Vec<Advice>, ModelError> {
         let mut last = self.last.lock().unwrap_or_else(PoisonError::into_inner);
-        let known = last.iter().find(|(known, _)| known == typed);
-        let known = known.map(|(_, texts)| texts.clone());
-        let is_missing = |advice: &[Advice], text: &str| advice.iter().all(|a| a.text != text);
-        if let Some(known) = &known
-            && !texts.iter().any(|text| is_missing(known, text))
-        {
-            return Ok(known.clone());
+        if let Some(known) = last.iter().find(|known| known.typed == typed) {
+            return known.with(texts, most);
         }
-        let sentence = self.model.read(typed)?;
-        let mut advice = if let Some(known) = known {
-            known
-        } else {
-            let found = sentence.likeliest(TEXTS)?.into_iter();
-            let found: Vec<Advice> = found
-                .map(|reading| Advice {
-                    text: reading.text,
-                    cost: reading.cost,
-                })
-                .collect();
-            if last.len() == REMEMBERED {
-                last.pop_front();
-            }
-            last.push_back((typed.to_owned(), found.clone()));
-            found
-        };
-        let missing = texts.iter().copied();
-        let missing: Vec<&str> = missing.filter(|text| is_missing(&advice, text)).collect();
-        let costs = sentence.costs(&missing, most)?;
-        advice.extend(missing.iter().zip(costs).map(|(text, cost)| Advice {
-            text: (*text).to_owned(),
-            cost,
-        }));
-        Ok(advice)
+        let known = Known::new(&self.model, typed)?;
+        let found = known.with(texts, most)?;
+        if last.len() == REMEMBERED {
+            last.pop_front();
+        }
+        last.push_back(known);
+        Ok(found)
     }
 }
 
@@ -90,7 +100,7 @@ pub fn load() -> Result<Arc<dyn SentenceReader>, ModelError> {
         letters: include_str!("../../../../data/sentence-model/letters.json"),
     })?;
     Ok(Arc::new(Reader {
-        model,
+        model: Arc::new(model),
         last: Mutex::default(),
     }))
 }
