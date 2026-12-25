@@ -25,6 +25,7 @@ interface Props {
 export function WordDialog({ word, onSave, onClose }: Props) {
   const { t, message } = useTexts();
   const dialog = useRef<HTMLDialogElement>(null);
+  const firstField = useRef<HTMLInputElement>(null);
   const [latin, setLatin] = useState(word?.latin ?? "");
   const [texts, setTexts] = useState(() =>
     (word?.khmer ?? [""]).map((text, id) => ({ id, text })),
@@ -35,6 +36,8 @@ export function WordDialog({ word, onSave, onClose }: Props) {
 
   useEffect(() => {
     dialog.current?.showModal();
+    // Otherwise a button of the window bar would have the focus.
+    firstField.current?.focus();
   }, []);
 
   const submit = async (event: FormEvent) => {
@@ -79,7 +82,7 @@ export function WordDialog({ word, onSave, onClose }: Props) {
         <label className="flex flex-col gap-1.5">
           <span className="font-medium">{t("When I type")}</span>
           <input
-            autoFocus
+            ref={firstField}
             value={latin}
             onChange={(event) => setLatin(event.target.value)}
             maxLength={MAX_LETTERS}

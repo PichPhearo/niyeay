@@ -1,7 +1,9 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
+import { Button } from "../Button";
 import { useTexts } from "../language/LanguageProvider";
+import { usePreferences } from "../preferences/usePreferences";
 import { DictionaryStatus } from "../typing/DictionaryStatus";
 import { NiyeaySymbol } from "../window/NiyeaySymbol";
 import { Disclosure } from "./Disclosure";
@@ -19,6 +21,7 @@ interface Licenses {
 
 export function AboutPage() {
   const { t } = useTexts();
+  const { change } = usePreferences();
   const [version, setVersion] = useState("");
   const [licenses, setLicenses] = useState<Licenses | null>(null);
 
@@ -43,6 +46,11 @@ export function AboutPage() {
             "It works without the internet, and nothing you type is ever sent. Niyeay saves only your settings, your own words and the words you pick from the suggestions, all on this computer.",
           )}
         </p>
+        <div>
+          <Button onClick={() => void change("set_welcomed", { on: false })}>
+            {t("Show the guide again")}
+          </Button>
+        </div>
       </div>
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 border-t border-line pt-6">
         <dt className="text-muted">{t("Dictionary")}</dt>

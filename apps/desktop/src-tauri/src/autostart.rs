@@ -3,8 +3,18 @@
 //! Windows itself keeps this setting. Niyeay does not save it a second time,
 //! because the user can also change it in the Task Manager.
 
+use std::env;
+
 #[cfg(windows)]
 pub use on_windows::{is_on, turn};
+
+/// Tells Niyeay that Windows started it, not the user.
+const BY_WINDOWS: &str = "--by-windows";
+
+/// Whether the user opened Niyeay and expects to see its main window.
+pub fn is_opened_by_user() -> bool {
+    !env::args().any(|argument| argument == BY_WINDOWS)
+}
 
 /// Whether this copy of Niyeay can start with Windows. A development build
 /// cannot, because it needs its development server.
@@ -28,6 +38,8 @@ mod on_windows {
 
     use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
+    use super::BY_WINDOWS;
+
     /// The same as `productName`, because the uninstaller removes that name.
     const NAME: &str = "Niyeay";
     const FOLDER: &str = r"Software\Microsoft\Windows\CurrentVersion";
@@ -42,7 +54,8 @@ mod on_windows {
 
     /// Starts this program. The quotes are needed for a folder with spaces.
     fn command() -> io::Result<String> {
-        Ok(format!("\"{}\"", env::current_exe()?.display()))
+        let program = env::current_exe()?;
+        Ok(format!("\"{}\" {BY_WINDOWS}", program.display()))
     }
 
     /// The commands that Windows starts.

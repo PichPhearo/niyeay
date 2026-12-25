@@ -1,4 +1,5 @@
 import { useTexts } from "../language/LanguageProvider";
+import { LANGUAGES } from "../language/languages";
 import { usePreferences } from "../preferences/usePreferences";
 import type { Change } from "../preferences/usePreferences";
 import { playChime } from "../voice/chime";
@@ -7,12 +8,6 @@ import { Page } from "./Page";
 import { SettingRow } from "./SettingRow";
 import { Switch } from "./Switch";
 import { SoundsFilm, StartupFilm, ThemeFilm } from "./films/GeneralFilms";
-
-/** Everybody finds their own language. */
-const LANGUAGES = [
-  ["en", "English"],
-  ["km", "ខ្មែរ"],
-] as const;
 
 export function GeneralPage() {
   const { t, message } = useTexts();

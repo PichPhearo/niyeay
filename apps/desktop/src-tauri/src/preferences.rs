@@ -43,6 +43,8 @@ pub struct Preferences {
     convert_shortcut_taken: bool,
     /// Show the converted selection in the typing box first.
     convert_in_box: bool,
+    /// The user has seen the guide for new users, or skipped it.
+    welcomed: bool,
 }
 
 /// Uses the saved settings when Niyeay starts. Problems must not stop it.
@@ -92,6 +94,7 @@ fn current(app: &AppHandle) -> Result<Preferences, String> {
         convert_shortcut,
         convert_shortcut_taken,
         convert_in_box: settings.convert_in_box,
+        welcomed: settings.welcomed,
     })
 }
 
@@ -246,6 +249,17 @@ pub fn set_start_with_windows(on: bool, app: AppHandle) -> Result<Preferences, S
         return Err("This copy of Niyeay cannot start with Windows.".to_owned());
     }
     autostart::turn(on).map_err(|error| format!("Windows did not save this: {error}"))?;
+    announce(&app)
+}
+
+/// Turning it off shows the guide for new users again.
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_welcomed(on: bool, app: AppHandle) -> Result<Preferences, String> {
+    save(&app, |settings| settings.welcomed = on)?;
     announce(&app)
 }
 

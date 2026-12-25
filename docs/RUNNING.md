@@ -16,7 +16,7 @@ Run these in PowerShell.
 
 1. Go to the app folder.
 2. Run `npm run tauri dev`.
-3. Wait for the Niyeay icon. It takes longer after the Rust code changed.
+3. Wait for the main window and the Niyeay icon. It takes longer after the Rust code changed.
 
 Keep the terminal open while you use the app.
 

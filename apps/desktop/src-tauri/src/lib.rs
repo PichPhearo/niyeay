@@ -58,9 +58,12 @@ pub fn run() {
             if let Err(error) = tray::create(app.handle(), preferences::language(app.handle())) {
                 eprintln!("The tray symbol could not be shown: {error}");
             }
-            // Only the floating window. The main window is made when it is opened.
             for window in app.webview_windows().values() {
                 window_mode::start_as_icon(window)?;
+            }
+            // Not at every sign-in, only when the user asked for Niyeay.
+            if autostart::is_opened_by_user() {
+                home_window::open(app.handle());
             }
             Ok(())
         })
@@ -103,6 +106,7 @@ pub fn run() {
             preferences::set_convert_in_box,
             preferences::set_start_with_windows,
             preferences::set_microphone,
+            preferences::set_welcomed,
             own_words::own_words,
             own_words::save_own_word,
             own_words::delete_own_word,

@@ -21,6 +21,34 @@ export const KHMER = {
   "Opens in your browser": "បើកក្នុងកម្មវិធីអ៊ីនធឺណិតរបស់អ្នក",
   "How it works: {topic}": "របៀបប្រើ៖ {topic}",
 
+  // The guide for new users
+  "Welcome to Niyeay": "សូមស្វាគមន៍មកកាន់ Niyeay",
+  "Type with Latin letters": "វាយដោយអក្សរឡាតាំង",
+  "Press these keys in any app and type the way you chat. Then press Ctrl+Enter to put the Khmer text into the app.":
+    "ចុចគ្រាប់ទាំងនេះក្នុងកម្មវិធីណាក៏បាន រួចវាយដូចពេលឆាត។ បន្ទាប់មកចុច Ctrl+Enter ដើម្បីបញ្ចូលអក្សរខ្មែរ។",
+  "Convert what you already typed": "ប្ដូរអត្ថបទដែលបានវាយរួច",
+  "Select the text in any app and press these keys. It turns into Khmer.":
+    "ជ្រើសអត្ថបទក្នុងកម្មវិធីណាក៏បាន រួចចុចគ្រាប់ទាំងនេះ។ វានឹងប្ដូរទៅជាអក្សរខ្មែរ។",
+  "Speak instead of typing": "និយាយជំនួសការវាយ",
+  "Press these keys and speak Khmer. Press them again, and Niyeay writes what you said.":
+    "ចុចគ្រាប់ទាំងនេះ ហើយនិយាយភាសាខ្មែរ។ ចុចម្ដងទៀត នោះ Niyeay នឹងសរសេរអ្វីដែលអ្នកបាននិយាយ។",
+  "Hold these keys and speak Khmer. Let go, and Niyeay writes what you said.":
+    "ចុចគ្រាប់ទាំងនេះឱ្យជាប់ ហើយនិយាយភាសាខ្មែរ។ ពេលលែងដៃ Niyeay នឹងសរសេរអ្វីដែលអ្នកបាននិយាយ។",
+  "First, download {size} once on the page “Voice”.": "ដំបូងត្រូវទាញយកម្ដង ទំហំ {size} នៅទំព័រ «សំឡេង»។",
+  "You are ready": "រួចរាល់ហើយ",
+  "Click the Niyeay icon on your screen at any time, or use these keys. If you close this window, Niyeay stays near the clock.":
+    "ចុចរូប Niyeay នៅលើអេក្រង់ពេលណាក៏បាន ឬប្រើគ្រាប់ចុចទាំងនេះ។ បើបិទផ្ទាំងនេះ Niyeay នៅតែមាននៅជិតនាឡិកា។",
+  "Open the typing box": "បើកប្រអប់វាយអក្សរ",
+  "Start speaking": "ចាប់ផ្ដើមនិយាយ",
+  "Another app already uses these keys. Choose others on the page “{page}”.":
+    "កម្មវិធីផ្សេងកំពុងប្រើគ្រាប់ចុចនេះ។ សូមជ្រើសគ្រាប់ចុចផ្សេង នៅទំព័រ «{page}»។",
+  "Skip": "រំលង",
+  "Back": "ថយក្រោយ",
+  "Next": "បន្ទាប់",
+  "Start using Niyeay": "ចាប់ផ្ដើមប្រើ Niyeay",
+  "Step {number} of {count}": "ជំហានទី {number} ក្នុងចំណោម {count}",
+  "Show the guide again": "មើលការណែនាំម្ដងទៀត",
+
   // General
   "Language (ភាសា)": "ភាសា (Language)",
   "For the menus and pages of Niyeay. Typing stays the same.":

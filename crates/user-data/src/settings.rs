@@ -13,6 +13,7 @@ const REMEMBER_PICKS: &str = "remember picks";
 const KHMER_NUMBERS: &str = "khmer numbers";
 const CONVERT_SHORTCUT: &str = "convert shortcut";
 const CONVERT_IN_BOX: &str = "convert in box";
+const WELCOMED: &str = "welcomed";
 
 /// The language of the menus and pages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -91,6 +92,8 @@ pub struct Settings {
     /// Show the converted selection in the typing box instead of replacing it at
     /// once.
     pub convert_in_box: bool,
+    /// The user has seen the guide for new users, or skipped it.
+    pub welcomed: bool,
 }
 
 impl Default for Settings {
@@ -107,6 +110,7 @@ impl Default for Settings {
             khmer_numbers: false,
             convert_shortcut: "Ctrl+Alt+L".to_owned(),
             convert_in_box: true,
+            welcomed: false,
         }
     }
 }
@@ -137,6 +141,7 @@ impl Store {
                 CONVERT_IN_BOX => {
                     settings.convert_in_box = value.parse().unwrap_or(settings.convert_in_box);
                 }
+                WELCOMED => settings.welcomed = value.parse().unwrap_or(settings.welcomed),
                 HOLD_TO_TALK => {
                     settings.hold_to_talk = value.parse().unwrap_or(settings.hold_to_talk);
                 }
@@ -172,6 +177,7 @@ impl Store {
             (KHMER_NUMBERS, name_of(settings.khmer_numbers)),
             (CONVERT_SHORTCUT, &settings.convert_shortcut),
             (CONVERT_IN_BOX, name_of(settings.convert_in_box)),
+            (WELCOMED, name_of(settings.welcomed)),
         ] {
             change.execute(
                 "INSERT INTO settings (name, value) VALUES (?1, ?2)
@@ -196,6 +202,16 @@ mod tests {
     fn starts_with_the_usual_settings() {
         let store = Store::in_memory().unwrap();
         assert_eq!(store.settings().unwrap(), Settings::default());
+    }
+
+    #[test]
+    fn the_guide_is_only_new_once() {
+        let mut store = Store::in_memory().unwrap();
+        let mut settings = store.settings().unwrap();
+        assert!(!settings.welcomed);
+        settings.welcomed = true;
+        store.save_settings(&settings).unwrap();
+        assert!(store.settings().unwrap().welcomed);
     }
 
     #[test]

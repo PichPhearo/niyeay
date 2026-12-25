@@ -41,10 +41,10 @@ Never change `identifier` in `tauri.conf.json` after the first release. It names
 
 Use a Windows 11 computer that never had Niyeay or any development tools.
 
-1. Install it and start it from the Start menu.
+1. Install it and start it from the Start menu. The main window opens with the guide for new users, and the icon is on the screen.
 2. Type `knhom tv psar` without internet.
 3. Insert the text into another program.
-4. Turn on "Start with Windows" and restart the computer.
+4. Turn on "Start with Windows" and restart the computer. Only the icon and the tray symbol appear.
 5. Install voice typing and speak a sentence.
 6. Install the same version again. The words in "My Words" must still be there.
 7. Uninstall it. Niyeay must be gone from the Start menu and must not start with Windows.

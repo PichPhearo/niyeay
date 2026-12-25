@@ -76,7 +76,8 @@ Not built yet: the compiled dictionary file.
 ## Main window
 
 - The main window (`home.html`, `src/home`) has the pages General, Typing, My Words, Voice and About. In the code it is called `home`, because the floating window has the name `main`.
-- `home_window.rs` makes it when it is first opened, so typing alone does not need its memory. Closing it hides it.
+- It opens together with the icon when the user starts Niyeay. When Windows starts Niyeay, which `autostart.rs` marks with `--by-windows`, only the icon and the tray symbol appear. `home_window.rs` then makes the window when it is first opened, so typing alone does not need its memory. Closing it hides it.
+- New users see a guide (`src/welcome`) that first asks for the language and then shows the shortcuts they really have. The setting `welcomed` remembers that it was finished or skipped. The page "About" shows it again. Its drawings have the same style as those of the website.
 - It has no bar of Windows. `WindowBar.tsx` moves the window and has its buttons, for which `capabilities/home.json` gives the permission.
 - The page "Voice" lets the user choose a microphone and try it. The text it shows is not kept.
 - Links open in the browser of the user. The page only names one of the links in `links.rs`, so it cannot open other addresses.

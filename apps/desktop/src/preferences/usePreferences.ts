@@ -31,6 +31,8 @@ export interface Preferences {
   convertShortcutTaken: boolean;
   /** Show the converted selection in the typing box first. */
   convertInBox: boolean;
+  /** The user has seen the guide for new users, or skipped it. */
+  welcomed: boolean;
 }
 
 /** The commands that change something, with what they need. */
@@ -47,6 +49,7 @@ interface Changes {
   set_khmer_numbers: { on: boolean };
   set_convert_shortcut: { shortcut: string };
   set_convert_in_box: { on: boolean };
+  set_welcomed: { on: boolean };
 }
 
 export type Change = keyof Changes;

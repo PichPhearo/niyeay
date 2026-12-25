@@ -39,6 +39,7 @@
 - [x] Start with Windows
 - [x] Convert selected text in any program
 - [x] Choose English or Khmer for the app
+- [x] Guide for new users
 - [ ] Improved text insertion
 
 ## Phase 3 - Voice Recognition

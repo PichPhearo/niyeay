@@ -1,5 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
+import { usePreferences } from "../preferences/usePreferences";
+import { WelcomeDialog } from "../welcome/WelcomeDialog";
 import { NiyeaySymbol } from "../window/NiyeaySymbol";
 import { AboutPage } from "./AboutPage";
 import { GeneralPage } from "./GeneralPage";
@@ -22,6 +24,9 @@ const PAGES = {
 export function Home() {
   const [page, setPage] = useState<PageName>("general");
   const Page = PAGES[page];
+  const { preferences, change } = usePreferences();
+  // If it cannot be saved, the guide comes back next time, but not before.
+  const [isDismissed, setIsDismissed] = useState(false);
 
   useEffect(() => {
     // The item "Settings" of the tray menu.
@@ -51,6 +56,13 @@ export function Home() {
           </main>
         </div>
       </div>
+      {preferences && !preferences.welcomed && !isDismissed && (
+        <WelcomeDialog
+          preferences={preferences}
+          onLanguage={(language) => void change("set_language", { language })}
+          onClose={async () => setIsDismissed(!(await change("set_welcomed", { on: true })))}
+        />
+      )}
     </div>
   );
 }

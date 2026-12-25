@@ -107,6 +107,7 @@ mod tests {
             khmer_numbers: true,
             convert_shortcut: "Ctrl+Shift+L".to_owned(),
             convert_in_box: false,
+            welcomed: true,
         };
         {
             let mut store = Store::open(&path).unwrap();

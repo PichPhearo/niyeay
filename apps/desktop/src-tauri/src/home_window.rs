@@ -1,8 +1,9 @@
 //! The main window of Niyeay, with the settings and the user's own words.
 //!
 //! It is called "home" in the code, because the floating window has the name
-//! "main". It is made when the user first opens it, so typing alone never needs
-//! its memory. Closing it only hides it.
+//! "main". It opens together with Niyeay, unless Windows started Niyeay. Then it is
+//! made when the user first opens it, so typing alone never needs its memory.
+//! Closing it only hides it.
 
 use std::{sync::Once, thread};
 
