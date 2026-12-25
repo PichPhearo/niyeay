@@ -6,7 +6,7 @@ use std::{
 use niyeay_dictionary::{Dictionary, OwnWord, Pick};
 
 use crate::{
-    Composition,
+    Composition, SentenceReader,
     index::{Index, WordId},
     language::Context,
     search::{Layer, Tolerance},
@@ -24,15 +24,27 @@ const OWN_WORD_COST: f32 = -1000.0;
 /// change, so that the order of the user stays.
 const NEXT_OWN_WORD_COST: f32 = 100.0;
 
-/// What people mean by short words that are common in chats, as if they had picked
-/// it before. A later entry for the same letters comes first.
-const USUAL_PICKS: [(&str, &str); 6] = [
+/// What people mean by some letters, as if they had picked it before. The
+/// others are words that sound more alike but are hardly ever meant. A later
+/// entry for the same letters comes first.
+const USUAL_PICKS: &[(&str, &str)] = &[
     ("ok", "អូខេ"),
     ("ok", "ok"),
     ("hi", "hi"),
     ("yes", "yes"),
     ("no", "no"),
     ("lol", "lol"),
+    ("sleng", "សំឡេង"),
+    ("saleng", "សំឡេង"),
+    ("somleg", "សំឡេង"),
+    ("somlaeng", "សំឡេង"),
+    ("slanh", "ស្រឡាញ់"),
+    ("sbay", "សប្បាយ"),
+    ("ak", "អរគុណ"),
+    ("mex", "ម៉េច"),
+    ("pg", "ផង"),
+    ("bbros", "បងប្រុស"),
+    ("stos", "សុំទោស"),
 ];
 
 /// How strongly each signal counts. Costs are added up; the lowest total wins.
@@ -42,8 +54,11 @@ pub struct Weights {
     pub rarity: f32,
     /// How much the previous word counts against the word on its own, 0 to 1.
     pub context: f32,
-    /// Cost of a differing letter that no spelling rule explains.
-    pub unknown_difference: f32,
+    /// Cost of a differing vowel that no spelling rule explains.
+    pub unknown_vowel: f32,
+    /// The same for a consonant. People leave out or change vowels much more
+    /// often.
+    pub unknown_consonant: f32,
     /// Extra cost of a spelling that was only guessed.
     pub guess: f32,
     /// Extra cost of a word that is spelled differently, when the typed text
@@ -67,6 +82,15 @@ pub struct Weights {
     /// How far a word that the user picked before is put ahead of all others,
     /// for each time.
     pub pick: f32,
+    /// How much all these costs count next to the opinion of a
+    /// [`SentenceReader`](crate::SentenceReader).
+    pub own_opinion: f32,
+    /// The same for the suggestions after the first.
+    pub own_choice: f32,
+    /// Cost of a word that only the reader found for the typed letters.
+    pub unexpected: f32,
+    /// Cost of a text from the reader that is not a known word.
+    pub unknown_text: f32,
 }
 
 impl Default for Weights {
@@ -74,7 +98,8 @@ impl Default for Weights {
         Self {
             rarity: 0.6,
             context: 0.5,
-            unknown_difference: 4.0,
+            unknown_vowel: 3.0,
+            unknown_consonant: 5.0,
             guess: 0.3,
             not_exact: 1.5,
             unfinished: 2.0,
@@ -87,6 +112,10 @@ impl Default for Weights {
             // The word before usually changes a cost by about 1, so it can
             // still win against a single pick, but not against several.
             pick: 1.5,
+            own_opinion: 0.3,
+            own_choice: 0.6,
+            unexpected: 6.0,
+            unknown_text: 16.0,
         }
     }
 }
@@ -146,11 +175,12 @@ pub(crate) struct Match {
 pub struct Engine {
     pub(crate) index: Index,
     english: HashSet<String>,
-    weights: Weights,
+    pub(crate) weights: Weights,
     /// What the user picked before, by the typed letters.
     picks: HashMap<String, Pick>,
     /// [`USUAL_PICKS`]
     usual_picks: Vec<Pick>,
+    pub(crate) reader: Option<Arc<dyn SentenceReader>>,
 }
 
 impl Engine {
@@ -170,6 +200,7 @@ impl Engine {
                 .iter()
                 .filter_map(|(latin, text)| Pick::new(latin, text, Pick::MAX_TIMES))
                 .collect(),
+            reader: None,
         }
     }
 
@@ -199,7 +230,8 @@ impl Engine {
 
     pub(crate) fn tolerance(&self) -> Tolerance {
         Tolerance {
-            unknown_difference: self.weights.unknown_difference,
+            unknown_vowel: self.weights.unknown_vowel,
+            unknown_consonant: self.weights.unknown_consonant,
             max_cost: f32::INFINITY,
         }
     }
@@ -333,6 +365,12 @@ impl Engine {
         (pick.text() == text).then(|| self.ahead(pick))
     }
 
+    /// Whether something was picked, or is usually meant, for these small letters.
+    pub(crate) fn has_pick(&self, letters: &str) -> bool {
+        let is_usual = |pick: &Pick| pick.latin() == letters;
+        self.picks.contains_key(letters) || self.usual_picks.iter().any(is_usual)
+    }
+
     fn ahead(&self, pick: &Pick) -> f32 {
         self.weights.pick * f32::from(pick.times())
     }
@@ -392,10 +430,13 @@ impl Engine {
             .collect()
     }
 
+    pub(crate) fn is_english(&self, text: &str) -> bool {
+        self.english.contains(&text.to_ascii_lowercase())
+    }
+
     /// The cost of keeping `text`, made of the letters A to Z, as typed.
     pub(crate) fn original_cost(&self, text: &str) -> f32 {
-        let known = self.english.contains(&text.to_ascii_lowercase());
-        let cost = if known {
+        let cost = if self.is_english(text) {
             self.weights.english
         } else {
             self.weights.unknown_word

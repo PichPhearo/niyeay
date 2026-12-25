@@ -13,18 +13,22 @@ function suggestionsFor(typed: string, khmer: string): Suggestion[] {
 /** Typing `knhom`, letter by letter. */
 export const KNHOM = [
   { typed: "k", suggestions: suggestionsFor("k", "ក្នុង គេ ក៏ ខ្ញុំ ការ") },
-  { typed: "kn", suggestions: suggestionsFor("kn", "ក្នុង ខ្ញុំ ខណៈ គេ ក៏") },
-  { typed: "knh", suggestions: suggestionsFor("knh", "ខ្ញុំ ក្នុង ឃើញ កោះ អញ") },
-  { typed: "knho", suggestions: suggestionsFor("knho", "ខ្ញុំ គ្នា ក្នុង កញ្ញា កំណត់") },
-  { typed: "knhom", suggestions: suggestionsFor("knhom", "ខ្ញុំ ក្រោម ខំ ញ៉ាំ ក្រុម") },
+  { typed: "kn", suggestions: suggestionsFor("kn", "ក្នុង ខ្ញុំ គ្នា កូន ខណៈ") },
+  { typed: "knh", suggestions: suggestionsFor("knh", "ខ្ញុំ ក្នុង គ្នា ឃើញ ខញុ") },
+  { typed: "knho", suggestions: suggestionsFor("knho", "ខ្ញុំ គ្នា ក្នុង ខណៈ កញ្ញា") },
+  { typed: "knhom", suggestions: suggestionsFor("knhom", "ខ្ញុំ ញ៉ាំ ខំ ខាំ ខម") },
 ];
 
 /** `tov` after ខ្ញុំ. */
-export const TOV = suggestionsFor("tov", "ទៅ នៅ ត្រូវ ថា នូវ");
+export const TOV = suggestionsFor("tov", "ទៅ នៅ ត្រូវ ទេ ទៅដល់");
 
-export const DER = suggestionsFor("der", "ដើរ ដេរ ដែល ដែរ បើ");
-/** After the user picked ដែរ. */
-export const DER_AGAIN = suggestionsFor("der", "ដែរ ដើរ ដេរ ដែល បើ");
+export const DER = suggestionsFor("der", "ដែរ ដើរ ដេរ តើ ដើម");
+/** After the user picked ដើរ. */
+export const DER_AGAIN = suggestionsFor("der", "ដើរ ដែរ ដេរ តើ ដើម");
+
+/** `nuk` after ខ្ញុំ, when the whole sentence is read and when it is not. */
+export const NUK_READ = suggestionsFor("nuk", "នឹក អ្នក នុក នោះ និក");
+export const NUK_ALONE = suggestionsFor("nuk", "អ្នក នឹក នាក់ នោះ នុក");
 
 /** With បងស្រី as an own word for `bsr`. */
 export const BSR = suggestionsFor("bsr", "បងស្រី បើ បាន បង អស់");

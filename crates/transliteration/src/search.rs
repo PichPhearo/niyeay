@@ -18,10 +18,20 @@ const MAX_MATCHES: usize = 600;
 /// How different the typed letters may be from a known spelling.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Tolerance {
-    /// Cost of a differing letter that no spelling rule explains.
-    pub unknown_difference: f32,
+    /// Costs of a differing letter that no spelling rule explains.
+    pub unknown_vowel: f32,
+    pub unknown_consonant: f32,
     /// Matches with more differences than this are dropped.
     pub max_cost: f32,
+}
+
+impl Tolerance {
+    fn unknown(&self, letter: u8) -> f32 {
+        match letter {
+            b'a' | b'e' | b'i' | b'o' | b'u' => self.unknown_vowel,
+            _ => self.unknown_consonant,
+        }
+    }
 }
 
 /// Places reached, cheapest first.
@@ -50,12 +60,14 @@ pub(crate) fn next_layer(
             let difference = if child_letter == letter {
                 0.0
             } else {
-                tolerance.unknown_difference
+                tolerance
+                    .unknown(letter)
+                    .max(tolerance.unknown(child_letter))
             };
             keep_cheapest(&mut reached, child, cost + difference);
         }
         // The typed letter is not in the known spelling at all.
-        keep_cheapest(&mut reached, node, cost + tolerance.unknown_difference);
+        keep_cheapest(&mut reached, node, cost + tolerance.unknown(letter));
     }
 
     for length in 1..=MAX_RULE_LETTERS.min(typed.len()) {
@@ -121,8 +133,8 @@ fn finish_layer(index: &Index, tolerance: &Tolerance, mut reached: HashMap<NodeI
                 pending.push(Reverse(Pending(next_cost, next)));
             }
         };
-        for &(_, child) in index.children(node) {
-            reach(child, cost + tolerance.unknown_difference);
+        for &(letter, child) in index.children(node) {
+            reach(child, cost + tolerance.unknown(letter));
         }
         for omitted in index.replacements(&[]) {
             if let Some(end) = index.walk(node, &omitted.known) {

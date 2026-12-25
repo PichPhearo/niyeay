@@ -4,7 +4,7 @@
 [niyeay]
 name = "Niyeay contributors"
 license = "Apache-2.0"
-version = "2026-12-23"
+version = "2026-12-25"
 
 [samdei]
 name = "Samdei Type word language model: words and how often they occur"

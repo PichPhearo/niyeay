@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contextBefore, convertedIn, piecesBefore, sentenceUpTo, stillInText, wordAt } from "./sentence";
+import { contextBefore, convertedIn, piecesBefore, sentenceBefore, stillInText, wordAt } from "./sentence";
 import type { Converted } from "./sentence";
 
 /** Finds each part in the text, in order, as a converted word. */
@@ -15,7 +15,7 @@ function converted(text: string, parts: string[]): Converted[] {
 const upToLast = (text: string, parts: string[]) => {
   const words = converted(text, parts);
   const last = words[words.length - 1] as Converted;
-  return sentenceUpTo(words, last, text).map((word) => word.text);
+  return [...sentenceBefore(words, last.start, text), last].map((word) => word.text);
 };
 
 describe("convertedIn", () => {
@@ -34,7 +34,7 @@ describe("convertedIn", () => {
   });
 });
 
-describe("sentenceUpTo", () => {
+describe("sentenceBefore", () => {
   it("joins words with or without spaces between them", () => {
     expect(upToLast("កខ  គ", ["ក", "ខ", "គ"])).toEqual(["ក", "ខ", "គ"]);
   });
@@ -43,8 +43,7 @@ describe("sentenceUpTo", () => {
     const words = converted("ក។ខគ", ["ក", "។", "ខ", "គ"]);
     const mark = words[1] as Converted;
     mark.isSign = true;
-    const last = words[3] as Converted;
-    expect(sentenceUpTo(words, last, "ក។ខគ").map((word) => word.text)).toEqual(["ខ", "គ"]);
+    expect(sentenceBefore(words, 3, "ក។ខគ").map((word) => word.text)).toEqual(["ខ"]);
     expect(piecesBefore([mark], 2, "ក។ខគ")).toEqual([]);
   });
 
@@ -61,7 +60,7 @@ describe("sentenceUpTo", () => {
 
   it("ignores words after the last one", () => {
     const words = converted("កខ", ["ក", "ខ"]);
-    expect(sentenceUpTo(words, words[0] as Converted, "កខ")).toEqual([words[0]]);
+    expect(sentenceBefore(words, 1, "កខ")).toEqual([words[0]]);
   });
 });
 

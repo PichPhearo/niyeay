@@ -57,7 +57,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 fn word_by_word(engine: &Arc<Engine>, words: &[SentenceWord<'_>]) -> Vec<String> {
     let convert = |word: &SentenceWord<'_>| match *word {
         SentenceWord::Typed(text) => engine.convert(text, 1)[0].text.clone(),
-        SentenceWord::Fixed(text) => text.to_owned(),
+        SentenceWord::Fixed(text) | SentenceWord::Chosen { text, .. } => text.to_owned(),
     };
     words.iter().map(convert).collect()
 }
@@ -72,7 +72,7 @@ fn left_to_right(engine: &Arc<Engine>, words: &[SentenceWord<'_>]) -> Vec<String
                 text.chars().for_each(|c| composition.push(c));
                 composition.candidates_after(&before, 1)[0].text.clone()
             }
-            SentenceWord::Fixed(text) => text.to_owned(),
+            SentenceWord::Fixed(text) | SentenceWord::Chosen { text, .. } => text.to_owned(),
         };
         before.push_str(&text);
         result.push(text);

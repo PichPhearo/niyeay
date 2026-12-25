@@ -14,14 +14,14 @@ Works offline · Free and open source · [ភាសាខ្មែរ](#khmer)
 
 Many people type Khmer in chats with Latin letters, like `knhom tv psar`. Niyeay turns that into ខ្ញុំទៅផ្សារ while you type. There is no keyboard layout to learn.
 
-**[Download Niyeay for Windows 11](https://github.com/PichPhearo/niyeay/releases)** (about 4 MB)
+**[Download Niyeay for Windows 11](https://github.com/PichPhearo/niyeay/releases)** (about 11 MB)
 
 > [!NOTE]
 > This is an early version. If something does not work, please [tell us](https://github.com/PichPhearo/niyeay/issues).
 
 ## What it can do
 
-- **Type the way you chat.** Niyeay knows 26,586 Khmer words and accepts different spellings of the same word. It looks at the whole sentence and keeps English words in English.
+- **Type the way you chat.** Niyeay knows 26,586 Khmer words and accepts different spellings of the same word. A small AI model inside the app reads the whole sentence, and English words stay English. It works offline on a normal processor, and you can turn it off.
 - **Use it in any app.** Press a shortcut, type, and Niyeay puts the Khmer text into the app you were using.
 - **Convert what you already typed.** Select the Latin letters in a chat or document and press a shortcut.
 - **Speak Khmer.** Voice typing is optional. It needs one download of about 424 MB and then works offline on a normal processor.
@@ -89,7 +89,7 @@ Khmer speakers can help the most, even without programming. Most of the word lis
 Niyeay is built on the open work of others:
 
 - Spellings by [Chrea Chanchhunneng](https://github.com/Chhunneng/khmer-text-transliteration)
-- Word counts and chat spellings by [Samdei Type](https://github.com/Samdei-Labs/samdei-type)
+- The sentence model, word counts and chat spellings by [Samdei Type](https://github.com/Samdei-Labs/samdei-type)
 - Khmer words from [ICU](https://github.com/unicode-org/icu) by the Unicode Consortium
 - The voice model [Krama Khmer ASR](https://huggingface.co/Nukthean/krama-asr-khmer-onnx) by Nukthean
 

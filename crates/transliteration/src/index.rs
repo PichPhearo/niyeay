@@ -119,6 +119,12 @@ impl Index {
         }
     }
 
+    /// Whether the user added words for exactly these letters.
+    pub fn has_own_words(&self, letters: &[u8]) -> bool {
+        let node = self.walk(ROOT, letters);
+        node.is_some_and(|node| !self.own_words(node).is_empty())
+    }
+
     /// The words that the user wants for exactly the letters that lead here.
     pub fn own_words(&self, node: NodeId) -> &[WordId] {
         self.own.words.get(&node).map_or(&[], Vec::as_slice)

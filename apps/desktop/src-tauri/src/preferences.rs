@@ -5,7 +5,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 use crate::{
-    autostart, insertion, picks,
+    autostart, insertion, picks, sentence_model,
     shortcuts::{self, Action},
     tray, updates, user_data, voice,
 };
@@ -38,6 +38,8 @@ pub struct Preferences {
     remember_picks: bool,
     /// Offer ១២៣ before 123.
     khmer_numbers: bool,
+    /// A small AI model helps to choose the words of a sentence.
+    sentence_model: bool,
     /// The keys that convert the selected text.
     convert_shortcut: String,
     convert_shortcut_taken: bool,
@@ -100,6 +102,7 @@ fn current(app: &AppHandle) -> Result<Preferences, String> {
         hold_to_talk: settings.hold_to_talk,
         remember_picks: settings.remember_picks,
         khmer_numbers: settings.khmer_numbers,
+        sentence_model: settings.sentence_model,
         convert_shortcut,
         convert_shortcut_taken,
         convert_in_box: settings.convert_in_box,
@@ -247,6 +250,17 @@ pub fn set_remember_picks(on: bool, app: AppHandle) -> Result<Preferences, Strin
 )]
 pub fn set_khmer_numbers(on: bool, app: AppHandle) -> Result<Preferences, String> {
     save(&app, |settings| settings.khmer_numbers = on)?;
+    announce(&app)
+}
+
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_sentence_model(on: bool, app: AppHandle) -> Result<Preferences, String> {
+    save(&app, |settings| settings.sentence_model = on)?;
+    sentence_model::use_in_suggestions(&app);
     announce(&app)
 }
 

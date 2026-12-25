@@ -21,6 +21,7 @@
 - [x] Support candidate selection
 - [x] Khmer numbers and punctuation
 - [x] Remember which candidate the user picks
+- [x] Optional sentence model that helps to choose words
 - [ ] Write Rust tests
 - [x] Build input interface
 - [x] Build candidate panel

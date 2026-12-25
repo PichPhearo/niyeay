@@ -6,7 +6,8 @@ import { Page } from "./Page";
 import { RememberPicks } from "./RememberPicks";
 import { SettingRow } from "./SettingRow";
 import { ShortcutField } from "./ShortcutField";
-import { ConvertFilms, ConvertedTextFilms, NumbersFilms, TypingFilm } from "./films/TypingFilms";
+import { Switch } from "./Switch";
+import { ConvertFilms, ConvertedTextFilms, NumbersFilms, SentenceFilms, TypingFilm } from "./films/TypingFilms";
 
 const NUMBERS = [
   ["latin", "123"],
@@ -95,6 +96,19 @@ export function TypingPage() {
               options={NUMBERS}
               value={preferences.khmerNumbers ? "khmer" : "latin"}
               onChange={(kind) => void change("set_khmer_numbers", { on: kind === "khmer" })}
+            />
+          </SettingRow>
+          <SettingRow
+            id="sentence-model"
+            title={t("Read the whole sentence")}
+            help={<SentenceFilms />}
+            description={t("A small AI model on this computer chooses words that fit together. Turn it off if typing feels slow.")}
+            error={errorOf("set_sentence_model")}
+          >
+            <Switch
+              id="sentence-model"
+              isOn={preferences.sentenceModel}
+              onChange={(on) => void change("set_sentence_model", { on })}
             />
           </SettingRow>
           <RememberPicks

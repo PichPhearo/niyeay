@@ -38,16 +38,23 @@ export interface ConvertedWord {
 /**
  * Texts for one Romanized word, number or full stop, best first. `before` is the text before it, and
  * `pieces` are the last words of that text if they may belong to this word.
- * `khmerNumbers` puts ១២៣ before 123.
+ * `sentence` are the last words that lead up to it. `khmerNumbers` puts ១២៣ before 123.
  */
 export function suggest(
   word: string,
   before: string,
   pieces: Piece[],
+  sentence: Piece[],
   khmerNumbers: boolean,
 ): Promise<Suggestion[]> {
-  const sent = pieces.map(({ typed, text }) => ({ typed, text }));
-  return invoke<Suggestion[]>("suggest", { word, before, pieces: sent, khmerNumbers });
+  const sent = (words: Piece[]) => words.map(({ typed, text }) => ({ typed, text }));
+  return invoke<Suggestion[]>("suggest", {
+    word,
+    before,
+    pieces: sent(pieces),
+    sentence: sent(sentence),
+    khmerNumbers,
+  });
 }
 
 /** Chooses the changeable words again. Returns one text for each word. */

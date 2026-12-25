@@ -4,6 +4,7 @@ members = [
     "apps/desktop/src-tauri",
     "crates/transliteration",
     "crates/dictionary",
+    "crates/sentence-model",
     "crates/user-data",
 ]
 
@@ -27,6 +28,28 @@ debug = false
 opt-level = 3
 
 [profile.dev.package.niyeay-dictionary]
+opt-level = 3
+
+# The same for the sentence model. All of these run it.
+[profile.dev.package.niyeay-sentence-model]
+opt-level = 3
+
+[profile.dev.package.rten]
+opt-level = 3
+
+[profile.dev.package.rten-base]
+opt-level = 3
+
+[profile.dev.package.rten-gemm]
+opt-level = 3
+
+[profile.dev.package.rten-simd]
+opt-level = 3
+
+[profile.dev.package.rten-tensor]
+opt-level = 3
+
+[profile.dev.package.rten-vecmath]
 opt-level = 3
 
 [profile.release]

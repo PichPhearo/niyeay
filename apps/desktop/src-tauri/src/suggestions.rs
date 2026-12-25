@@ -1,20 +1,25 @@
 //! Connects the typing screen to the transliteration engine.
 
 use std::{
-    sync::{Arc, Mutex, OnceLock, PoisonError, RwLock},
+    sync::{
+        Arc, Mutex, OnceLock, PoisonError, RwLock,
+        atomic::{AtomicUsize, Ordering},
+    },
     thread,
 };
 
 use niyeay_dictionary::{Dictionary, DictionaryFiles, LoadError, OwnWord, Pick};
 use niyeay_transliteration::{
     Candidate, CandidateSource, ConvertedText, EarlierWord, Engine, MAX_EARLIER_PIECES,
-    SentenceWord, Typing, suggest_signs,
+    SentenceReader, SentenceWord, Typing, suggest_signs,
 };
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
 /// Khmer words offered for one typed word, besides the original text.
 const MAX_SUGGESTIONS: usize = 5;
+/// The sentence model chooses from this many. More were hardly ever better.
+const COMPARED_SUGGESTIONS: usize = 12;
 /// Longer input is not a word. Keep in step with `composition.ts`.
 const MAX_WORD_LENGTH: usize = 40;
 /// More words than this are not converted together. Keep in step with
@@ -56,7 +61,7 @@ impl Suggestion {
     }
 }
 
-/// A word right before the one being typed, which may be a piece of it.
+/// A word before the one being typed.
 #[derive(Debug, Deserialize)]
 pub struct Piece {
     /// What the user typed.
@@ -115,19 +120,42 @@ impl Loaded {
         word: &str,
         before: &str,
         pieces: Vec<Piece>,
+        sentence: Vec<Piece>,
+        is_newest: impl Fn() -> bool,
     ) -> Result<Vec<Suggestion>, String> {
         let is_long = |text: &str| text.chars().count() > MAX_WORD_LENGTH;
-        let has_long_piece = pieces.iter().any(|piece| is_long(&piece.typed));
-        if is_long(word) || has_long_piece || pieces.len() > MAX_EARLIER_PIECES {
+        let has_long_piece = pieces.iter().chain(&sentence).any(|p| is_long(&p.typed));
+        if is_long(word)
+            || has_long_piece
+            || pieces.len() > MAX_EARLIER_PIECES
+            || sentence.len() >= MAX_SENTENCE_WORDS
+        {
             return Err("The word is too long.".to_owned());
         }
-        let earlier: Vec<EarlierWord> = pieces
-            .into_iter()
-            .map(|Piece { typed, text }| EarlierWord { typed, text })
-            .collect();
-        let mut typing = self.typing.lock().unwrap_or_else(PoisonError::into_inner);
-        let typing = typing.get_or_insert_with(|| Typing::new(Arc::clone(&self.engine)));
-        let candidates = typing.candidates(word, before, &earlier, MAX_SUGGESTIONS);
+        let earlier_words = |pieces: Vec<Piece>| -> Vec<EarlierWord> {
+            let words = pieces.into_iter();
+            words
+                .map(|Piece { typed, text }| EarlierWord { typed, text })
+                .collect()
+        };
+        let (mut candidates, is_advised) = {
+            let mut typing = self.typing.lock().unwrap_or_else(PoisonError::into_inner);
+            let typing = typing.get_or_insert_with(|| Typing::new(Arc::clone(&self.engine)));
+            // Reading the sentence takes longer than typing a letter on slow computers.
+            let is_advised = self.engine.has_reader() && is_newest();
+            let count = if is_advised {
+                COMPARED_SUGGESTIONS
+            } else {
+                MAX_SUGGESTIONS
+            };
+            let candidates = typing.candidates(word, before, &earlier_words(pieces), count);
+            (candidates, is_advised)
+        };
+        if is_advised {
+            let sentence = earlier_words(sentence);
+            self.engine
+                .advise(&mut candidates, word, before, &sentence, MAX_SUGGESTIONS);
+        }
         Ok(candidates.into_iter().map(Suggestion::from).collect())
     }
 
@@ -146,7 +174,10 @@ impl Loaded {
                 if word.changeable {
                     SentenceWord::Typed(&word.typed)
                 } else {
-                    SentenceWord::Fixed(&word.text)
+                    SentenceWord::Chosen {
+                        typed: &word.typed,
+                        text: &word.text,
+                    }
                 }
             })
             .collect();
@@ -157,7 +188,11 @@ impl Loaded {
 /// The engine, loaded once in the background. Only locked for writing when the
 /// user changes their own words or picks a suggestion.
 #[derive(Clone, Default)]
-pub struct Suggestions(Arc<OnceLock<Result<RwLock<Loaded>, String>>>);
+pub struct Suggestions {
+    loaded: Arc<OnceLock<Result<RwLock<Loaded>, String>>>,
+    /// Counts the calls of [`suggest`].
+    calls: Arc<AtomicUsize>,
+}
 
 impl Suggestions {
     /// Starts loading without holding up the window.
@@ -189,6 +224,16 @@ impl Suggestions {
         loaded.change(|engine| engine.set_picks(picks))
     }
 
+    /// Lets the reader that `load` returns help with sentences, or nobody.
+    pub fn refresh_reader(
+        &self,
+        load: impl FnOnce() -> Result<Option<Arc<dyn SentenceReader>>, String>,
+    ) -> Result<(), String> {
+        let mut loaded = self.lock()?.write().unwrap_or_else(PoisonError::into_inner);
+        let reader = load()?;
+        loaded.change(|engine| engine.set_reader(reader))
+    }
+
     /// Converts all Romanized words of a text.
     pub fn convert_text(&self, text: &str, khmer_numbers: bool) -> Result<ConvertedText, String> {
         if text.chars().count() > MAX_TEXT_LENGTH {
@@ -204,7 +249,7 @@ impl Suggestions {
     }
 
     fn lock(&self) -> Result<&RwLock<Loaded>, String> {
-        self.0
+        self.loaded
             .get_or_init(|| match built_in_dictionary() {
                 Ok(dictionary) => Ok(RwLock::new(Loaded::new(&dictionary))),
                 Err(error) => Err(format!("The dictionary could not be loaded: {error}")),
@@ -227,21 +272,24 @@ fn built_in_dictionary() -> Result<Dictionary, LoadError> {
 
 /// Suggests texts for one Romanized word, number or full stop, best first. `before` is the text in
 /// front of it, and `pieces` are the last words of that text if they may belong
-/// to this word.
+/// to this word. `sentence` are the last words that lead up to it.
 #[tauri::command(async)]
 pub fn suggest(
     word: &str,
     before: &str,
     pieces: Vec<Piece>,
+    sentence: Vec<Piece>,
     khmer_numbers: bool,
     suggestions: State<'_, Suggestions>,
 ) -> Result<Vec<Suggestion>, String> {
+    let call = suggestions.calls.fetch_add(1, Ordering::Relaxed) + 1;
+    let is_newest = || suggestions.calls.load(Ordering::Relaxed) == call;
     if word.len() <= MAX_WORD_LENGTH
         && let Some(signs) = suggest_signs(word, before, khmer_numbers)
     {
         return Ok(signs.into_iter().map(Suggestion::sign).collect());
     }
-    suggestions.with(|loaded| loaded.suggest(word, before, pieces))
+    suggestions.with(|loaded| loaded.suggest(word, before, pieces, sentence, is_newest))
 }
 
 /// Chooses the changeable words of a sentence again, now that more of it is
@@ -274,7 +322,9 @@ mod tests {
 
     #[test]
     fn suggests_khmer_first_and_the_original_last() {
-        let suggestions = loaded().suggest("knh", "", vec![]).unwrap();
+        let suggestions = loaded()
+            .suggest("knh", "", vec![], vec![], || true)
+            .unwrap();
         assert_eq!(suggestions[0].text, "ខ្ញុំ");
         assert!(!suggestions[0].is_original);
         let last = suggestions.last().unwrap();
@@ -286,8 +336,8 @@ mod tests {
         let reused = loaded();
         for word in ["knh", "k", "Kn", "rean", "", "tv", "tv2", "ខ្ញុំ", "tv"] {
             assert_eq!(
-                reused.suggest(word, "", vec![]),
-                loaded().suggest(word, "", vec![]),
+                reused.suggest(word, "", vec![], vec![], || true),
+                loaded().suggest(word, "", vec![], vec![], || true),
                 "{word}"
             );
         }
@@ -297,9 +347,10 @@ mod tests {
     fn own_words_work_while_the_user_is_typing() {
         let suggestions = Suggestions::default();
         let loaded = RwLock::new(loaded());
-        assert!(suggestions.0.set(Ok(loaded)).is_ok());
+        assert!(suggestions.loaded.set(Ok(loaded)).is_ok());
         let best = |typed: &str| {
-            let found = suggestions.with(|loaded| loaded.suggest(typed, "", vec![]));
+            let found =
+                suggestions.with(|loaded| loaded.suggest(typed, "", vec![], vec![], || true));
             found.unwrap().remove(0).text
         };
         let sentence = || {
@@ -328,9 +379,10 @@ mod tests {
     #[test]
     fn picks_work_while_the_user_is_typing() {
         let suggestions = Suggestions::default();
-        assert!(suggestions.0.set(Ok(RwLock::new(loaded()))).is_ok());
+        assert!(suggestions.loaded.set(Ok(RwLock::new(loaded()))).is_ok());
         let find = || {
-            let found = suggestions.with(|loaded| loaded.suggest("tv", "", vec![]));
+            let found =
+                suggestions.with(|loaded| loaded.suggest("tv", "", vec![], vec![], || true));
             found.unwrap()
         };
         let before = find();
@@ -345,7 +397,7 @@ mod tests {
     #[test]
     fn converts_whole_texts() {
         let suggestions = Suggestions::default();
-        assert!(suggestions.0.set(Ok(RwLock::new(loaded()))).is_ok());
+        assert!(suggestions.loaded.set(Ok(RwLock::new(loaded()))).is_ok());
         let text = suggestions.convert_text("knh tv Game 3", true);
         assert_eq!(text.unwrap().text, "ខ្ញុំទៅ Game ៣");
         let long = "a".repeat(MAX_TEXT_LENGTH + 1);
@@ -357,12 +409,14 @@ mod tests {
         let loaded = loaded();
         assert!(
             loaded
-                .suggest(&"a".repeat(MAX_WORD_LENGTH), "", vec![])
+                .suggest(&"a".repeat(MAX_WORD_LENGTH), "", vec![], vec![], || true)
                 .is_ok()
         );
         assert!(
             loaded
-                .suggest(&"a".repeat(MAX_WORD_LENGTH + 1), "", vec![])
+                .suggest(&"a".repeat(MAX_WORD_LENGTH + 1), "", vec![], vec![], || {
+                    true
+                })
                 .is_err()
         );
     }
@@ -373,18 +427,120 @@ mod tests {
             typed: typed.to_owned(),
             text: typed.to_owned(),
         };
-        let suggestions = loaded().suggest("an", "re ", vec![piece("re")]).unwrap();
+        let suggestions = loaded()
+            .suggest("an", "re ", vec![piece("re")], vec![], || true)
+            .unwrap();
         assert_eq!(
             (suggestions[0].text.as_str(), suggestions[0].joins),
             ("រៀន", 1)
         );
         let many = vec![piece("a"), piece("b"), piece("c")];
-        assert!(loaded().suggest("d", "abc", many).is_err());
+        assert!(loaded().suggest("d", "abc", many, vec![], || true).is_err());
+    }
+
+    #[test]
+    fn the_sentence_model_helps_only_with_the_newest_word() {
+        let suggestions = Suggestions::default();
+        assert!(suggestions.loaded.set(Ok(RwLock::new(loaded()))).is_ok());
+        let first = |is_newest: bool| {
+            let sentence = [("knhom", "ខ្ញុំ")].map(|(typed, text)| Piece {
+                typed: typed.to_owned(),
+                text: text.to_owned(),
+            });
+            let found = suggestions.with(|loaded| {
+                loaded.suggest("nuk", "ខ្ញុំ", vec![], sentence.into(), || {
+                    is_newest
+                })
+            });
+            found.unwrap().remove(0).text
+        };
+        assert_eq!(first(true), "អ្នក");
+        let load = || crate::sentence_model::load().map_err(|error| error.to_string());
+        suggestions.refresh_reader(|| load().map(Some)).unwrap();
+        assert_eq!(first(true), "នឹក");
+        assert_eq!(first(false), "អ្នក");
+        suggestions.refresh_reader(|| Ok(None)).unwrap();
+        assert_eq!(first(true), "អ្នក");
+    }
+
+    #[test]
+    fn the_sentence_model_finds_words_that_sound_alike() {
+        let mut loaded = loaded();
+        let reader = crate::sentence_model::load().unwrap();
+        loaded
+            .change(|engine| engine.set_reader(Some(reader)))
+            .unwrap();
+        let suggest = |typed: &str, is_newest: bool| -> Vec<String> {
+            let found = loaded.suggest(typed, "", vec![], vec![], || is_newest);
+            found.unwrap().into_iter().map(|s| s.text).collect()
+        };
+        for typed in ["sleng", "somleng", "samleng"] {
+            assert_eq!(suggest(typed, true)[0], "សំឡេង", "{typed}");
+        }
+        // Common, but it only shares two letters.
+        assert!(suggest("psar", true).iter().all(|text| text != "បន្ត"));
+        for is_newest in [true, false] {
+            assert_eq!(suggest("psar", is_newest).len(), MAX_SUGGESTIONS + 1);
+        }
+    }
+
+    #[test]
+    fn everyday_short_forms_work_with_and_without_the_sentence_model() {
+        let short_forms = [
+            ("slg", "សំឡេង"),
+            ("somleg", "សំឡេង"),
+            ("somlaeng", "សំឡេង"),
+            ("saleng", "សំឡេង"),
+            ("slanh", "ស្រឡាញ់"),
+            ("srlg", "ស្រឡាញ់"),
+            ("sb", "សប្បាយ"),
+            ("sbay", "សប្បាយ"),
+            ("ak", "អរគុណ"),
+            ("mg", "ម៉ោង"),
+            ("pt", "ផ្ទះ"),
+            ("mn", "មាន"),
+            ("bt", "បាទ"),
+            ("js", "ចាស"),
+            ("jm", "ចាំ"),
+            ("jt", "ចិត្ត"),
+            ("nhm", "ញ៉ាំ"),
+            ("yp", "យប់"),
+            ("rn", "រៀន"),
+            ("mj", "ម៉េច"),
+            ("mex", "ម៉េច"),
+            ("pg", "ផង"),
+            ("png", "ផង"),
+            ("ny", "និយាយ"),
+            ("nyy", "និយាយ"),
+            ("ns", "ណាស់"),
+            ("bsrey", "បងស្រី"),
+            ("bbros", "បងប្រុស"),
+            ("tl", "ថ្លៃ"),
+            ("lk", "លក់"),
+            ("btt", "បន្តិច"),
+            ("smt", "សុំទោស"),
+            ("stos", "សុំទោស"),
+        ];
+        let mut loaded = loaded();
+        let check = |loaded: &Loaded| {
+            for (typed, khmer) in short_forms {
+                let found = loaded.suggest(typed, "", vec![], vec![], || true);
+                assert_eq!(found.unwrap()[0].text, khmer, "{typed}");
+            }
+        };
+        check(&loaded);
+        let reader = crate::sentence_model::load().unwrap();
+        loaded
+            .change(|engine| engine.set_reader(Some(reader)))
+            .unwrap();
+        check(&loaded);
     }
 
     #[test]
     fn english_words_come_first() {
-        let suggestions = loaded().suggest("Game", "", vec![]).unwrap();
+        let suggestions = loaded()
+            .suggest("Game", "", vec![], vec![], || true)
+            .unwrap();
         assert_eq!(
             (suggestions[0].text.as_str(), suggestions[0].is_original),
             ("Game", true)

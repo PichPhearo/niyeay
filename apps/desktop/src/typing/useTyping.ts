@@ -11,7 +11,7 @@ import {
 import type { Word } from "./composition";
 import { convertSentence, rememberPick, suggest } from "./engine";
 import type { Suggestion, TextPart } from "./engine";
-import { contextBefore, convertedIn, piecesBefore, sentenceUpTo, stillInText, wordAt } from "./sentence";
+import { contextBefore, convertedIn, piecesBefore, sentenceBefore, stillInText, wordAt } from "./sentence";
 import type { Converted } from "./sentence";
 
 /** The word whose suggestions are open. */
@@ -93,7 +93,9 @@ export function useTyping(khmerNumbers: boolean) {
     const earlier = [...converted.current, ...asTyped.current];
     const canJoin = !reopened && kindOf(typed) === "word";
     const pieces = canJoin ? piecesBefore(earlier, word.start, text) : [];
-    const finished = suggest(typed, contextBefore(text, word.start), pieces, khmerNumbers);
+    const sentence = sentenceBefore(earlier, word.start, text);
+    const before = contextBefore(text, word.start);
+    const finished = suggest(typed, before, pieces, sentence, khmerNumbers);
     const next: Active = { word, typed, pieces, reopened, result: null, finished };
     active.current = next;
     finished.then(
@@ -159,17 +161,18 @@ export function useTyping(khmerNumbers: boolean) {
   const adjustSentence = useCallback(
     (last: Converted) => {
       const text = textarea.current?.value ?? "";
-      const sentence = sentenceUpTo(converted.current, last, text);
-      const first = sentence[0];
-      if (!first || sentence.every((word) => word === last || word.picked)) {
-        return;
-      }
+      const known = [...converted.current, ...asTyped.current];
+      const sentence = [...sentenceBefore(known, last.start, text), last];
       const words = sentence.map((word) => ({
         typed: word.typed,
         text: word.text,
-        // The user has just seen and accepted the last word.
-        changeable: word !== last && !word.picked,
+        // The user has just seen and accepted the last word. English words stay.
+        changeable: word !== last && !word.picked && word.text !== word.typed,
       }));
+      const first = sentence[0];
+      if (!first || !words.some((word) => word.changeable)) {
+        return;
+      }
       const adjusted = convertSentence(contextBefore(text, first.start), words).then(
         (texts) => {
           sentence.forEach((word, index) => {

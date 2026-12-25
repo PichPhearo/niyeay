@@ -105,6 +105,7 @@ mod tests {
             hold_to_talk: true,
             remember_picks: false,
             khmer_numbers: true,
+            sentence_model: false,
             convert_shortcut: "Ctrl+Shift+L".to_owned(),
             convert_in_box: false,
             welcomed: true,

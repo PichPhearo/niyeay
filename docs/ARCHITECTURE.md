@@ -8,6 +8,7 @@ Niyeay is a modular, offline-first desktop application. Windows 11 is the first 
 |---|---|---|---|
 | Desktop app | `apps/desktop` | React interface and Tauri 2 shell | Typing, floating window and insertion work |
 | Transliteration engine | `crates/transliteration` | Candidate search and ranking | Words and sentences work |
+| Sentence model | `crates/sentence-model`, `data/sentence-model` | Optional small AI model that reads a whole typed sentence | Works |
 | Dictionary | `crates/dictionary`, `data/dictionary` | Khmer text handling, loading and validating word data | Format and checks ready |
 | User data | `crates/user-data` | Settings and own words of the user, in SQLite | Works |
 | Voice service | `services/voice` | Optional speech-to-text in Python | Works on Windows |
@@ -16,6 +17,7 @@ Niyeay is a modular, offline-first desktop application. Windows 11 is the first 
 
 ```text
 React UI -> Tauri commands -> transliteration -> dictionary
+                           -> sentence model (optional, helps the engine)
                            -> user data -> dictionary (to check own words)
                            -> voice service (optional, started on request)
 ```
@@ -26,6 +28,7 @@ React UI -> Tauri commands -> transliteration -> dictionary
 - React components contain no transliteration logic. They use typed Tauri commands.
 - Tauri commands stay thin: validate the input, call a crate, return the result.
 - The voice service is optional and starts only when the user asks for it.
+- Typing also works without the sentence model. Only `sentence_model.rs` in the desktop app knows both the model and the engine.
 - The user's original Romanized input is always preserved.
 - Typing works offline on a CPU-only computer with 8 GB of RAM.
 
@@ -35,6 +38,7 @@ Approved, built in stages. See [ADR 2](ADR/0002-dictionary-and-khmer-text.md), [
 
 - Search a dictionary for words that could match the typed letters, instead of building Khmer letter by letter.
 - Choose the words of a sentence together, and keep English words as typed.
+- Let a small model that reads the whole sentence help with the choice, if the user wants it. What the user added or picked always wins. See [ADR 15](ADR/0015-sentence-model.md).
 - Keep dictionary sources as reviewable text files. See [the data guide](../data/dictionary/README.md).
 - Use SQLite only for what belongs to the user: settings, own words and picked words.
 
@@ -45,7 +49,7 @@ Not built yet: the compiled dictionary file.
 - The text lives in a normal text area, so undo, paste and selection work as usual.
 - `useTyping.ts` watches the word at the caret and asks the engine for suggestions. `composition.ts` and `sentence.ts` hold the rules without any browser code, with tests.
 - After each word, earlier words that the user did not pick may change to fit the sentence.
-- The engine loads in the background when the app starts. It remembers the word being typed, so each letter costs one step.
+- The engine loads in the background when the app starts. It remembers the word being typed, so each letter costs one step. If the user types faster than the sentence model reads, only the newest letters wait for it.
 - Typed text is never sent anywhere. Only a word that the user picks instead of the first suggestion is saved, if "Remember my choices" is on. `picks.rs` does that.
 - Words from "My Words" are used at once. `own_words.rs` saves them and gives them to the engine.
 - "My Words" can be exported and imported as a CSV file (`words_file.rs`). An import never removes or reorders a word of the user. Rust opens the file dialog, so the pages have no access to files.

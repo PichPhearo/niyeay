@@ -98,6 +98,9 @@ export const KHMER = {
   "Numbers": "លេខ",
   "Which kind comes first. The other one is the next suggestion.":
     "លេខប្រភេទណាមកមុន។ ប្រភេទមួយទៀតជាជម្រើសបន្ទាប់។",
+  "Read the whole sentence": "អានប្រយោគទាំងមូល",
+  "A small AI model on this computer chooses words that fit together. Turn it off if typing feels slow.":
+    "AI តូចមួយក្នុងកុំព្យូទ័រនេះ ជ្រើសពាក្យដែលត្រូវនឹងប្រយោគ។ បិទវា បើការវាយយឺត។",
   "Remember my choices": "ចងចាំជម្រើសរបស់ខ្ញុំ",
   "A word you pick from the suggestions comes first next time. Only saved on this computer.":
     "ពាក្យដែលអ្នកជ្រើស នឹងមកមុនគេនៅលើកក្រោយ។ រក្សាទុកតែក្នុងកុំព្យូទ័រនេះប៉ុណ្ណោះ។",
@@ -262,12 +265,17 @@ export const KHMER = {
     "លេខនៅដូចដែលអ្នកវាយ។ ២៥ ជាជម្រើសបន្ទាប់។",
   "Numbers become Khmer. 25 is the next suggestion.":
     "លេខប្ដូរទៅជាលេខខ្មែរ។ 25 ជាជម្រើសបន្ទាប់។",
+  "On": "បើក",
+  "After knhom, nuk becomes នឹក.": "បន្ទាប់ពី knhom ពាក្យ nuk ក្លាយជា នឹក។",
+  "Off": "បិទ",
+  "nuk becomes អ្នក. You can still pick នឹក from the list.":
+    "nuk ក្លាយជា អ្នក។ អ្នកនៅតែអាចជ្រើស នឹក ពីបញ្ជី។",
   "The first time": "លើកដំបូង",
-  "You type der and pick ដែរ, the fourth suggestion.":
-    "អ្នកវាយ der ហើយជ្រើស ដែរ ដែលជាជម្រើសទីបួន។",
+  "You type der and pick ដើរ, the second suggestion.":
+    "អ្នកវាយ der ហើយជ្រើស ដើរ ដែលជាជម្រើសទីពីរ។",
   "The next time": "លើកក្រោយ",
-  "Now ដែរ comes first, so Space is enough.":
-    "ឥឡូវ ដែរ មកមុនគេ ដូច្នេះចុច Space ជាការស្រេច។",
+  "Now ដើរ comes first, so Space is enough.":
+    "ឥឡូវ ដើរ មកមុនគេ ដូច្នេះចុច Space ជាការស្រេច។",
   "Speak from any app": "និយាយពីកម្មវិធីណាក៏បាន",
   "The box opens and listens. Your words appear as Khmer text that you can still change.":
     "ប្រអប់បើក ហើយស្ដាប់។ សម្ដីរបស់អ្នកក្លាយជាអក្សរខ្មែរ ដែលអ្នកនៅតែអាចកែបាន។",

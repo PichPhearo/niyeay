@@ -65,6 +65,14 @@ The counts were made from HPLT v2 (CC0), FineWeb-2 (ODC-By 1.0), the Khmer side 
 
 Chat spellings and place names come from [Samdei Type Resources](https://huggingface.co/datasets/samdei/samdei-type-resources), CC0 1.0.
 
+## Samdei Type Mini
+
+The files in `data/sentence-model` are the sentence model [Samdei Type Mini](https://huggingface.co/samdei/samdei-type-mini). Changes: other file names, and only the files that Niyeay needs.
+
+Copyright 2026 The Samdei Type Authors. Licensed under the Apache License 2.0, the same license as Niyeay.
+
+The model was trained on [pretraining](https://huggingface.co/datasets/samdei/samdei-type-pretraining-data) and [fine-tuning](https://huggingface.co/datasets/samdei/samdei-type-finetuning-data) data by Samdei Type (CC BY-SA 4.0), whose pages list every source. Part of the fine-tuning pairs were spelled with a table derived from the Khmer Text Transliteration dataset above.
+
 ## ICU Khmer dictionary
 
 Some Khmer words in `data/dictionary` come from the Khmer dictionary of [ICU](https://github.com/unicode-org/icu).

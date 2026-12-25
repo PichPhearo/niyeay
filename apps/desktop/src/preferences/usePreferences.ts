@@ -26,6 +26,8 @@ export interface Preferences {
   rememberPicks: boolean;
   /** Offer ១២៣ before 123. */
   khmerNumbers: boolean;
+  /** A small AI model helps to choose the words of a sentence. */
+  sentenceModel: boolean;
   /** The keys that convert the selected text. */
   convertShortcut: string;
   convertShortcutTaken: boolean;
@@ -51,6 +53,7 @@ interface Changes {
   set_hold_to_talk: { on: boolean };
   set_remember_picks: { on: boolean };
   set_khmer_numbers: { on: boolean };
+  set_sentence_model: { on: boolean };
   set_convert_shortcut: { shortcut: string };
   set_convert_in_box: { on: boolean };
   set_welcomed: { on: boolean };

@@ -1,10 +1,14 @@
 //! Behaviour of the engine on a small dictionary.
 
-use std::{path::Path, sync::Arc};
+use std::{
+    path::Path,
+    sync::{Arc, Mutex},
+};
 
 use niyeay_dictionary::{Dictionary, DictionaryFiles, OwnWord, Pick};
 use niyeay_transliteration::{
-    Candidate, CandidateSource, Composition, EarlierWord, Engine, SentenceWord, Typing,
+    Advice, Candidate, CandidateSource, Composition, EarlierWord, Engine, SentenceReader,
+    SentenceWord, Typing,
 };
 
 fn engine() -> Arc<Engine> {
@@ -627,4 +631,174 @@ fn short_chat_words_stay_as_typed() {
     assert_eq!(find(&engine, "no")[0], "នៅ");
     change(&mut engine, vec![], &[OwnWord::new("ok", &["អក"]).unwrap()]);
     assert_eq!(find(&engine, "ok")[0], "អក");
+}
+
+/// Always proposes the same text, and is very sure.
+#[derive(Debug)]
+struct Sure(&'static str);
+
+impl SentenceReader for Sure {
+    fn read(&self, _typed: &str, ours: &str) -> Vec<Advice> {
+        let advice = |text: &str, cost| Advice {
+            text: text.to_owned(),
+            cost,
+        };
+        vec![advice(ours, 50.0), advice(self.0, 1.0)]
+    }
+
+    fn compare(&self, _typed: &str, _texts: &[&str]) -> Vec<Advice> {
+        Vec::new()
+    }
+}
+
+fn advised_engine(reader: impl SentenceReader + 'static) -> Engine {
+    let mut engine = Arc::into_inner(engine()).unwrap();
+    engine.set_reader(Some(Arc::new(reader)));
+    engine
+}
+
+fn sentence_of(engine: Engine, typed: &str) -> Vec<String> {
+    let words: Vec<_> = typed.split(' ').map(SentenceWord::Typed).collect();
+    Arc::new(engine).convert_sentence("", &words)
+}
+
+#[test]
+fn a_reader_changes_the_words_of_a_sentence() {
+    assert_eq!(
+        sentence_of(advised_engine(Sure("")), "knhom der"),
+        ["ខ្ញុំ", "ដើរ"]
+    );
+    let engine = advised_engine(Sure("ខ្ញុំ ដែរ"));
+    assert_eq!(sentence_of(engine, "knhom der"), ["ខ្ញុំ", "ដែរ"]);
+    // Also words that the dictionary does not have.
+    let engine = advised_engine(Sure("ខ្ញុំរៀន"));
+    assert_eq!(sentence_of(engine, "knhom rean"), ["ខ្ញុំ", "រៀន"]);
+}
+
+#[test]
+fn the_user_decides_before_a_reader() {
+    let mut engine = advised_engine(Sure("ខ្ញុំដែរ"));
+    engine.set_picks(vec![Pick::new("der", "ដើរ", 1).unwrap()]);
+    assert_eq!(sentence_of(engine, "knhom der"), ["ខ្ញុំ", "ដើរ"]);
+
+    let mut engine = advised_engine(Sure("ខ្ញុំដែរ"));
+    engine.set_own_words(&[OwnWord::new("der", &["ចង់"]).unwrap()]);
+    assert_eq!(sentence_of(engine, "knhom der"), ["ខ្ញុំ", "ចង់"]);
+
+    let words = [
+        SentenceWord::Typed("knhom"),
+        SentenceWord::Chosen {
+            typed: "der",
+            text: "ដើរ",
+        },
+    ];
+    let engine = Arc::new(advised_engine(Sure("ខ្ញុំដែរ")));
+    assert_eq!(engine.convert_sentence("", &words), ["ខ្ញុំ", "ដើរ"]);
+}
+
+#[test]
+fn a_reader_does_not_change_names_and_shortcuts() {
+    let engine = advised_engine(Sure("ចង់ដែរ"));
+    assert_eq!(sentence_of(engine, "Play der"), ["Play", "ដែរ"]);
+    let engine = advised_engine(Sure("ចង់ដែរ"));
+    assert_eq!(sentence_of(engine, "knh der"), ["ខ្ញុំ", "ដែរ"]);
+    // Latin letters stay as typed or become Khmer. They are never respelled.
+    let engine = advised_engine(Sure("ខ្ញុំ gme"));
+    assert_eq!(sentence_of(engine, "knhom game"), ["ខ្ញុំ", "game"]);
+}
+
+/// Has no opinion, and remembers what it was asked.
+#[derive(Debug, Default, Clone)]
+struct Silent(Arc<Mutex<Vec<String>>>);
+
+impl SentenceReader for Silent {
+    fn read(&self, typed: &str, _ours: &str) -> Vec<Advice> {
+        self.0.lock().unwrap().push(typed.to_owned());
+        Vec::new()
+    }
+
+    fn compare(&self, _typed: &str, _texts: &[&str]) -> Vec<Advice> {
+        Vec::new()
+    }
+}
+
+#[test]
+fn a_reader_gets_a_few_latin_words_at_once() {
+    let silent = Silent::default();
+    let engine = Arc::new(advised_engine(silent.clone()));
+    let mut words = vec![SentenceWord::Typed("tov"); 9];
+    words.extend([
+        SentenceWord::Fixed("?"),
+        SentenceWord::Typed("knhom"),
+        SentenceWord::Fixed("ខ្ញុំ"),
+        SentenceWord::Fixed("5"),
+    ]);
+    let texts = engine.convert_sentence("", &words);
+    assert_eq!(texts[8..], ["ទៅ", "?", "ខ្ញុំ", "ខ្ញុំ", "5"]);
+    let eight = ["tov"; 8].join(" ");
+    assert_eq!(*silent.0.lock().unwrap(), [eight.as_str(), "tov", "knhom"]);
+}
+
+#[test]
+fn a_reader_puts_a_suggestion_first() {
+    let suggest = |text: &'static str| {
+        let engine = Arc::new(advised_engine(Sure(text)));
+        let earlier = EarlierWord {
+            typed: "knhom".to_owned(),
+            text: "ខ្ញុំ".to_owned(),
+        };
+        let mut typing = Typing::new(Arc::clone(&engine));
+        let mut candidates = typing.candidates("der", "ខ្ញុំ", &[], 2);
+        assert_eq!(texts(&candidates), ["ដើរ", "ដែរ", "der"]);
+        engine.advise(&mut candidates, "der", "ខ្ញុំ", &[earlier], 2);
+        candidates
+    };
+    assert_eq!(texts(&suggest("ខ្ញុំដែរ")), ["ដែរ", "ដើរ", "der"]);
+    // A new one takes the place of the last one. The original always stays.
+    assert_eq!(texts(&suggest("ខ្ញុំទៅ")), ["ទៅ", "ដើរ", "der"]);
+    assert_eq!(texts(&suggest("ខ្ញុំ der")), ["der", "ដើរ", "ដែរ"]);
+}
+
+/// Knows how much some words sound like the typed letters.
+#[derive(Debug)]
+struct Listener(&'static [(&'static str, f32)]);
+
+impl SentenceReader for Listener {
+    fn read(&self, _typed: &str, _ours: &str) -> Vec<Advice> {
+        Vec::new()
+    }
+
+    fn compare(&self, _typed: &str, _texts: &[&str]) -> Vec<Advice> {
+        let advice = |&(text, cost): &(&str, f32)| Advice {
+            text: text.to_owned(),
+            cost,
+        };
+        self.0.iter().map(advice).collect()
+    }
+}
+
+fn heard(mut engine: Engine, typed: &str, known: &'static [(&'static str, f32)]) -> Vec<String> {
+    engine.set_reader(Some(Arc::new(Listener(known))));
+    let engine = Arc::new(engine);
+    let mut candidates = Typing::new(Arc::clone(&engine)).candidates(typed, "", &[], 5);
+    engine.advise(&mut candidates, typed, "", &[], 3);
+    candidates.into_iter().map(|c| c.text).collect()
+}
+
+#[test]
+fn suggestions_after_the_first_sound_like_the_word() {
+    let plain = || Arc::into_inner(engine()).unwrap();
+    let near = &[("ចង់", 1.0), ("ទៅ", 2.0), ("គគ", 0.0)];
+    // Words that nobody knows are not suggested.
+    assert_eq!(heard(plain(), "der", near), ["ដែរ", "ចង់", "ទៅ", "der"]);
+    // Without an opinion, the order stays.
+    assert_eq!(heard(plain(), "der", &[]), ["ដែរ", "ដើរ", "der"]);
+}
+
+#[test]
+fn a_picked_word_stays_even_if_it_sounds_different() {
+    let mut picked = Arc::into_inner(engine()).unwrap();
+    picked.set_picks(vec![Pick::new("der", "ដើរ", 1).unwrap()]);
+    let near = &[("ដែរ", 1.0), ("ចង់", 1.0), ("ទៅ", 1.0), ("ខ្ញុំ", 1.0)];
+    assert_eq!(heard(picked, "der", near)[0], "ដើរ");
 }

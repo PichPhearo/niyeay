@@ -10,6 +10,7 @@ mod picks;
 mod preferences;
 mod saved_place;
 mod selection;
+mod sentence_model;
 mod shortcut;
 mod shortcuts;
 mod suggestions;
@@ -58,6 +59,7 @@ pub fn run() {
             thread::spawn(move || {
                 own_words::use_in_suggestions(&handle);
                 picks::use_in_suggestions(&handle);
+                sentence_model::use_in_suggestions(&handle);
             });
             if let Err(error) = tray::create(app.handle(), preferences::language(app.handle())) {
                 eprintln!("The tray symbol could not be shown: {error}");
@@ -107,6 +109,7 @@ pub fn run() {
             preferences::set_hold_to_talk,
             preferences::set_remember_picks,
             preferences::set_khmer_numbers,
+            preferences::set_sentence_model,
             preferences::set_convert_shortcut,
             preferences::set_convert_in_box,
             preferences::set_start_with_windows,

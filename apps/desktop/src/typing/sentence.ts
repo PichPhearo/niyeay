@@ -37,19 +37,17 @@ export function stillInText<T extends Word>(words: T[], text: string): T[] {
   return words.filter((word) => text.slice(word.start, word.end) === word.text);
 }
 
-/**
- * The converted words that lead up to `last`, with nothing but spaces between
- * them. Includes `last`.
- */
-export function sentenceUpTo(words: Converted[], last: Converted, text: string): Converted[] {
+/** The words that lead up to `position`, with nothing but spaces between them. */
+export function sentenceBefore(words: Converted[], position: number, text: string): Converted[] {
   const earlier = words
-    .filter((word) => word.end <= last.start)
+    .filter((word) => word.end <= position)
     .sort((a, b) => b.start - a.start);
-  const sentence = [last];
-  let start = last.start;
+  const sentence: Converted[] = [];
+  let start = position;
   for (const word of earlier) {
     const isNext = /^ *$/.test(text.slice(word.end, start));
-    if (!isNext || word.isSign || sentence.length === MAX_SENTENCE_WORDS) {
+    // One more word follows.
+    if (!isNext || word.isSign || sentence.length === MAX_SENTENCE_WORDS - 1) {
       break;
     }
     sentence.unshift(word);

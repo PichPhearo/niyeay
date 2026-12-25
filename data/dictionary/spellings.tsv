@@ -10460,6 +10460,7 @@ chas	ចាស	variant	samdei-lexicons	unverified
 ja	ចាស	variant	samdei-lexicons	unverified
 jah	ចាស	variant	chhunneng	unverified
 jas	ចាស	variant	samdei-lexicons	unverified
+js	ចាស	shortcut	niyeay	unverified
 chas	ចាស់	variant	chhunneng	unverified
 jas	ចាស់	variant	chhunneng	unverified
 chaschorea	ចាស់ជរា	guess	chhunneng	unverified
@@ -10477,6 +10478,7 @@ chahuoy	ចាហ៊ួយ	guess	chhunneng	unverified
 jahuoy	ចាហ៊ួយ	guess	chhunneng	unverified
 cham	ចាំ	variant	samdei-lexicons	unverified
 jam	ចាំ	variant	samdei-lexicons	unverified
+jm	ចាំ	shortcut	niyeay	unverified
 chang	ចាំង	variant	chhunneng	unverified
 changchaung	ចាំងជើង	variant	chhunneng	unverified
 chamtae	ចាំតែ	variant	chhunneng	unverified
@@ -10507,6 +10509,7 @@ chetseb	ចិតសិប	variant	chhunneng	unverified
 chet	ចិត្ត	variant	chhunneng	unverified
 jet	ចិត្ត	variant	chhunneng	unverified
 jit	ចិត្ត	variant	chhunneng	unverified
+jt	ចិត្ត	shortcut	niyeay	unverified
 chetdtukdak	ចិត្តទុកដាក់	guess	chhunneng	unverified
 chetttukdak	ចិត្តទុកដាក់	guess	chhunneng	unverified
 jitttukdak	ចិត្តទុកដាក់	guess	chhunneng	unverified
@@ -13522,6 +13525,7 @@ nhoanh	ញ៉ាញ់	guess	chhunneng	unverified
 nheab	ញ៉ាប	variant	chhunneng	unverified
 nheam	ញ៉ាម	variant	chhunneng	unverified
 nham	ញ៉ាំ	variant	niyeay	unverified
+nhm	ញ៉ាំ	shortcut	niyeay	unverified
 nhoam	ញ៉ាំ	variant	niyeay	unverified
 nhom	ញ៉ាំ	variant	samdei-lexicons	unverified
 nhum	ញ៉ាំ	variant	samdei-lexicons	unverified
@@ -14750,6 +14754,7 @@ nasia	ណាស៊ី	guess	chhunneng	unverified
 nah	ណាស់	variant	samdei-lexicons	unverified
 nas	ណាស់	variant	samdei-lexicons	unverified
 nass	ណាស់	variant	samdei-lexicons	unverified
+ns	ណាស់	shortcut	niyeay	unverified
 nassa	ណាស់សា	variant	chhunneng	unverified
 nahakea	ណាហ្គា	guess	chhunneng	unverified
 nahka	ណាហ្គា	guess	chhunneng	unverified
@@ -16724,6 +16729,7 @@ thlaengaamnrkun	ថ្លែងអំណរគុណ	guess	chhunneng	unverified
 thlaengaamnrokun	ថ្លែងអំណរគុណ	guess	chhunneng	unverified
 thlaen	ថ្លែន	variant	chhunneng	unverified
 thlai	ថ្លៃ	variant	chhunneng	unverified
+tl	ថ្លៃ	shortcut	niyeay	unverified
 tlai	ថ្លៃ	variant	chhunneng	unverified
 thlaithno	ថ្លៃថ្នូ	guess	chhunneng	unverified
 thlaithnou	ថ្លៃថ្នូ	guess	chhunneng	unverified
@@ -18048,7 +18054,6 @@ tovaoy	ទៅអោយ	guess	chhunneng	unverified
 tovoaaoy	ទៅអោយ	guess	chhunneng	unverified
 tauyor	ទៅឲ្យ	guess	chhunneng	unverified
 tovyor	ទៅឲ្យ	guess	chhunneng	unverified
-tov	ទៅ៏	variant	chhunneng	unverified
 tum	ទំ	variant	chhunneng	unverified
 teng	ទំង	guess	chhunneng	unverified
 tngon	ទំងន់	guess	chhunneng	unverified
@@ -19305,6 +19310,8 @@ yea	និយា	guess	chhunneng	unverified
 niyeam	និយាម	guess	chhunneng	unverified
 yeam	និយាម	guess	chhunneng	unverified
 niyey	និយាយ	variant	chhunneng	unverified
+ny	និយាយ	shortcut	niyeay	unverified
+nyy	និយាយ	shortcut	niyeay	unverified
 yey	និយាយ	variant	chhunneng	unverified
 yy	និយាយ	variant	chhunneng	unverified
 niyeaybrab	និយាយប្រាប់	guess	chhunneng	unverified
@@ -19775,9 +19782,11 @@ b	បង	shortcut	samdei-lexicons	unverified
 bang	បង	variant	samdei-lexicons	unverified
 bg	បង	shortcut	samdei-lexicons	unverified
 bong	បង	variant	samdei-lexicons	unverified
+bbros	បងប្រុស	shortcut	niyeay	unverified
 bangbaoun	បងប្អូន	variant	chhunneng	unverified
 bongbaoun	បងប្អូន	variant	chhunneng	unverified
 bpoun	បងប្អូន	variant	chhunneng	unverified
+bsrey	បងស្រី	shortcut	niyeay	unverified
 bong	បង់	variant	chhunneng	unverified
 bangkor	បង់ក	variant	chhunneng	unverified
 bongkor	បង់ក	variant	chhunneng	unverified
@@ -20815,6 +20824,7 @@ bondab	បន្តាប់	guess	chhunneng	unverified
 bantech	បន្តិច	variant	samdei-lexicons	unverified
 bontech	បន្តិច	variant	samdei-lexicons	unverified
 bontic	បន្តិច	variant	chhunneng	unverified
+btt	បន្តិច	shortcut	niyeay	unverified
 tech	បន្តិច	variant	samdei-lexicons	unverified
 tic	បន្តិច	variant	samdei-lexicons	unverified
 bantechbantuoch	បន្តិចបន្តួច	guess	chhunneng	unverified
@@ -21527,6 +21537,7 @@ b	បាទ	shortcut	samdei-lexicons	unverified
 baat	បាទ	variant	samdei-lexicons	unverified
 bart	បាទ	variant	samdei-lexicons	unverified
 bat	បាទ	variant	samdei-lexicons	unverified
+bt	បាទ	shortcut	niyeay	unverified
 batcharon	បាទចរណ៍	variant	chhunneng	unverified
 batchoron	បាទចរណ៍	variant	chhunneng	unverified
 batchari	បាទចារី	variant	chhunneng	unverified
@@ -24850,6 +24861,7 @@ pg	ផង	variant	chhunneng	unverified
 phg	ផង	variant	chhunneng	unverified
 phong	ផង	variant	samdei-lexicons	unverified
 phorng	ផង	variant	chhunneng	unverified
+png	ផង	shortcut	niyeay	unverified
 pong	ផង	variant	samdei-lexicons	unverified
 phongdae	ផងដែរ	guess	chhunneng	unverified
 phongdaer	ផងដែរ	guess	chhunneng	unverified
@@ -25457,6 +25469,7 @@ phtom	ផ្ទំ	variant	chhunneng	unverified
 phteah	ផ្ទះ	variant	samdei-lexicons	unverified
 phteh	ផ្ទះ	variant	chhunneng	unverified
 phtes	ផ្ទះ	variant	chhunneng	unverified
+pt	ផ្ទះ	shortcut	niyeay	unverified
 ptaeh	ផ្ទះ	variant	chhunneng	unverified
 ptah	ផ្ទះ	variant	chhunneng	unverified
 ptas	ផ្ទះ	variant	samdei-lexicons	unverified
@@ -29694,6 +29707,7 @@ meatra	មាត្រា	variant	chhunneng	unverified
 meatratondar	មាត្រាទណ្ឌ	variant	chhunneng	unverified
 meatratondor	មាត្រាទណ្ឌ	variant	chhunneng	unverified
 mean	មាន	variant	chhunneng	unverified
+mn	មាន	shortcut	niyeay	unverified
 meanchey	មានជ័យ	variant	samdei-lexicons	unverified
 meantondar	មានទណ្ឌ	variant	chhunneng	unverified
 meantondor	មានទណ្ឌ	variant	chhunneng	unverified
@@ -30769,6 +30783,7 @@ mec	ម៉េច	variant	samdei-lexicons	unverified
 mech	ម៉េច	variant	samdei-lexicons	unverified
 mej	ម៉េច	variant	samdei-lexicons	unverified
 mex	ម៉េច	variant	chhunneng	unverified
+mj	ម៉េច	shortcut	niyeay	unverified
 med	ម៉េដ	guess	chhunneng	unverified
 mekdak	ម៉េដ	guess	chhunneng	unverified
 meod	ម៉េដ	guess	chhunneng	unverified
@@ -30798,6 +30813,7 @@ meisak	ម៉ៃស័ក	variant	chhunneng	unverified
 meysak	ម៉ៃស័ក	variant	chhunneng	unverified
 mao	ម៉ោ	guess	chhunneng	unverified
 maong	ម៉ោង	variant	samdei-lexicons	unverified
+mg	ម៉ោង	shortcut	niyeay	unverified
 moang	ម៉ោង	variant	chhunneng	unverified
 morng	ម៉ោង	variant	chhunneng	unverified
 moung	ម៉ោង	variant	samdei-lexicons	unverified
@@ -31087,6 +31103,7 @@ yondkardaohsray	យន្តការដោះស្រាយ	guess	chhunneng	un
 yontokadaohsray	យន្តការដោះស្រាយ	guess	chhunneng	unverified
 yontokardaohsray	យន្តការដោះស្រាយ	guess	chhunneng	unverified
 yontohaoh	យន្តហោះ	variant	chhunneng	unverified
+yp	យប់	shortcut	niyeay	unverified
 yub	យប់	variant	chhunneng	unverified
 yomok	យមក	variant	chhunneng	unverified
 yomotut	យមទូត	variant	chhunneng	unverified
@@ -33719,6 +33736,7 @@ riengreal	រៀងរាល់	guess	chhunneng	unverified
 riengrorl	រៀងរាល់	guess	chhunneng	unverified
 rean	រៀន	variant	niyeay	unverified
 rien	រៀន	variant	samdei-lexicons	unverified
+rn	រៀន	shortcut	niyeay	unverified
 rienosoutrar	រៀនសូត្រ	guess	chhunneng	unverified
 riensoutrar	រៀនសូត្រ	guess	chhunneng	unverified
 riensoutror	រៀនសូត្រ	guess	chhunneng	unverified
@@ -34303,6 +34321,7 @@ rmoan	រ្ម័ន	guess	chhunneng	unverified
 romoan	រ្ម័ន	guess	chhunneng	unverified
 romorn	រ្ម័ន	guess	chhunneng	unverified
 lok	លក	variant	chhunneng	unverified
+lk	លក់	shortcut	niyeay	unverified
 louk	លក់	variant	chhunneng	unverified
 loukado	លក់ដូរ	guess	chhunneng	unverified
 loukdo	លក់ដូរ	guess	chhunneng	unverified
@@ -37849,6 +37868,7 @@ sobbodephey	សប្បដិភ័យ	variant	chhunneng	unverified
 sabbathon	សប្បធន់	variant	chhunneng	unverified
 sobbothon	សប្បធន់	variant	chhunneng	unverified
 sabay	សប្បាយ	variant	chhunneng	unverified
+sb	សប្បាយ	shortcut	niyeay	unverified
 sbay	សប្បាយ	variant	chhunneng	unverified
 sby	សប្បាយ	variant	chhunneng	unverified
 sabayrikareay	សប្បាយរីករាយ	guess	chhunneng	unverified
@@ -40187,9 +40207,11 @@ sohryt	សុហ្ឫទ	variant	chhunneng	unverified
 som	សុំ	variant	samdei-lexicons	unverified
 sum	សុំ	variant	chhunneng	unverified
 soamchett	សុំចិត្ត	variant	chhunneng	unverified
+smt	សុំទោស	shortcut	niyeay	unverified
 soamtous	សុំទោស	variant	chhunneng	unverified
 somtos	សុំទោស	variant	samdei-lexicons	unverified
 sry	សុំទោស	shortcut	samdei-lexicons	unverified
+stos	សុំទោស	shortcut	niyeay	unverified
 soamsrosaeur	សុំសរសើរ	variant	chhunneng	unverified
 soamoy	សុំឲ្យ	guess	chhunneng	unverified
 somoy	សុំឲ្យ	guess	chhunneng	unverified
@@ -41263,8 +41285,12 @@ somloeng	សំឡឹង	guess	chhunneng	unverified
 samlot	សំឡូត	guess	chhunneng	unverified
 samlout	សំឡូត	guess	chhunneng	unverified
 samlut	សំឡូត	guess	chhunneng	unverified
+saleng	សំឡេង	variant	niyeay	unverified
 samleng	សំឡេង	variant	chhunneng	unverified
 sleng	សំឡេង	variant	chhunneng	unverified
+slg	សំឡេង	shortcut	niyeay	unverified
+somlaeng	សំឡេង	variant	niyeay	unverified
+somleg	សំឡេង	variant	niyeay	unverified
 somleng	សំឡេង	variant	chhunneng	unverified
 samleh	សំឡេះ	variant	chhunneng	unverified
 samlaeah	សំឡែះ	variant	chhunneng	unverified
@@ -42747,6 +42773,7 @@ srolang	ស្រឡាង	variant	chhunneng	unverified
 sl	ស្រឡាញ់	shortcut	samdei-lexicons	unverified
 slanh	ស្រឡាញ់	variant	chhunneng	unverified
 sralanh	ស្រឡាញ់	variant	samdei-lexicons	unverified
+srlg	ស្រឡាញ់	shortcut	niyeay	unverified
 srolang	ស្រឡាញ់	variant	samdei-lexicons	unverified
 srolanh	ស្រឡាញ់	variant	samdei-lexicons	unverified
 sralab	ស្រឡាប	variant	chhunneng	unverified
@@ -47717,6 +47744,7 @@ rrrr	អរ	variant	chhunneng	unverified
 aarokkhakamm	អរក្ខកម្ម	variant	chhunneng	unverified
 aorokkhokomm	អរក្ខកម្ម	variant	chhunneng	unverified
 aarokun	អរគុណ	variant	chhunneng	unverified
+ak	អរគុណ	shortcut	niyeay	unverified
 akun	អរគុណ	variant	samdei-lexicons	unverified
 aorokun	អរគុណ	variant	chhunneng	unverified
 arkun	អរគុណ	variant	samdei-lexicons	unverified

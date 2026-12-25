@@ -8,7 +8,8 @@ use crate::{
 
 /// Parts must be close to a known spelling. Otherwise anything could be split.
 const TOLERANCE: Tolerance = Tolerance {
-    unknown_difference: f32::INFINITY,
+    unknown_vowel: f32::INFINITY,
+    unknown_consonant: f32::INFINITY,
     max_cost: 2.0,
 };
 const MIN_PART_LETTERS: usize = 2;

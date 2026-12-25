@@ -17,6 +17,8 @@ venv/
 *.gguf
 *.safetensors
 *.onnx
+# Small, and part of the program
+!/data/sentence-model/*.onnx
 
 # Local data
 /data/local/

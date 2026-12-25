@@ -1,0 +1,4 @@
+# Keep the exact bytes. Their checksums are in data/sentence-model/README.md.
+/data/sentence-model/letters.json -text
+/data/sentence-model/NOTICE -text
+*.onnx binary

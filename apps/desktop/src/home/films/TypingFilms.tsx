@@ -4,7 +4,16 @@ import type { DesktopScene } from "./Desktop";
 import { Film } from "./Film";
 import { together } from "./steps";
 import type { Step } from "./steps";
-import { DER, DER_AGAIN, KHMER_NUMBERS, KNHOM, LATIN_NUMBERS, TOV } from "./words";
+import {
+  DER,
+  DER_AGAIN,
+  KHMER_NUMBERS,
+  KNHOM,
+  LATIN_NUMBERS,
+  NUK_ALONE,
+  NUK_READ,
+  TOV,
+} from "./words";
 
 type DesktopStep = Step<DesktopScene>;
 
@@ -204,17 +213,54 @@ export function NumbersFilms() {
   );
 }
 
+function sentence(isRead: boolean): DesktopStep[] {
+  const suggestions = isRead ? NUK_READ : NUK_ALONE;
+  return [
+    { milliseconds: 900, box: { words: ["ខ្ញុំ"] } },
+    { milliseconds: 1800, box: { words: ["ខ្ញុំ", "nuk"], suggestions } },
+    ...press("Space"),
+    { milliseconds: 2000, keys: null, box: { words: ["ខ្ញុំ", isRead ? "នឹក" : "អ្នក"] } },
+  ];
+}
+const SENTENCE = { read: sentence(true), alone: sentence(false) };
+
+export function SentenceFilms() {
+  const { t } = useTexts();
+  return (
+    <>
+      <Film
+        title={t("On")}
+        text={t("After knhom, nuk becomes នឹក.")}
+        first={DESKTOP}
+        steps={SENTENCE.read}
+        still={1}
+      >
+        {draw}
+      </Film>
+      <Film
+        title={t("Off")}
+        text={t("nuk becomes អ្នក. You can still pick នឹក from the list.")}
+        first={DESKTOP}
+        steps={SENTENCE.alone}
+        still={1}
+      >
+        {draw}
+      </Film>
+    </>
+  );
+}
+
 const [FIRST_TIME, NEXT_TIME] = together<DesktopScene, DesktopScene>(
   [
     { milliseconds: 1400, box: { words: ["der"], suggestions: DER } },
-    { milliseconds: 900, mouse: { on: '[role="option"]:nth-child(4)' } },
+    { milliseconds: 900, mouse: { on: '[role="option"]:nth-child(2)' } },
     { milliseconds: 200, isClick: true },
-    { milliseconds: 2400, box: { words: ["ដែរ"] } },
+    { milliseconds: 2400, box: { words: ["ដើរ"] } },
   ],
   [
     { milliseconds: 2500, box: { words: ["der"], suggestions: DER_AGAIN } },
     ...press("Space"),
-    { milliseconds: 1400, keys: null, box: { words: ["ដែរ"] } },
+    { milliseconds: 1400, keys: null, box: { words: ["ដើរ"] } },
   ],
 );
 
@@ -224,7 +270,7 @@ export function RememberFilms() {
     <>
       <Film
         title={t("The first time")}
-        text={t("You type der and pick ដែរ, the fourth suggestion.")}
+        text={t("You type der and pick ដើរ, the second suggestion.")}
         first={DESKTOP}
         steps={FIRST_TIME}
         still={1}
@@ -233,7 +279,7 @@ export function RememberFilms() {
       </Film>
       <Film
         title={t("The next time")}
-        text={t("Now ដែរ comes first, so Space is enough.")}
+        text={t("Now ដើរ comes first, so Space is enough.")}
         first={DESKTOP}
         steps={NEXT_TIME}
         still={0}

@@ -14,6 +14,8 @@ pub enum SentenceWord<'a> {
     Typed(&'a str),
     /// Text that must not change, such as a word the user picked.
     Fixed(&'a str),
+    /// Like [`SentenceWord::Fixed`], for a word whose letters are known.
+    Chosen { typed: &'a str, text: &'a str },
 }
 
 /// One way to read a word, and the best way to get there.
@@ -41,13 +43,20 @@ impl Engine {
             cost: 0.0,
             previous: 0,
         }]];
+        // The advice needs them again.
+        let mut matches: Vec<Vec<Match>> = Vec::with_capacity(words.len());
         for word in words {
+            matches.push(match *word {
+                SentenceWord::Typed(typed) => Composition::of(self, typed).matches(),
+                _ => Vec::new(),
+            });
+            let found = &matches[matches.len() - 1];
             let step = match *word {
-                SentenceWord::Fixed(text) => {
+                SentenceWord::Fixed(text) | SentenceWord::Chosen { text, .. } => {
                     let context = self.context_after(text);
                     vec![best_after(&steps[steps.len() - 1], text, context, |_| 0.0)]
                 }
-                SentenceWord::Typed(text) => self.readings(text, &steps[steps.len() - 1]),
+                SentenceWord::Typed(text) => self.readings(text, found, &steps[steps.len() - 1]),
             };
             steps.push(step);
         }
@@ -60,19 +69,17 @@ impl Engine {
             position = reading.previous;
         }
         texts.reverse();
-        texts
+        self.advised(before, words, &matches, texts)
     }
 
-    fn readings(self: &Arc<Self>, typed: &str, before: &[Reading]) -> Vec<Reading> {
-        let composition = Composition::of(self, typed);
-        let mut matches: Vec<(f32, Match)> = composition
-            .matches()
-            .into_iter()
+    fn readings(&self, typed: &str, matches: &[Match], before: &[Reading]) -> Vec<Reading> {
+        let mut matches: Vec<(f32, &Match)> = matches
+            .iter()
             .map(|found| {
                 // Good after at least one possible word before.
                 let contexts = before.iter().map(|reading| reading.context);
                 let cost = contexts
-                    .map(|context| self.cost_after(context, &found))
+                    .map(|context| self.cost_after(context, found))
                     .fold(f32::INFINITY, f32::min);
                 (cost, found)
             })
