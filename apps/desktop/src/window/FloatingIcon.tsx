@@ -21,6 +21,8 @@ interface Props {
   corner: Corner;
   /** Shows a dot, so that the user does not forget unfinished text. */
   hasText: boolean;
+  /** Shows a small arrow, because a newer Niyeay is ready. */
+  hasUpdate: boolean;
   /** Moves once. */
   motion: IconMotion | null;
   onMotionEnd: () => void;
@@ -40,6 +42,7 @@ export function FloatingIcon({
   isOpen,
   corner,
   hasText,
+  hasUpdate,
   motion,
   onMotionEnd,
   onToggle,
@@ -50,7 +53,13 @@ export function FloatingIcon({
 }: Props) {
   const { t } = useTexts();
   const hasDot = hasText && !isOpen;
-  const label = t(isOpen ? "Close Niyeay" : "Open Niyeay");
+  const hasArrow = hasUpdate && !isOpen;
+  const action = t(isOpen ? "Close Niyeay" : "Open Niyeay");
+  const label = hasDot
+    ? t("{action}, has unfinished text", { action })
+    : hasArrow
+      ? t("{action}, a newer version is ready", { action })
+      : action;
   const press = useRef<{ at: Point; isDrag: boolean } | null>(null);
 
   const onPointerMove = ({ clientX, clientY }: PointerEvent) => {
@@ -68,7 +77,7 @@ export function FloatingIcon({
   return (
     <button
       type="button"
-      aria-label={hasDot ? t("{action}, has unfinished text", { action: label }) : label}
+      aria-label={label}
       aria-expanded={isOpen}
       // Keeps the caret in the text.
       onMouseDown={(event) => event.preventDefault()}
@@ -106,6 +115,17 @@ export function FloatingIcon({
       <NiyeaySymbol className="size-6.5" />
       {hasDot && (
         <span className="absolute -right-1 -top-1 size-3 rounded-full border-[3px] border-accent bg-on-accent" />
+      )}
+      {hasArrow && (
+        <svg
+          viewBox="0 0 16 16"
+          className="absolute -bottom-1 -right-1 size-4.5 rounded-full border-2 border-accent bg-on-accent fill-none stroke-accent stroke-[2.25]"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M8 3.5v8.5M4.5 8.75 8 12.25l3.5-3.5" />
+        </svg>
       )}
     </button>
   );

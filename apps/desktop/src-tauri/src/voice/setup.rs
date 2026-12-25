@@ -60,6 +60,10 @@ impl Installer {
         lock(&self.state).clone()
     }
 
+    pub fn is_busy(&self) -> bool {
+        lock(&self.state).stage != Stage::Idle
+    }
+
     /// Returns false if it already runs.
     fn begin(&self) -> bool {
         let mut state = lock(&self.state);

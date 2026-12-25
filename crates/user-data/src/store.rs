@@ -108,6 +108,7 @@ mod tests {
             convert_shortcut: "Ctrl+Shift+L".to_owned(),
             convert_in_box: false,
             welcomed: true,
+            check_updates: false,
         };
         {
             let mut store = Store::open(&path).unwrap();

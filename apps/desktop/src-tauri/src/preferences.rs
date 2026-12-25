@@ -7,7 +7,7 @@ use tauri::{AppHandle, Emitter};
 use crate::{
     autostart, insertion, picks,
     shortcuts::{self, Action},
-    tray, user_data, voice,
+    tray, updates, user_data, voice,
 };
 
 /// Sent to the pages with the new [`Preferences`].
@@ -45,6 +45,10 @@ pub struct Preferences {
     convert_in_box: bool,
     /// The user has seen the guide for new users, or skipped it.
     welcomed: bool,
+    /// Look for a newer version once a day.
+    check_updates: bool,
+    /// False if this copy of Niyeay cannot update itself.
+    can_update: bool,
 }
 
 /// Uses the saved settings when Niyeay starts. Problems must not stop it.
@@ -62,6 +66,11 @@ pub fn language(app: &AppHandle) -> Language {
     user_data::with(app, |store| store.settings())
         .map(|settings| settings.language)
         .unwrap_or_default()
+}
+
+/// Whether Niyeay may look for a newer version by itself.
+pub fn checks_updates(app: &AppHandle) -> bool {
+    user_data::with(app, |store| store.settings()).is_ok_and(|settings| settings.check_updates)
 }
 
 fn window_theme(theme: Theme) -> Option<tauri::Theme> {
@@ -95,6 +104,8 @@ fn current(app: &AppHandle) -> Result<Preferences, String> {
         convert_shortcut_taken,
         convert_in_box: settings.convert_in_box,
         welcomed: settings.welcomed,
+        check_updates: settings.check_updates,
+        can_update: updates::is_possible(app),
     })
 }
 
@@ -260,6 +271,16 @@ pub fn set_start_with_windows(on: bool, app: AppHandle) -> Result<Preferences, S
 )]
 pub fn set_welcomed(on: bool, app: AppHandle) -> Result<Preferences, String> {
     save(&app, |settings| settings.welcomed = on)?;
+    announce(&app)
+}
+
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_check_updates(on: bool, app: AppHandle) -> Result<Preferences, String> {
+    save(&app, |settings| settings.check_updates = on)?;
     announce(&app)
 }
 

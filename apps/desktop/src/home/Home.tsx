@@ -9,6 +9,7 @@ import { MyWordsPage } from "./MyWordsPage";
 import { Sidebar } from "./Sidebar";
 import type { PageName } from "./Sidebar";
 import { TypingPage } from "./TypingPage";
+import { UpdateNotice } from "./UpdateNotice";
 import { VoicePage } from "./VoicePage";
 import { WindowBar } from "./WindowBar";
 
@@ -46,11 +47,13 @@ export function Home() {
       </WindowBar>
       <div className="flex min-h-0 flex-1">
         <Sidebar page={page} onSelect={setPage} />
-        <div className="min-w-0 flex-1 overflow-hidden rounded-tl-2xl border-l border-t border-line bg-surface">
+        <div className="relative min-w-0 flex-1 overflow-hidden rounded-tl-2xl border-l border-t border-line bg-surface">
+          <UpdateNotice />
           <main
             key={page}
             // The hidden texts for screen readers would otherwise make the window scroll.
-            className="relative h-full animate-fade overflow-y-auto motion-reduce:animate-none"
+            // The end of the page can be scrolled out from under the notification.
+            className="relative h-full animate-fade overflow-y-auto motion-reduce:animate-none peer-data-shown:pb-36"
           >
             <Page />
           </main>

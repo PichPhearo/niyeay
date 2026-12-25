@@ -57,7 +57,7 @@ You can change the three `Ctrl+Alt` shortcuts in the settings. Click a converted
 
 - What you type and say stays on your computer. Niyeay has no account and no server.
 - Recordings are never saved.
-- The internet is used only when you download voice typing or open a link.
+- The internet is used only when you download voice typing, open a link, or update Niyeay. Once a day, Niyeay asks GitHub for the newest version number. You can turn this off in the settings.
 
 ## What you need
 

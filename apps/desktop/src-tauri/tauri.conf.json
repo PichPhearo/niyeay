@@ -44,6 +44,13 @@
       "devCsp": null
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNFNjUyNEM1QUY5RUEwNkIKUldScm9KNnZ4U1JsUHVOWWw4c1dGcS9xK0tTanR5ZCt5dTR2S1RUeUFDU0w2VFpwMUVWSGVuWEIK",
+      "endpoints": ["https://github.com/PichPhearo/niyeay/releases/latest/download/latest.json"],
+      "requireSignedVersion": true
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["nsis"],

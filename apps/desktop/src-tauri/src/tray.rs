@@ -8,13 +8,14 @@ use tauri::{
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 
-use crate::{home_window, insertion, voice::Voice, window_mode};
+use crate::{home_window, insertion, preferences, updates::Updates, voice::Voice, window_mode};
 
 const TRAY: &str = "main";
 const OPEN: &str = "open";
 const SETTINGS: &str = "settings";
 const TOGGLE: &str = "toggle";
 const QUIT: &str = "quit";
+const UPDATE: &str = "update";
 
 fn menu(app: &AppHandle, language: Language) -> tauri::Result<Menu<Wry>> {
     let [open, settings, toggle, quit] = match language {
@@ -23,7 +24,7 @@ fn menu(app: &AppHandle, language: Language) -> tauri::Result<Menu<Wry>> {
     };
     let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
     let line = || PredefinedMenuItem::separator(app);
-    Menu::with_items(
+    let menu = Menu::with_items(
         app,
         &[
             &item(OPEN, open)?,
@@ -33,7 +34,23 @@ fn menu(app: &AppHandle, language: Language) -> tauri::Result<Menu<Wry>> {
             &line()?,
             &item(QUIT, quit)?,
         ],
-    )
+    )?;
+    // For users who seldom open the main window.
+    if let Some(version) = app.state::<Updates>().version() {
+        let update = match language {
+            Language::English => format!("Update to {version}"),
+            Language::Khmer => format!("ដំឡើងកំណែថ្មី {version}"),
+        };
+        menu.prepend_items(&[&item(UPDATE, &update)?, &line()?])?;
+    }
+    Ok(menu)
+}
+
+/// Shows or removes the item for a newer version.
+pub fn refresh(app: &AppHandle) {
+    if let Err(error) = set_language(app, preferences::language(app)) {
+        eprintln!("The tray menu could not be changed: {error}");
+    }
 }
 
 /// Without a tray symbol nothing happens.
@@ -69,7 +86,8 @@ pub fn create(app: &AppHandle, language: Language) -> tauri::Result<()> {
 
 fn on_menu_event(app: &AppHandle, event: MenuEvent) {
     match event.id().as_ref() {
-        OPEN => home_window::open(app),
+        // The main window shows the update and asks before it installs it.
+        OPEN | UPDATE => home_window::open(app),
         SETTINGS => home_window::open_settings(app),
         TOGGLE => with_window(app, window_mode::toggle),
         QUIT => app.exit(0),

@@ -12,6 +12,8 @@ const ORIGIN = [
 interface Props {
   isShown: boolean;
   corner: Corner;
+  /** A newer Niyeay, which the main window offers. */
+  newVersion: string | null;
   /** Opens the main window. */
   onOpen: () => void;
   onHide: () => void;
@@ -19,7 +21,7 @@ interface Props {
 }
 
 /** The menu of the floating icon. It opens beside the icon. */
-export function IconMenu({ isShown, corner, onOpen, onHide, onClose }: Props) {
+export function IconMenu({ isShown, corner, newVersion, onOpen, onHide, onClose }: Props) {
   const { t } = useTexts();
   const menu = useRef<HTMLDivElement>(null);
 
@@ -69,6 +71,11 @@ export function IconMenu({ isShown, corner, onOpen, onHide, onClose }: Props) {
             : "invisible scale-90 opacity-0 transition-[scale,opacity,visibility] duration-100"
         }`}
       >
+        {newVersion && (
+          <Item label={t("Update to {version}", { version: newVersion })} onClick={onOpen}>
+            <path d="M8 5v5.5M5.75 8.5 8 10.75l2.25-2.25M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12Z" />
+          </Item>
+        )}
         <Item label={t("Open Niyeay")} onClick={onOpen}>
           <path d="M4 3h8a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 4 3ZM6 3v10" />
         </Item>

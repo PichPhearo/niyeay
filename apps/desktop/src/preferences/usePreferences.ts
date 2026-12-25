@@ -33,6 +33,10 @@ export interface Preferences {
   convertInBox: boolean;
   /** The user has seen the guide for new users, or skipped it. */
   welcomed: boolean;
+  /** Look for a newer version once a day. */
+  checkUpdates: boolean;
+  /** False if this copy of Niyeay cannot update itself. */
+  canUpdate: boolean;
 }
 
 /** The commands that change something, with what they need. */
@@ -50,6 +54,7 @@ interface Changes {
   set_convert_shortcut: { shortcut: string };
   set_convert_in_box: { on: boolean };
   set_welcomed: { on: boolean };
+  set_check_updates: { on: boolean };
 }
 
 export type Change = keyof Changes;

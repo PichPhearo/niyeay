@@ -6,15 +6,15 @@ interface Props {
   onChange: (language: Language) => void;
 }
 
-/** Two large buttons. Everybody finds their own language. */
+/** Two buttons. Everybody finds their own language. */
 export function LanguageStep({ value, onChange }: Props) {
   return (
-    <div role="radiogroup" aria-labelledby="welcome-title" className="grid w-full max-w-sm grid-cols-2 gap-3">
+    <div role="radiogroup" aria-labelledby="welcome-title" className="grid grid-cols-2 gap-2">
       {LANGUAGES.map(([language, name]) => (
         <label
           key={language}
           lang={language}
-          className="flex h-14 cursor-pointer select-none items-center justify-center rounded-xl text-base font-medium ring-1 ring-line transition-colors hover:bg-hover has-checked:bg-accent has-checked:text-on-accent has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent motion-reduce:transition-none"
+          className="flex h-9 w-28 cursor-pointer select-none items-center justify-center rounded-lg text-sm font-medium ring-1 ring-line transition-colors hover:bg-hover has-checked:bg-accent has-checked:text-on-accent has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent motion-reduce:transition-none"
         >
           <input
             type="radio"

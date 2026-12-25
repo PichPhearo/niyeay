@@ -14,6 +14,7 @@ mod shortcut;
 mod shortcuts;
 mod suggestions;
 mod tray;
+mod updates;
 mod user_data;
 mod voice;
 mod window_mode;
@@ -25,6 +26,7 @@ use selection::Converting;
 use shortcuts::Shortcuts;
 use suggestions::Suggestions;
 use tauri::Manager;
+use updates::Updates;
 use user_data::UserData;
 use voice::{Voice, setup::Installer};
 use window_mode::WindowMode;
@@ -46,6 +48,8 @@ pub fn run() {
         .manage(Converting::default())
         .manage(Voice::default())
         .manage(Installer::default())
+        .manage(Updates::default())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(shortcuts::plugin())
         .on_window_event(tray::on_window_event)
         .setup(|app| {
@@ -65,6 +69,7 @@ pub fn run() {
             if autostart::is_opened_by_user() {
                 home_window::open(app.handle());
             }
+            updates::keep_looking(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -107,6 +112,11 @@ pub fn run() {
             preferences::set_start_with_windows,
             preferences::set_microphone,
             preferences::set_welcomed,
+            preferences::set_check_updates,
+            updates::update_state,
+            updates::check_for_update,
+            updates::install_update,
+            updates::postpone_update,
             own_words::own_words,
             own_words::save_own_word,
             own_words::delete_own_word,

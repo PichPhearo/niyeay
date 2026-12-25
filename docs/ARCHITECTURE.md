@@ -85,6 +85,7 @@ Not built yet: the compiled dictionary file.
 - `preferences.rs` saves each change and sends it to both windows. Tauri sets the light or dark theme, and `styles.css` follows it.
 - `autostart.rs` writes the usual `Run` entry of Windows. Development builds cannot start with Windows, because they need the development server.
 - The pages, the typing box and the tray menu are in English or Khmer. `src/language/khmer.ts` has every text with its Khmer one. The English text is the key, so the code stays easy to read and a missing translation does not compile. Rust sends its messages in English, and the pages translate them. A test finds translations of messages that no longer exist. Rust itself only knows the few texts that are not on a page: the tray menu and the file dialogs.
+- `updates.rs` looks for a newer version once a day, if the setting `check updates` allows it. The main window then offers it in a notification (`UpdateNotice.tsx`). The floating icon shows a small arrow, and its menu and the tray menu have an item that opens the main window. Only a click installs it. See [ADR 14](ADR/0014-updates.md).
 - Settings that need an explanation have a help button (`Help.tsx`) with one or two small films (`home/films`). They are not videos: `Film.tsx` goes through a list of steps and draws each one with the real parts of the typing box, so they look like the app. The suggestions in `words.ts` came from the engine.
 - For the shortcut and for inserting text, the main window counts as another program. The user can fill its fields with the typing box.
 

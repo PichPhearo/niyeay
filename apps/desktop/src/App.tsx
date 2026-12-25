@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { useUpdate } from "./home/useUpdate";
 import { useTexts } from "./language/LanguageProvider";
 import { usePreferences } from "./preferences/usePreferences";
 import { SUGGESTIONS_ID, SuggestionPanel, optionId } from "./typing/SuggestionPanel";
@@ -22,6 +23,8 @@ import { useWindowForm } from "./window/useWindowForm";
 export default function App() {
   const { t, message } = useTexts();
   const { preferences } = usePreferences();
+  const { update } = useUpdate();
+  const newVersion = update?.version ?? null;
   const typing = useTyping(preferences?.khmerNumbers ?? false);
   const { textarea, panel, choose, finish, clear } = typing;
   const isOpen = panel.suggestions.length > 0;
@@ -184,6 +187,7 @@ export default function App() {
         isOpen={isBoxShown}
         corner={corner}
         hasText={typing.hasText}
+        hasUpdate={newVersion !== null && !update?.isPostponed}
         motion={selection.motion ?? (isIcon && hasDelivered ? "delivered" : null)}
         onMotionEnd={() => {
           selection.clear();
@@ -206,6 +210,7 @@ export default function App() {
       <IconMenu
         isShown={isMenuShown}
         corner={corner}
+        newVersion={newVersion}
         onOpen={() => {
           run("open_home");
           if (menuOver === "icon") {

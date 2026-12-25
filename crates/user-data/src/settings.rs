@@ -14,6 +14,7 @@ const KHMER_NUMBERS: &str = "khmer numbers";
 const CONVERT_SHORTCUT: &str = "convert shortcut";
 const CONVERT_IN_BOX: &str = "convert in box";
 const WELCOMED: &str = "welcomed";
+const CHECK_UPDATES: &str = "check updates";
 
 /// The language of the menus and pages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -94,6 +95,8 @@ pub struct Settings {
     pub convert_in_box: bool,
     /// The user has seen the guide for new users, or skipped it.
     pub welcomed: bool,
+    /// Look for a newer version once a day.
+    pub check_updates: bool,
 }
 
 impl Default for Settings {
@@ -111,6 +114,7 @@ impl Default for Settings {
             convert_shortcut: "Ctrl+Alt+L".to_owned(),
             convert_in_box: true,
             welcomed: false,
+            check_updates: true,
         }
     }
 }
@@ -142,6 +146,9 @@ impl Store {
                     settings.convert_in_box = value.parse().unwrap_or(settings.convert_in_box);
                 }
                 WELCOMED => settings.welcomed = value.parse().unwrap_or(settings.welcomed),
+                CHECK_UPDATES => {
+                    settings.check_updates = value.parse().unwrap_or(settings.check_updates);
+                }
                 HOLD_TO_TALK => {
                     settings.hold_to_talk = value.parse().unwrap_or(settings.hold_to_talk);
                 }
@@ -178,6 +185,7 @@ impl Store {
             (CONVERT_SHORTCUT, &settings.convert_shortcut),
             (CONVERT_IN_BOX, name_of(settings.convert_in_box)),
             (WELCOMED, name_of(settings.welcomed)),
+            (CHECK_UPDATES, name_of(settings.check_updates)),
         ] {
             change.execute(
                 "INSERT INTO settings (name, value) VALUES (?1, ?2)

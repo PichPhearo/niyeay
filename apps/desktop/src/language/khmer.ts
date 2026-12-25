@@ -25,23 +25,23 @@ export const KHMER = {
   "Welcome to Niyeay": "សូមស្វាគមន៍មកកាន់ Niyeay",
   "Type with Latin letters": "វាយដោយអក្សរឡាតាំង",
   "Press these keys in any app and type the way you chat. Then press Ctrl+Enter to put the Khmer text into the app.":
-    "ចុចគ្រាប់ទាំងនេះក្នុងកម្មវិធីណាក៏បាន រួចវាយដូចពេលឆាត។ បន្ទាប់មកចុច Ctrl+Enter ដើម្បីបញ្ចូលអក្សរខ្មែរ។",
+    "ចុច Key ទាំងនេះក្នុងកម្មវិធីណាក៏បាន រួចវាយដូចពេលឆាត។ បន្ទាប់មកចុច Ctrl+Enter ដើម្បីបញ្ចូលអក្សរខ្មែរ។",
   "Convert what you already typed": "ប្ដូរអត្ថបទដែលបានវាយរួច",
   "Select the text in any app and press these keys. It turns into Khmer.":
-    "ជ្រើសអត្ថបទក្នុងកម្មវិធីណាក៏បាន រួចចុចគ្រាប់ទាំងនេះ។ វានឹងប្ដូរទៅជាអក្សរខ្មែរ។",
+    "ជ្រើសអត្ថបទក្នុងកម្មវិធីណាក៏បាន រួចចុច Key ទាំងនេះ។ វានឹងប្ដូរទៅជាអក្សរខ្មែរ។",
   "Speak instead of typing": "និយាយជំនួសការវាយ",
   "Press these keys and speak Khmer. Press them again, and Niyeay writes what you said.":
-    "ចុចគ្រាប់ទាំងនេះ ហើយនិយាយភាសាខ្មែរ។ ចុចម្ដងទៀត នោះ Niyeay នឹងសរសេរអ្វីដែលអ្នកបាននិយាយ។",
+    "ចុច Key ទាំងនេះ ហើយនិយាយភាសាខ្មែរ។ ចុចម្ដងទៀត នោះ Niyeay នឹងសរសេរអ្វីដែលអ្នកបាននិយាយ។",
   "Hold these keys and speak Khmer. Let go, and Niyeay writes what you said.":
-    "ចុចគ្រាប់ទាំងនេះឱ្យជាប់ ហើយនិយាយភាសាខ្មែរ។ ពេលលែងដៃ Niyeay នឹងសរសេរអ្វីដែលអ្នកបាននិយាយ។",
+    "ចុច Key ទាំងនេះឱ្យជាប់ ហើយនិយាយភាសាខ្មែរ។ ពេលលែងដៃ Niyeay នឹងសរសេរអ្វីដែលអ្នកបាននិយាយ។",
   "First, download {size} once on the page “Voice”.": "ដំបូងត្រូវទាញយកម្ដង ទំហំ {size} នៅទំព័រ «សំឡេង»។",
   "You are ready": "រួចរាល់ហើយ",
   "Click the Niyeay icon on your screen at any time, or use these keys. If you close this window, Niyeay stays near the clock.":
-    "ចុចរូប Niyeay នៅលើអេក្រង់ពេលណាក៏បាន ឬប្រើគ្រាប់ចុចទាំងនេះ។ បើបិទផ្ទាំងនេះ Niyeay នៅតែមាននៅជិតនាឡិកា។",
+    "ចុចរូប Niyeay នៅលើអេក្រង់ពេលណាក៏បាន ឬប្រើ Key ទាំងនេះ។ បើបិទផ្ទាំងនេះ Niyeay នៅតែមាននៅលើ Laptop។",
   "Open the typing box": "បើកប្រអប់វាយអក្សរ",
   "Start speaking": "ចាប់ផ្ដើមនិយាយ",
   "Another app already uses these keys. Choose others on the page “{page}”.":
-    "កម្មវិធីផ្សេងកំពុងប្រើគ្រាប់ចុចនេះ។ សូមជ្រើសគ្រាប់ចុចផ្សេង នៅទំព័រ «{page}»។",
+    "កម្មវិធីផ្សេងកំពុងប្រើ Key នេះ។ សូមជ្រើស Key ផ្សេង នៅទំព័រ «{page}»។",
   "Skip": "រំលង",
   "Back": "ថយក្រោយ",
   "Next": "បន្ទាប់",
@@ -65,15 +65,31 @@ export const KHMER = {
   "Sound effects": "សំឡេងជូនដំណឹង",
   "Short sounds when voice typing starts and stops.":
     "សំឡេងខ្លីៗ ពេលចាប់ផ្ដើម និងឈប់វាយដោយសំឡេង។",
+  "Look for updates": "រកមើលកំណែថ្មី",
+  "Once a day, Niyeay asks GitHub for the newest version number. Nothing you type is sent, and nothing is installed without your click.":
+    "មួយថ្ងៃម្ដង Niyeay សួរ GitHub រកលេខកំណែថ្មីបំផុត។ អ្វីដែលអ្នកវាយមិនត្រូវបានផ្ញើទេ ហើយគ្មានអ្វីត្រូវបានដំឡើង បើអ្នកមិនចុចយល់ព្រមទេ។",
+
+  // Updates
+  "Update": "Update",
+  "Niyeay {version} is ready": "មាន Niyeay {version} ថ្មីហើយ",
+  "Niyeay closes for a moment and opens again. Your words and settings stay.":
+    "Niyeay នឹងបិទបន្តិច រួចបើកមកវិញ។ ពាក្យ និងការកំណត់របស់អ្នកនៅដដែល។",
+  "Downloading…": "កំពុងទាញយក…",
+  "Later": "ពេលក្រោយ",
+  "Update to {version}": "ដំឡើងកំណែថ្មី {version}",
+  "{action}, a newer version is ready": "{action} មានកំណែថ្មីហើយ",
+  "Check for updates": "ពិនិត្យរកកំណែថ្មី",
+  "Checking…": "កំពុងពិនិត្យ…",
+  "You have the newest version.": "អ្នកកំពុងប្រើកំណែថ្មីបំផុត។",
 
   // Typing
-  "Keyboard shortcut": "គ្រាប់ចុចផ្លូវកាត់",
+  "Keyboard shortcut": "Key ផ្លូវកាត់",
   "Opens the typing box from any app.": "បើកប្រអប់វាយអក្សរ ពីកម្មវិធីណាក៏បាន។",
   "Another app already uses this shortcut. Choose another one.":
-    "កម្មវិធីផ្សេងកំពុងប្រើគ្រាប់ចុចនេះ។ សូមជ្រើសគ្រាប់ចុចផ្សេង។",
+    "កម្មវិធីផ្សេងកំពុងប្រើ Key នេះ។ សូមជ្រើស Key ផ្សេង។",
   "Convert selected text": "ប្ដូរអត្ថបទដែលបានជ្រើស",
   "Select what you typed in any app, then press these keys to turn it into Khmer. The icon shakes if it did not work.":
-    "ជ្រើសអត្ថបទដែលអ្នកបានវាយក្នុងកម្មវិធីណាក៏បាន រួចចុចគ្រាប់ទាំងនេះ ដើម្បីប្ដូរវាទៅជាអក្សរខ្មែរ។ រូបតំណាងនឹងញ័រ បើប្ដូរមិនបាន។",
+    "ជ្រើសអត្ថបទដែលអ្នកបានវាយក្នុងកម្មវិធីណាក៏បាន រួចចុច Key ទាំងនេះ ដើម្បីប្ដូរវាទៅជាអក្សរខ្មែរ។ រូបតំណាងនឹងញ័រ បើប្ដូរមិនបាន។",
   "Converted text": "អត្ថបទដែលបានប្ដូរ",
   "Check it in the typing box before you insert it, or replace the selected text at once.":
     "ពិនិត្យវាក្នុងប្រអប់វាយអក្សរមុននឹងបញ្ចូល ឬជំនួសអត្ថបទដែលបានជ្រើសភ្លាមៗ។",
@@ -88,7 +104,7 @@ export const KHMER = {
   "Forgotten": "បានលុបហើយ",
   "Forget all": "លុបទាំងអស់",
   "Forget…": "លុប…",
-  "Press the new keys…": "ចុចគ្រាប់ចុចថ្មី…",
+  "Press the new keys…": "ចុច Key ថ្មី…",
 
   // Voice
   "Voice typing": "ការវាយដោយសំឡេង",
@@ -102,13 +118,13 @@ export const KHMER = {
   "Windows default": "លំនាំដើមរបស់ Windows",
   "Your microphone": "មីក្រូហ្វូនរបស់អ្នក",
   "Not connected": "មិនបានភ្ជាប់",
-  "Talk shortcut": "គ្រាប់ចុចសម្រាប់និយាយ",
+  "Talk shortcut": "Key សម្រាប់និយាយ",
   "Start speaking from any app.": "ចាប់ផ្ដើមនិយាយ ពីកម្មវិធីណាក៏បាន។",
   "This shortcut is already in use. Choose another one.":
-    "គ្រាប់ចុចនេះមានគេប្រើហើយ។ សូមជ្រើសគ្រាប់ចុចផ្សេង។",
-  "How the shortcut works": "របៀបប្រើគ្រាប់ចុច",
+    "Key នេះមានគេប្រើហើយ។ សូមជ្រើស Key ផ្សេង។",
+  "How the shortcut works": "របៀបប្រើ Key",
   "Hold the keys while you speak. Let go to write.":
-    "ចុចគ្រាប់ឱ្យជាប់ពេលកំពុងនិយាយ។ លែងដៃដើម្បីសរសេរ។",
+    "ចុច Key ឱ្យជាប់ពេលកំពុងនិយាយ។ លែងដៃដើម្បីសរសេរ។",
   "Press once to speak. Press again to write.":
     "ចុចម្ដងដើម្បីនិយាយ។ ចុចម្ដងទៀតដើម្បីសរសេរ។",
   "Press to talk": "ចុចម្ដង",
@@ -238,7 +254,7 @@ export const KHMER = {
     "លឿនជាង។ វាប្ដូរភ្លាមៗ ដោយយកជម្រើសទីមួយនៃពាក្យនីមួយៗ។",
   "First select the text": "ជ្រើសអត្ថបទសិន",
   "Then press the keys. The icon jumps when the Khmer text is in your app.":
-    "រួចចុចគ្រាប់ចុច។ រូបតំណាងលោត ពេលអត្ថបទខ្មែរចូលក្នុងកម្មវិធីរបស់អ្នក។",
+    "រួចចុច Key។ រូបតំណាងលោត ពេលអត្ថបទខ្មែរចូលក្នុងកម្មវិធីរបស់អ្នក។",
   "Nothing is selected": "មិនបានជ្រើសអត្ថបទ",
   "The icon shakes, and your text stays as it is.":
     "រូបតំណាងញ័រ ហើយអត្ថបទរបស់អ្នកនៅដដែល។",
@@ -258,7 +274,7 @@ export const KHMER = {
   "Press once and speak. Press again when you have finished.":
     "ចុចម្ដង រួចនិយាយ។ ចុចម្ដងទៀតពេលនិយាយចប់។",
   "Keep the keys down while you speak. Let go when you have finished.":
-    "ចុចគ្រាប់ឱ្យជាប់ពេលកំពុងនិយាយ។ លែងដៃពេលនិយាយចប់។",
+    "ចុច Key ឱ្យជាប់ពេលកំពុងនិយាយ។ លែងដៃពេលនិយាយចប់។",
   "Which microphone listens": "មីក្រូហ្វូនណាដែលស្ដាប់",
   "Choose the one that you speak into. Windows default follows the settings of Windows.":
     "ជ្រើសមីក្រូហ្វូនដែលអ្នកនិយាយ។ «លំនាំដើម» ប្រើតាមការកំណត់របស់ Windows។",
@@ -285,9 +301,9 @@ export const KHMER = {
  */
 export const KHMER_MESSAGES = {
   // Shortcuts
-  "This key cannot be used in a shortcut.": "គ្រាប់ចុចនេះមិនអាចប្រើជាផ្លូវកាត់បានទេ។",
+  "This key cannot be used in a shortcut.": "Key នេះមិនអាចប្រើជាផ្លូវកាត់បានទេ។",
   "Hold two of Ctrl, Alt and Shift, and press one more key.":
-    "ចុចពីរក្នុងចំណោម Ctrl, Alt និង Shift ឱ្យជាប់ រួចចុចគ្រាប់មួយទៀត។",
+    "ចុចពីរក្នុងចំណោម Ctrl, Alt និង Shift ឱ្យជាប់ រួចចុច Key មួយទៀត។",
   "Niyeay already uses {label} for something else.": "Niyeay កំពុងប្រើ {label} សម្រាប់មុខងារផ្សេង។",
   "Another app already uses {label}.": "កម្មវិធីផ្សេងកំពុងប្រើ {label}។",
 
@@ -296,7 +312,7 @@ export const KHMER_MESSAGES = {
     "ដំបូង ចុចកន្លែងដែលអ្នកចង់វាយ រួចបើក Niyeay។",
   "The other window was closed. Your text is copied.":
     "ផ្ទាំងផ្សេងត្រូវបានបិទ។ អត្ថបទរបស់អ្នកបានចម្លងទុកហើយ។",
-  "Let go of the keys and try again.": "លែងដៃពីគ្រាប់ចុច រួចព្យាយាមម្ដងទៀត។",
+  "Let go of the keys and try again.": "លែងដៃពី Key រួចព្យាយាមម្ដងទៀត។",
   "Nothing was inserted, because you left Niyeay.":
     "មិនបានបញ្ចូលអ្វីទេ ព្រោះអ្នកបានចាកចេញពី Niyeay។",
   "The other window did not open. Your text is copied: press Ctrl+V there.":
@@ -350,7 +366,7 @@ export const KHMER_MESSAGES = {
 
   // Speaking
   "No speech was heard.": "ស្ដាប់មិនឮសំឡេងនិយាយទេ។",
-  "Hold the keys until you have finished speaking.": "ចុចគ្រាប់ឱ្យជាប់រហូតដល់អ្នកនិយាយចប់។",
+  "Hold the keys until you have finished speaking.": "ចុច Key ឱ្យជាប់រហូតដល់អ្នកនិយាយចប់។",
   "No microphone was found.": "រកមិនឃើញមីក្រូហ្វូនទេ។",
   "Windows does not let Niyeay use the microphone. Allow it in Settings, Privacy.":
     "Windows មិនអនុញ្ញាតឱ្យ Niyeay ប្រើមីក្រូហ្វូនទេ។ សូមអនុញ្ញាតក្នុង Settings, Privacy។",
@@ -367,6 +383,18 @@ export const KHMER_MESSAGES = {
     "ការវាយដោយសំឡេងចំណាយពេលយូរពេក ហើយត្រូវបានបញ្ឈប់។",
   "Voice typing did not work. Please try again.":
     "ការវាយដោយសំឡេងមិនបានសម្រេចទេ។ សូមព្យាយាមម្ដងទៀត។",
+
+  // Updates
+  "Niyeay could not look for a newer version. Check the internet and try again.":
+    "Niyeay រកមើលកំណែថ្មីមិនបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្ដងទៀត។",
+  "Niyeay could not look for a newer version: {error}": "Niyeay រកមើលកំណែថ្មីមិនបានទេ៖ {error}",
+  "The update could not be downloaded. Check the internet and try again.":
+    "ទាញយកកំណែថ្មីមិនបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្ដងទៀត។",
+  "The update is damaged or does not come from Niyeay, so it was not installed.":
+    "ឯកសារកំណែថ្មីខូច ឬមិនមែនមកពី Niyeay ដូច្នេះមិនបានដំឡើងវាទេ។",
+  "The update could not be installed: {error}": "ដំឡើងកំណែថ្មីមិនបានទេ៖ {error}",
+  "This copy of Niyeay cannot update itself.": "Niyeay នេះមិនអាចដំឡើងកំណែថ្មីដោយខ្លួនឯងបានទេ។",
+  "There is no newer version.": "គ្មានកំណែថ្មីជាងនេះទេ។",
 
   // Installing the voice model
   "Voice typing is not available for this computer.":

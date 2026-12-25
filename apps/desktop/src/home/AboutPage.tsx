@@ -9,6 +9,7 @@ import { NiyeaySymbol } from "../window/NiyeaySymbol";
 import { Disclosure } from "./Disclosure";
 import { ExternalLink } from "./ExternalLink";
 import { Page } from "./Page";
+import { UpdateCheck } from "./UpdateCheck";
 import { noticesFrom } from "./notices";
 import { VOICE_MODEL } from "./voiceModel";
 
@@ -21,7 +22,7 @@ interface Licenses {
 
 export function AboutPage() {
   const { t } = useTexts();
-  const { change } = usePreferences();
+  const { preferences, change } = usePreferences();
   const [version, setVersion] = useState("");
   const [licenses, setLicenses] = useState<Licenses | null>(null);
 
@@ -39,6 +40,11 @@ export function AboutPage() {
           <p className="select-text text-muted">{version && t("Version {version}", { version })}</p>
         </div>
       </div>
+      {preferences?.canUpdate && (
+        <div className="mt-4">
+          <UpdateCheck />
+        </div>
+      )}
       <div className="mt-6 flex max-w-prose flex-col gap-3 leading-6">
         <p>{t("Niyeay helps you type Khmer with Latin letters and with your voice.")}</p>
         <p className="text-muted">

@@ -89,6 +89,23 @@ export function GeneralPage() {
               }}
             />
           </SettingRow>
+          <SettingRow
+            id="updates"
+            title={t("Look for updates")}
+            description={
+              preferences.canUpdate
+                ? t("Once a day, Niyeay asks GitHub for the newest version number. Nothing you type is sent, and nothing is installed without your click.")
+                : t("Only works in an installed copy of Niyeay, not in a development build.")
+            }
+            error={errorOf("set_check_updates")}
+          >
+            <Switch
+              id="updates"
+              isOn={preferences.canUpdate && preferences.checkUpdates}
+              disabled={!preferences.canUpdate}
+              onChange={(on) => void change("set_check_updates", { on })}
+            />
+          </SettingRow>
         </>
       )}
     </Page>
