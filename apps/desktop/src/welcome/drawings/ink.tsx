@@ -2,8 +2,8 @@ import { useId } from "react";
 import type { ReactNode } from "react";
 
 /**
- * The pen of the drawings. They have the same style as those of the website, in
- * `niyeay-website/src/drawings`: one thick line, black and white, no greys.
+ * The pen of the drawings. They have the same style as those of the website: one
+ * thick line, black and white, no greys.
  */
 export const INK = "#141414";
 const LINE = 4;
