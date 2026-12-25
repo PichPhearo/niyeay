@@ -21,7 +21,7 @@ Many people type Khmer in chats with Latin letters, like `knhom tv psar`. Niyeay
 
 ## What it can do
 
-- **Type the way you chat.** Niyeay knows 26,586 Khmer words and accepts different spellings of the same word. A small AI model inside the app reads the whole sentence, and English words stay English. It works offline on a normal processor, and you can turn it off.
+- **Type the way you chat.** Niyeay knows 26,587 Khmer words and accepts different spellings of the same word. A small AI model inside the app reads the whole sentence, and English words stay English. It works offline on a normal processor, and you can turn it off.
 - **Use it in any app.** Press a shortcut, type, and Niyeay puts the Khmer text into the app you were using.
 - **Convert what you already typed.** Select the Latin letters in a chat or document and press a shortcut.
 - **Speak Khmer.** Voice typing is optional. It needs one download of about 424 MB and then works offline on a normal processor.
@@ -109,7 +109,7 @@ Niyeay is built on the open work of others:
 
 អ្នកវាយ `knhom tv psar` ហើយ Niyeay សរសេរ ខ្ញុំទៅផ្សារ។ អ្នកមិនចាំបាច់រៀនក្ដារចុចខ្មែរទេ។
 
-- **វាយដូចពេលឆាត។** Niyeay ស្គាល់ពាក្យខ្មែរ 26,586 ពាក្យ ហើយទុកពាក្យអង់គ្លេសនៅដដែល។
+- **វាយដូចពេលឆាត។** Niyeay ស្គាល់ពាក្យខ្មែរ 26,587 ពាក្យ ហើយទុកពាក្យអង់គ្លេសនៅដដែល។
 - **ប្រើក្នុងកម្មវិធីណាក៏បាន។** ចុច `Ctrl+Alt+K` វាយអក្សរ រួចចុច `Ctrl+Enter` ដើម្បីបញ្ចូលអត្ថបទ។
 - **ប្ដូរអត្ថបទដែលបានវាយរួច។** ជ្រើសអត្ថបទ រួចចុច `Ctrl+Alt+L`។
 - **និយាយជំនួសការវាយ។** ចុច `Ctrl+Alt+J` ហើយនិយាយភាសាខ្មែរ។ ត្រូវទាញយកម្ដង ទំហំប្រហែល 424 MB។
