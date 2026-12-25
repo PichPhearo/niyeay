@@ -159,7 +159,7 @@ export const KHMER = {
   "AI model for voice": "ម៉ូដែល AI សម្រាប់សំឡេង",
   "License": "អាជ្ញាបណ្ណ",
   "Licenses": "អាជ្ញាបណ្ណទាំងអស់",
-  "Apache 2.0, open source": "Apache 2.0, កូដបើកចំហ",
+  "Apache 2.0, open source": "Apache 2.0, open source",
   "Loading dictionary…": "កំពុងបើកវចនានុក្រម…",
   "Sample dictionary: only {count} words": "វចនានុក្រមគំរូ៖ មានតែ {count} ពាក្យ",
   "{count} words, works offline": "{count} ពាក្យ ប្រើបានដោយគ្មានអ៊ីនធឺណិត",
