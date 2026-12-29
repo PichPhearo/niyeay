@@ -5,7 +5,10 @@
 //! same window size: the page can then animate between them, and `click_area`
 //! lets clicks beside them through.
 
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::{
+    ops::RangeInclusive,
+    sync::{Mutex, MutexGuard, PoisonError},
+};
 
 use serde::Serialize;
 use tauri::{
@@ -23,6 +26,8 @@ const BOX_SIZE: LogicalSize<f64> = LogicalSize::new(360.0, 240.0);
 const WINDOW_SIZE: LogicalSize<f64> = LogicalSize::new(360.0, 290.0);
 /// Space between the icon and the edges of the screen at first.
 const MARGIN: f64 = 8.0;
+/// Windows makes texts at most 2.25 times larger. Anything far beyond is a mistake.
+const ENLARGEMENTS: RangeInclusive<f64> = 0.5..=4.0;
 /// Sent to the page with a `WindowState`.
 const CHANGED: &str = "window-changed";
 
@@ -50,12 +55,25 @@ pub struct WindowState {
 #[derive(Default)]
 pub struct WindowMode(Mutex<Mode>);
 
-#[derive(Default)]
 struct Mode {
     form: Form,
+    /// How much larger the page is than the scale of the screen makes it. The
+    /// setting "Text size" of Windows can do that.
+    enlargement: f64,
     /// Where the icon is, or will be when the box closes.
     icon: Option<PhysicalPosition<i32>>,
     corner: Corner,
+}
+
+impl Default for Mode {
+    fn default() -> Self {
+        Self {
+            form: Form::default(),
+            enlargement: 1.0,
+            icon: None,
+            corner: Corner::default(),
+        }
+    }
 }
 
 impl WindowMode {
@@ -88,6 +106,33 @@ pub fn show_icon(window: WebviewWindow) -> Result<(), String> {
     change(&window, Form::Icon)
 }
 
+/// The page calls this at the start and when its size or scale changes. `scale`
+/// is the number of real pixels for one pixel of the page. Without the right one,
+/// a part of the box would be cut off.
+#[tauri::command]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_page_scale(scale: f64, window: WebviewWindow) -> Result<(), String> {
+    let mode = window.state::<WindowMode>();
+    let mut mode = mode.lock();
+    let fit = |mode: &mut Mode| {
+        let screen_scale = window.scale_factor()?;
+        let enlargement = enlargement(scale, screen_scale);
+        if (enlargement - mode.enlargement).abs() < 0.01 {
+            // The screen may have another scale now.
+            let sizes = sizes(screen_scale * mode.enlargement);
+            return limit_clicks(&window, mode.form, mode.corner, sizes);
+        }
+        remember_icon(&window, mode)?;
+        mode.enlargement = enlargement;
+        arrange(&window, mode, mode.form)?;
+        window.emit(CHANGED, mode.state())
+    };
+    fit(&mut mode).map_err(|error| error.to_string())
+}
+
 /// Moves the icon to the mouse, together with the box if it is open. `grab` is
 /// the point of the window that the user holds.
 ///
@@ -99,9 +144,10 @@ pub fn show_icon(window: WebviewWindow) -> Result<(), String> {
     reason = "commands own their arguments"
 )]
 pub fn move_icon(grab: LogicalPosition<f64>, window: WebviewWindow) -> Result<(), String> {
+    let enlargement = window.state::<WindowMode>().lock().enlargement;
     let move_to_mouse = || {
         let mouse = window.cursor_position()?;
-        let grab: PhysicalPosition<f64> = grab.to_physical(window.scale_factor()?);
+        let grab: PhysicalPosition<f64> = grab.to_physical(window.scale_factor()? * enlargement);
         window.set_position(PhysicalPosition::new(mouse.x - grab.x, mouse.y - grab.y))
     };
     move_to_mouse().map_err(|error: tauri::Error| error.to_string())
@@ -187,7 +233,8 @@ pub fn change(window: &WebviewWindow, form: Form) -> Result<(), String> {
 /// The user may have moved the window.
 fn remember_icon(window: &WebviewWindow, mode: &mut Mode) -> tauri::Result<()> {
     let window_position = window.outer_position()?;
-    let offset = icon_offset(mode.corner, sizes(window.scale_factor()?));
+    let scale = window.scale_factor()? * mode.enlargement;
+    let offset = icon_offset(mode.corner, sizes(scale));
     mode.icon = Some(PhysicalPosition::new(
         window_position.x + offset.x,
         window_position.y + offset.y,
@@ -198,7 +245,7 @@ fn remember_icon(window: &WebviewWindow, mode: &mut Mode) -> tauri::Result<()> {
 /// Prepares the window for the icon or the box.
 fn arrange(window: &WebviewWindow, mode: &mut Mode, form: Form) -> tauri::Result<()> {
     let (area, scale) = screen_of(window, mode.icon)?;
-    let sizes = sizes(scale);
+    let sizes = sizes(scale * mode.enlargement);
     let icon = match mode.icon {
         Some(icon) => keep_inside(area, icon, sizes.icon),
         None => {
@@ -211,15 +258,9 @@ fn arrange(window: &WebviewWindow, mode: &mut Mode, form: Form) -> tauri::Result
     let position = PhysicalPosition::new(icon.x - offset.x, icon.y - offset.y);
 
     // First, so that the icon is not seen in its old corner.
-    let icon_area = (offset, sizes.icon.cast());
-    let box_area = (box_offset(corner, sizes), sizes.typing_box.cast());
-    if form == Form::Icon {
-        click_area::limit(window, &[icon_area])?;
-    } else {
-        click_area::limit(window, &[icon_area, box_area])?;
-    }
-    if window.outer_position()? != position {
-        place(window, position)?;
+    limit_clicks(window, form, corner, sizes)?;
+    if window.outer_position()? != position || window.inner_size()? != sizes.whole {
+        place(window, position, sizes.whole)?;
     }
     // Clicking the icon must not take the focus from the other program.
     window.set_focusable(form == Form::Box)?;
@@ -232,10 +273,30 @@ fn arrange(window: &WebviewWindow, mode: &mut Mode, form: Form) -> tauri::Result
     Ok(())
 }
 
-fn place(window: &WebviewWindow, position: PhysicalPosition<i32>) -> tauri::Result<()> {
+/// Lets clicks through beside the icon and the open box. What is outside of
+/// them is not visible either.
+fn limit_clicks(
+    window: &WebviewWindow,
+    form: Form,
+    corner: Corner,
+    sizes: Sizes,
+) -> tauri::Result<()> {
+    let icon_area = (icon_offset(corner, sizes), sizes.icon.cast());
+    let box_area = (box_offset(corner, sizes), sizes.typing_box.cast());
+    match form {
+        Form::Icon => click_area::limit(window, &[icon_area]),
+        Form::Box => click_area::limit(window, &[icon_area, box_area]),
+    }
+}
+
+fn place(
+    window: &WebviewWindow,
+    position: PhysicalPosition<i32>,
+    size: PhysicalSize<u32>,
+) -> tauri::Result<()> {
     // The position first and last: another screen can have another scale.
     window.set_position(position)?;
-    window.set_size(WINDOW_SIZE)?;
+    window.set_size(size)?;
     window.set_position(position)
 }
 
@@ -252,6 +313,16 @@ fn sizes(scale: f64) -> Sizes {
         icon: ICON_SIZE.to_physical(scale),
         typing_box: BOX_SIZE.to_physical(scale),
         whole: WINDOW_SIZE.to_physical(scale),
+    }
+}
+
+/// How much larger the page is than the screen makes it.
+fn enlargement(page_scale: f64, screen_scale: f64) -> f64 {
+    let enlargement = page_scale / screen_scale;
+    if ENLARGEMENTS.contains(&enlargement) {
+        enlargement
+    } else {
+        1.0
     }
 }
 
@@ -400,6 +471,18 @@ mod tests {
         PhysicalRect {
             position: PhysicalPosition::new(x, y),
             size: PhysicalSize::new(width, height),
+        }
+    }
+
+    #[test]
+    fn a_larger_text_size_of_windows_makes_the_page_larger() {
+        let is = |page, screen, expected: f64| {
+            (enlargement(page, screen) - expected).abs() < f64::EPSILON
+        };
+        assert!(is(1.25, 1.25, 1.0));
+        assert!(is(1.5, 1.25, 1.2));
+        for nonsense in [0.0, -1.0, 100.0, f64::NAN, f64::INFINITY] {
+            assert!(is(nonsense, 1.25, 1.0), "{nonsense}");
         }
     }
 

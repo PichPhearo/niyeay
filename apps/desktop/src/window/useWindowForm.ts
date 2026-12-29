@@ -64,6 +64,20 @@ export function useWindowForm() {
     };
   }, []);
 
+  // The window must be as large as the page needs. Windows can enlarge the page
+  // more than the window, with its setting "Text size".
+  useEffect(() => {
+    const report = () => {
+      invoke("set_page_scale", { scale: devicePixelRatio }).catch((reason: unknown) =>
+        setError(String(reason)),
+      );
+    };
+    report();
+    // This also comes when only the scale changes.
+    window.addEventListener("resize", report);
+    return () => window.removeEventListener("resize", report);
+  }, []);
+
   useEffect(() => {
     if (!isShrinking) {
       return;

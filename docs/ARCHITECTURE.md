@@ -104,7 +104,7 @@ The page draws the menu of the icon (`IconMenu.tsx`). The window becomes a box f
 
 Closing the window only hides it. The tray symbol (`tray.rs`) is the place to quit. A click on it opens the main window, and its menu also shows the icon again. Starting Niyeay a second time opens the main window of the running one.
 
-`window_mode.rs` changes the window. `saved_place.rs` keeps the place of the icon in `window.json`, in the settings folder of the app. If that screen is gone, the icon moves to one that is there.
+`window_mode.rs` changes the window. The page tells it how large it is really drawn (`set_page_scale`), because the setting "Text size" of Windows can enlarge the page more than the window. Otherwise the box would be cut off. `saved_place.rs` keeps the place of the icon in `window.json`, in the settings folder of the app. If that screen is gone, the icon moves to one that is there.
 
 The icon and the box have the same window size, because Windows cannot resize a window smoothly. `click_area.rs` limits the window to the icon and the open box, so clicks beside them reach the program below. It also stops Windows from painting its title bar behind the see-through page, and keeps this window out of the taskbar and Alt+Tab. Only the main window is there. The page draws the box growing out of the icon and shrinking into it. To shrink, the page first shows the animation and then calls `show_icon`. Without animations in Windows, it changes at once.
 

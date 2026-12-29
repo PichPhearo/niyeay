@@ -79,6 +79,7 @@ pub fn run() {
             suggestions::convert_sentence,
             suggestions::dictionary_info,
             window_mode::window_state,
+            window_mode::set_page_scale,
             window_mode::show_icon,
             window_mode::drag_box,
             window_mode::move_icon,
