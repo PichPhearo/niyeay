@@ -7,6 +7,9 @@ import { Loudness } from "./loudness";
 /** Must stay below `LONGEST_SECONDS` in `recorder.rs`. */
 const LONGEST_SECONDS = 120;
 const LEVEL_EVERY_MS = 60;
+/** The microphone stays on a little longer, because people let go of the keys
+ * while they say the last word. */
+const LAST_WORD_MS = 400;
 
 type Stage = "idle" | "starting" | "recording" | "writing";
 
@@ -26,6 +29,8 @@ export function useVoice(onText: (text: string) => void, hasSounds: boolean) {
   const current = useRef<Stage>("idle");
   /** Counts the starts, because a slow microphone can be started again before it is on. */
   const starts = useRef(0);
+  /** The user has finished, but the last word is still recorded. */
+  const isEnding = useRef(false);
 
   const chime = useCallback(
     (kind: "start" | "stop") => {
@@ -76,7 +81,6 @@ export function useVoice(onText: (text: string) => void, hasSounds: boolean) {
     change("starting");
     setError(null);
     loudness.clear();
-    chime("start");
     try {
       await invoke("start_recording");
       if (thisStart !== starts.current) {
@@ -87,6 +91,8 @@ export function useVoice(onText: (text: string) => void, hasSounds: boolean) {
         await invoke("cancel_recording");
       } else {
         change("recording");
+        // Not earlier: what the user says before the microphone is on is lost.
+        chime("start");
       }
     } catch (reason) {
       if (thisStart === starts.current) {
@@ -97,7 +103,15 @@ export function useVoice(onText: (text: string) => void, hasSounds: boolean) {
   }, [change, chime, loudness]);
 
   const finish = useCallback(async () => {
-    if (current.current !== "recording") {
+    if (current.current !== "recording" || isEnding.current) {
+      return;
+    }
+    const thisStart = starts.current;
+    isEnding.current = true;
+    await new Promise((resolve) => setTimeout(resolve, LAST_WORD_MS));
+    isEnding.current = false;
+    // Cancelled in the meantime, and perhaps started again.
+    if ((current.current as Stage) !== "recording" || thisStart !== starts.current) {
       return;
     }
     change("writing");

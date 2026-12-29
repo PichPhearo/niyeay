@@ -1,6 +1,10 @@
 //! Records a microphone into memory. Nothing is written to disk.
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::{
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    thread,
+    time::{Duration, Instant},
+};
 
 use cpal::{
     Error, ErrorKind, FromSample, SampleFormat, SizedSample, Stream, StreamConfig,
@@ -14,6 +18,8 @@ use super::{VoiceError, sound};
 /// A recording can never grow past this. The page stops it earlier. Must stay
 /// below `LONGEST_SECONDS` in `audio.py`.
 const LONGEST_SECONDS: usize = 130;
+/// How long a microphone may need until it really records.
+const START_TIME: Duration = Duration::from_millis(1500);
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -73,7 +79,8 @@ struct Captured {
 }
 
 impl Recording {
-    /// `microphone` is the `id` of a [`Microphone`].
+    /// `microphone` is the `id` of a [`Microphone`]. Returns when it really
+    /// records, so that nothing is lost of what the user says from then on.
     pub fn start(microphone: Option<&str>) -> Result<Self, VoiceError> {
         let device = find(microphone).ok_or(VoiceError::NoMicrophone)?;
         let supported = device
@@ -94,6 +101,7 @@ impl Recording {
         };
         let stream = stream.map_err(|error| describe(&error))?;
         stream.play().map_err(|error| describe(&error))?;
+        wait_for_sound(&captured, START_TIME);
         Ok(Self {
             stream,
             rate,
@@ -176,6 +184,22 @@ where
     )
 }
 
+/// Waits until the first sound arrives. After `limit` the recording goes on
+/// without it, and may still get some.
+fn wait_for_sound(captured: &Mutex<Captured>, limit: Duration) {
+    let started = Instant::now();
+    while started.elapsed() < limit {
+        let has_answered = {
+            let captured = lock(captured);
+            !captured.samples.is_empty() || captured.failure.is_some()
+        };
+        if has_answered {
+            return;
+        }
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
 fn describe(error: &Error) -> VoiceError {
     match error.kind() {
         ErrorKind::PermissionDenied => VoiceError::NotAllowed,
@@ -214,6 +238,24 @@ mod tests {
         sound.add(&[0.3_f32, 0.4], 1);
         sound.add(&[0.5_f32], 1);
         assert_eq!(sound.samples, [0.1, 0.2, 0.3]);
+    }
+
+    #[test]
+    fn a_recording_starts_with_the_first_sound() {
+        let sound = Arc::new(Mutex::new(captured(10)));
+        let microphone = Arc::clone(&sound);
+        let speaker = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(30));
+            lock(&microphone).add(&[0.5_f32], 1);
+        });
+        wait_for_sound(&sound, Duration::from_mins(1));
+        assert_eq!(lock(&sound).samples, [0.5]);
+        speaker.join().unwrap();
+    }
+
+    #[test]
+    fn a_silent_microphone_does_not_block_forever() {
+        wait_for_sound(&Mutex::new(captured(10)), Duration::from_millis(20));
     }
 
     #[test]

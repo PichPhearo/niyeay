@@ -16,8 +16,9 @@ from .model import Encoded
 LONGEST_PIECE_SECONDS = 25.0
 
 # How much a known word is preferred, for each letter. On test recordings, this
-# found three times as many names and did not harm the other words.
-_BONUS_PER_LETTER = 0.3
+# found three times as many names and did not harm the other words. With 1.2, it
+# wrote names that nobody said.
+_BONUS_PER_LETTER = 0.8
 
 _FULL_STOP = "។"
 _AND_SO_ON = "។ល។"

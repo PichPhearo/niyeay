@@ -163,9 +163,11 @@ export default function App() {
     ? isHeld
       ? t("Listening… Let go to write")
       : t("Listening… Esc cancels")
-    : voice.stage === "writing"
-      ? t("Writing…")
-      : null;
+    : voice.stage === "starting"
+      ? t("Wait for the microphone…")
+      : voice.stage === "writing"
+        ? t("Writing…")
+        : null;
   const alert = problem && (
     <p role="alert" className="text-danger">
       {message(problem)}

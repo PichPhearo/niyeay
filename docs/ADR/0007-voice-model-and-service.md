@@ -43,6 +43,21 @@ Krama with 20 other recordings:
 
 It wrote nothing for silence, hiss and hum.
 
+## The first and the last word
+
+In real use, the text was worse than from test recordings, mostly at the start and at the end. The app lost sound there: people spoke before the microphone was on, and let go of the keys during the last word. This was measured with 36 Khmer sentences of one person, cut at the edges of the speech:
+
+| Sound | Wrong characters |
+|---|---|
+| Complete, with some silence around it | 4.4% |
+| First 0.1 seconds missing | 14.1% |
+| Ends with the speech | 7.6% |
+| Last 0.1 seconds missing | 11.0% |
+| Ten times quieter | 3.9% |
+| Loud noise in the background (10 dB) | 10.8% |
+
+So the app says that it listens only when the first sound has arrived, and records 0.4 seconds longer. Adding silence by computation did not help other speakers (6.5% and 6.7%), so the app does not do it.
+
 ## Consequences
 
 - English words and numbers come out in Khmer letters. The model has no Latin letters or digits. The app turns numbers into digits, see [ADR 16](0016-spoken-numbers.md).

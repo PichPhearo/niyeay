@@ -39,9 +39,11 @@ export function VoiceTest({ hasSounds }: { hasSounds: boolean }) {
           description={
             isRecording
               ? t("Listening… Click again to see the text. Esc cancels.")
-              : isWriting
-                ? t("Writing…")
-                : t("Click the microphone and speak Khmer.")
+              : stage === "starting"
+                ? t("Wait for the microphone…")
+                : isWriting
+                  ? t("Writing…")
+                  : t("Click the microphone and speak Khmer.")
           }
           error={error}
         >

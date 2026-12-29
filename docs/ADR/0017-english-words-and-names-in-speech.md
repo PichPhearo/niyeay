@@ -18,7 +18,7 @@ English words:
 Names:
 
 - The app sends the Khmer texts of "My Words" to the voice service with each recording, at most the 300 newest. They stay on the computer.
-- While the service searches for the best text, every letter of such a word gets a bonus of 0.3. So the user's spelling wins if the sound fits about as well. `known_words.py` explains the details.
+- While the service searches for the best text, every letter of such a word gets a bonus of 0.8. So the user's spelling wins if the sound fits about as well. `known_words.py` explains the details.
 - The search keeps its 8 usual texts and up to 4 more with known words. When both shared the 8 places, a wrong beginning of a name could push out the right text.
 - Words of fewer than four characters get no bonus.
 - There is no built-in list of names. It could not know which spelling a person uses.
@@ -36,12 +36,12 @@ Three more only have ឆែក, វីដេអូ or ហ្គេម in Khmer. 
 
 For names, 118 recordings of the FLEURS Khmer test set were used, with 57 known words: 17 foreign names from these recordings and 40 common Khmer names.
 
-| Bonus per letter | 0 | 0.3 | 0.5 |
-|---|---|---|---|
-| Names found, of 17 | 2 | 6 | 6 |
-| Wrong characters without names | 6.30% | 6.31% | 6.34% |
+| Bonus per letter | 0 | 0.3 | 0.5 | 0.8 |
+|---|---|---|---|---|
+| Names found, of 17 | 2 | 6 | 6 | 7 |
+| Wrong characters without names | 6.30% | 6.31% | 6.34% | 6.30% |
 
-The same person read 19 sentences with Khmer names. Of the 20 names of people in them, 14 were right without help. With all names in "My Words", two more were right (ដារ៉ា and សុជាតា). The model still wrote ពិសាល for វិសាល and ប៉ាណា for វណ្ណា, because it heard another first letter.
+The same person read 19 sentences with Khmer names. Of the 20 names of people in them, 14 were right without help. Together with two places, 15 of 22 were right without help and 19 with all of them in "My Words". With a bonus of 1.2 it was 21, but the model also wrote a name that nobody said.
 
 ## Consequences
 

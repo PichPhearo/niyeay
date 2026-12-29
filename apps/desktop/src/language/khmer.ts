@@ -138,6 +138,7 @@ export const KHMER = {
   "Listening… Click again to see the text. Esc cancels.":
     "កំពុងស្ដាប់… ចុចម្ដងទៀតដើម្បីមើលអត្ថបទ។ ចុច Esc ដើម្បីបោះបង់។",
   "Writing…": "កំពុងសរសេរ…",
+  "Wait for the microphone…": "រង់ចាំមីក្រូហ្វូនបន្តិច…",
   "Click the microphone and speak Khmer.": "ចុចលើមីក្រូហ្វូន ហើយនិយាយភាសាខ្មែរ។",
   "AI model": "ម៉ូដែល AI",
   "{model} by {author}": "{model} ដោយ {author}",

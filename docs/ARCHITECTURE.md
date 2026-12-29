@@ -60,7 +60,8 @@ Not built yet: the compiled dictionary file.
 
 - A separate Python program that turns a recording into Khmer text. See [ADR 7](ADR/0007-voice-model-and-service.md) and [its guide](../services/voice/README.md).
 - `src-tauri/src/voice` records and talks to the service. `src/voice` has the button. The recording never reaches the page, only its loudness, which moves the voice wave.
-- A short sound, made by the page itself, plays at the start and at the end. The model does not take it for speech.
+- A short sound, made by the page itself, plays when the microphone really records and when it is off. The model does not take it for speech.
+- The microphone stays on for 0.4 seconds after the user ends the recording. Without the first or last tenth of a second, the model wrote two to three times as many wrong characters.
 - A click on the microphone starts the recording and, at the same time, the service. The model loads while the user speaks.
 - The second click ends the recording. The text goes in at the caret, where the user checks it before inserting it.
 - The microphone turns off after two minutes, with Esc, and whenever Niyeay becomes an icon or is hidden. Only the first case keeps the recording.
