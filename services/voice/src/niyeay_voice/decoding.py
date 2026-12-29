@@ -14,6 +14,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .known_words import NOTHING, KnownWords, Progress
+
 # log(0), but still safe to add and subtract.
 _IMPOSSIBLE = -1e30
 
@@ -40,6 +42,21 @@ class _Text:
     # with its last token or with a blank. Index 0 is before any sound.
     ends_in_token: np.ndarray
     ends_in_blank: np.ndarray
+    known: Progress = NOTHING
+
+
+@dataclass(frozen=True)
+class Help:
+    """Words that the search should prefer, and the letters of each token."""
+
+    words: KnownWords
+    token_text: Callable[[int], str]
+    # Kept in addition to the usual texts. Otherwise a wrong beginning of a known
+    # word could push out the right text.
+    texts_added: int = 4
+
+    def after(self, known: Progress, token: int) -> Progress:
+        return self.words.after(known, self.token_text(token))
 
 
 def log_softmax(scores: np.ndarray) -> np.ndarray:
@@ -53,6 +70,7 @@ def best_text(
     blank: int,
     end: int,
     settings: SearchSettings = SearchSettings(),
+    help: Help | None = None,
 ) -> list[int]:
     """Return the best tokens for `ctc`, the log probabilities (moments, tokens)."""
     ctc = ctc.astype(np.float64)
@@ -70,17 +88,23 @@ def best_text(
             heard = np.logaddexp(text.ends_in_token[-1], text.ends_in_blank[-1])
             score = settings.ctc_weight * heard
             score += settings.decoder_weight * (text.decoder_score + row[end])
-            finished.append((float(score), text.tokens))
+            finished.append((float(score) + text.known.earned, text.tokens))
             longer.extend(_extensions(text, row, ctc, blank, end, settings))
         if not longer:
             break
         longer.sort(key=lambda candidate: -candidate[0])
         finished.sort(key=lambda candidate: -candidate[0])
-        longer, finished = longer[: settings.texts_kept], finished[: settings.texts_kept]
-        # Scores only go down, so no longer text can still win.
-        if len(finished) == settings.texts_kept and longer[0][0] < finished[-1][0]:
+        finished = finished[: settings.texts_kept]
+        longer, others = longer[: settings.texts_kept], longer[settings.texts_kept :]
+        most = longer[0][0]
+        if help:
+            longer += _most_helped(others, help)
+            most = max(score + _hoped(help, text, token) for score, _, token, text in longer)
+            most += help.words.largest_bonus
+        # Without a new known word, scores only go down, so no longer text can still win.
+        if len(finished) == settings.texts_kept and most < finished[-1][0]:
             break
-        texts = [_extend(text, token, score, ctc, blank) for _, score, token, text in longer]
+        texts = [_extend(text, token, score, ctc, blank, help) for _, score, token, text in longer]
 
     return max(finished, key=lambda candidate: candidate[0])[1]
 
@@ -106,7 +130,27 @@ def _extensions(
     ]
 
 
-def _extend(text: _Text, token: int, decoder_score: float, ctc: np.ndarray, blank: int) -> _Text:
+def _hoped(help: Help, text: _Text, token: int) -> float:
+    return help.after(text.known, token).hoped
+
+
+def _most_helped(
+    others: list[tuple[float, float, int, _Text]], help: Help
+) -> list[tuple[float, float, int, _Text]]:
+    """The best of the other texts, of those that have a known word or its beginning."""
+    helped = []
+    for candidate in others:
+        score, _, token, text = candidate
+        hoped = _hoped(help, text, token)
+        if hoped > 0:
+            helped.append((score + hoped, candidate))
+    helped.sort(key=lambda scored: -scored[0])
+    return [candidate for _, candidate in helped[: help.texts_added]]
+
+
+def _extend(
+    text: _Text, token: int, decoder_score: float, ctc: np.ndarray, blank: int, help: Help | None
+) -> _Text:
     """Add a token and work out its probabilities for every moment.
 
     The definition goes moment by moment:
@@ -124,4 +168,5 @@ def _extend(text: _Text, token: int, decoder_score: float, ctc: np.ndarray, blan
     ends_in_token[1:] = heard[1:] + np.logaddexp.accumulate(start[:-1] - heard[:-1])
     ends_in_blank = np.full(len(heard), _IMPOSSIBLE)
     ends_in_blank[1:] = silent[1:] + np.logaddexp.accumulate(ends_in_token[:-1] - silent[:-1])
-    return _Text([*text.tokens, token], decoder_score, ends_in_token, ends_in_blank)
+    known = help.after(text.known, token) if help else NOTHING
+    return _Text([*text.tokens, token], decoder_score, ends_in_token, ends_in_blank, known)

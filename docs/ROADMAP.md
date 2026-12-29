@@ -53,6 +53,9 @@
 - [x] Choose and try a microphone
 - [x] Shortcut for speaking: press or hold
 - [x] Question marks after spoken questions
+- [x] Digits for spoken numbers
+- [x] Latin letters for some spoken English words
+- [x] Names from the user's own words in voice typing
 - [x] Install the voice service and model for users
 - [x] Build a setup file
 - [ ] Test the installation on a new Windows

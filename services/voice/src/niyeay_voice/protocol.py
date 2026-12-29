@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from typing import BinaryIO, Literal
 
 VERSION = 1
-_LONGEST_LINE = 4_096
+# Room for the known words.
+_LONGEST_LINE = 1 << 17
 _SKIP_BYTES = 1 << 16
 
 RequestType = Literal["load", "transcribe", "shutdown"]
@@ -30,6 +31,8 @@ class Request:
     id: int
     type: RequestType
     audio_bytes: int = 0
+    # Words that may be said, such as names.
+    words: tuple[str, ...] = ()
 
 
 def read_request(stream: BinaryIO) -> Request | None:
@@ -51,7 +54,10 @@ def read_request(stream: BinaryIO) -> Request | None:
     audio_bytes = message.get("audio_bytes", 0)
     if not _is_count(audio_bytes) or (kind == "transcribe") != ("audio_bytes" in message):
         raise BrokenConversation("the request has no valid audio_bytes")
-    return Request(request_id, kind, audio_bytes)
+    words = message.get("words", [])
+    if not isinstance(words, list) or not all(isinstance(word, str) for word in words):
+        raise BrokenConversation("the request has no valid words")
+    return Request(request_id, kind, audio_bytes, tuple(words))
 
 
 def read_audio(stream: BinaryIO, size: int) -> bytes:

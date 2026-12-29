@@ -138,11 +138,13 @@ impl Connection {
         }
     }
 
-    /// Returns the spoken text, or an empty one if there was no speech.
-    pub fn transcribe(&mut self, sound: &[u8]) -> Result<String, VoiceError> {
+    /// Returns the spoken text, or an empty one if there was no speech. The
+    /// service prefers `words` if they sound about right.
+    pub fn transcribe(&mut self, sound: &[u8], words: &[String]) -> Result<String, VoiceError> {
         let seconds = u32::try_from(sound.len() / BYTES_PER_SECOND).unwrap_or(u32::MAX);
         let limit = Duration::from_secs(1) * seconds.saturating_mul(WORK_TIME_PER_SECOND);
-        match self.ask("transcribe", Some(sound), LOAD_TIME + WORK_TIME + limit)? {
+        let request = Some((sound, words));
+        match self.ask("transcribe", request, LOAD_TIME + WORK_TIME + limit)? {
             Content::Transcript { text } => Ok(text),
             _ => Err(VoiceError::Service),
         }
@@ -151,15 +153,20 @@ impl Connection {
     fn ask(
         &mut self,
         kind: &str,
-        sound: Option<&[u8]>,
+        recording: Option<(&[u8], &[String])>,
         limit: Duration,
     ) -> Result<Content, VoiceError> {
         self.last_id += 1;
         let mut request = json!({ "id": self.last_id, "type": kind });
-        if let Some(sound) = sound {
+        let mut sound: &[u8] = &[];
+        if let Some((recorded, words)) = recording {
+            sound = recorded;
             request["audio_bytes"] = sound.len().into();
+            if !words.is_empty() {
+                request["words"] = words.into();
+            }
         }
-        self.send(&format!("{request}\n"), sound.unwrap_or_default())
+        self.send(&format!("{request}\n"), sound)
             .map_err(|_| VoiceError::Service)?;
         let answer = self.answer(limit)?;
         if answer.id != Some(self.last_id) {
@@ -246,7 +253,8 @@ mod tests {
         ]);
         connection.wait_until_ready().unwrap();
         connection.load().unwrap();
-        assert_eq!(connection.transcribe(b"\n\x01\x02{").unwrap(), "ខ្ញុំ");
+        let words = ["ដារ៉ា".to_owned()];
+        assert_eq!(connection.transcribe(b"\n\x01\x02{", &words).unwrap(), "ខ្ញុំ");
         drop(connection);
 
         let received = service.join().unwrap();
@@ -255,7 +263,7 @@ mod tests {
         assert_eq!(request().unwrap(), json!({"id": 1, "type": "load"}));
         assert_eq!(
             request().unwrap(),
-            json!({"id": 2, "type": "transcribe", "audio_bytes": 4})
+            json!({"id": 2, "type": "transcribe", "audio_bytes": 4, "words": ["ដារ៉ា"]})
         );
         assert_eq!(parts.next().unwrap(), b"\n\x01\x02{");
     }
@@ -267,7 +275,7 @@ mod tests {
             r#"{"id":2,"type":"error","code":"internal","message":"RuntimeError"}"#,
         ]);
         assert_eq!(connection.load(), Err(VoiceError::ModelMissing));
-        assert_eq!(connection.transcribe(b""), Err(VoiceError::Service));
+        assert_eq!(connection.transcribe(b"", &[]), Err(VoiceError::Service));
     }
 
     #[test]
@@ -308,10 +316,10 @@ mod tests {
         let sound = fs::read(env::var("NIYEAY_VOICE_SOUND").unwrap()).unwrap();
         let mut connection = Connection::start(&place).unwrap();
         connection.load().unwrap();
-        let text = connection.transcribe(&sound).unwrap();
+        let text = connection.transcribe(&sound, &[]).unwrap();
         println!("{text}");
         assert!(text.chars().count() > 10);
-        assert_eq!(connection.transcribe(&vec![0; 64_000]).unwrap(), "");
+        assert_eq!(connection.transcribe(&vec![0; 64_000], &[]).unwrap(), "");
         let started = Instant::now();
         drop(connection);
         assert!(started.elapsed() < STOP_TIME, "it had to be stopped");

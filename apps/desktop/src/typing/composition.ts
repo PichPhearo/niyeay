@@ -53,9 +53,10 @@ export function positionAfterReplacing(position: number, word: Word, newLength: 
   return position <= word.end ? newEnd : position - word.end + newEnd;
 }
 
-/** Keeps spoken Khmer apart from a Latin word or number right before it. */
+/** Keeps spoken Khmer apart from a Latin word or number right before it, and a spoken number from any text. */
 export function spokenAfter(before: string, spoken: string): string {
-  return /[a-z0-9]$/i.test(before) ? ` ${spoken}` : spoken;
+  const isApart = /[a-z0-9០-៩]$/i.test(before) || (/^[0-9០-៩]/.test(spoken) && /\S$/.test(before));
+  return isApart ? ` ${spoken}` : spoken;
 }
 
 export type KeyAction =

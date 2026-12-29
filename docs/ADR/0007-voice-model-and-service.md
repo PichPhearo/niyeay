@@ -45,9 +45,9 @@ It wrote nothing for silence, hiss and hum.
 
 ## Consequences
 
-- English words and numbers come out in Khmer letters. The model has no Latin letters or digits.
+- English words and numbers come out in Khmer letters. The model has no Latin letters or digits. The app turns numbers into digits, see [ADR 16](0016-spoken-numbers.md).
 - The output has no spaces. The model ends nearly every recording with ។, even a single word, so the service removes the last one.
 - It writes ។ after most questions too. `question.rs` in the app replaces it with ? when the words of the sentence clearly ask something, such as តើ, ឬទេ or អ្វី at the end. It is a list of rules, not a model. Questions that only the voice shows stay without a mark.
-- Krama was trained partly on other recordings of FLEURS, so real use may be worse. It has not been tested with a real microphone or on a slower computer.
+- Krama was trained partly on other recordings of FLEURS, so real use may be worse. One person read 50 sentences into a laptop microphone: 3.1% wrong characters in 15 everyday sentences, but none of the 10 with English words was right, because these come out in Khmer letters. [ADR 17](0017-english-words-and-names-in-speech.md) improves this. It has not been tested on a slower computer.
 - Windows slows down programs without a window, here about eleven times. The service turns that off for itself while it works.
 - A graphics card is not used. It can be added later if slower computers need it.

@@ -165,8 +165,8 @@ export const KHMER = {
   "Export": "នាំចេញ",
   "Add word": "បន្ថែមពាក្យ",
   "Edit word": "កែពាក្យ",
-  "Choose what Niyeay writes for your own spellings, names and short forms.":
-    "កំណត់អ្វីដែល Niyeay សរសេរ សម្រាប់របៀបវាយផ្ទាល់ខ្លួន ឈ្មោះ និងពាក្យកាត់របស់អ្នក។",
+  "Choose what Niyeay writes for your own spellings, names and short forms. Voice typing uses the Khmer words too.":
+    "កំណត់អ្វីដែល Niyeay សរសេរ សម្រាប់របៀបវាយផ្ទាល់ខ្លួន ឈ្មោះ និងពាក្យកាត់របស់អ្នក។ ពេលនិយាយ Niyeay ក៏ប្រើពាក្យខ្មែរទាំងនេះដែរ។",
   "Search": "ស្វែងរក",
   "Search your words": "ស្វែងរកពាក្យរបស់អ្នក",
   "Your words": "ពាក្យរបស់អ្នក",

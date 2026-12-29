@@ -34,7 +34,9 @@ export function MyWordsPage() {
       }
     >
       <p className="-mt-4 mb-6 text-muted">
-        {t("Choose what Niyeay writes for your own spellings, names and short forms.")}
+        {t(
+          "Choose what Niyeay writes for your own spellings, names and short forms. Voice typing uses the Khmer words too.",
+        )}
       </p>
       <input
         ref={searchField}

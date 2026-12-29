@@ -83,7 +83,7 @@ class Service:
             from .transcriber import transcribe
 
             started = time.perf_counter()
-            text = transcribe(model, samples)
+            text = transcribe(model, samples, request.words)
         return {
             "type": "transcript",
             "text": text,

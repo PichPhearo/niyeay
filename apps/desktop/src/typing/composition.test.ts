@@ -78,9 +78,12 @@ describe("positionAfterReplacing", () => {
 });
 
 describe("spokenAfter", () => {
-  it("adds a space only after Latin letters and numbers", () => {
+  it("adds a space only after Latin letters and beside numbers", () => {
     expect(spokenAfter("Game", "ខ្ញុំ")).toBe(" ខ្ញុំ");
     expect(spokenAfter("2", "ខ្ញុំ")).toBe(" ខ្ញុំ");
+    expect(spokenAfter("២", "ខ្ញុំ")).toBe(" ខ្ញុំ");
+    expect(spokenAfter("ថ្លៃ", "25 ដុល្លារ")).toBe(" 25 ដុល្លារ");
+    expect(spokenAfter("ថ្លៃ ", "25 ដុល្លារ")).toBe("25 ដុល្លារ");
     for (const before of ["", "ទៅ", "Game ", "?", "\n"]) {
       expect(spokenAfter(before, "ខ្ញុំ")).toBe("ខ្ញុំ");
     }

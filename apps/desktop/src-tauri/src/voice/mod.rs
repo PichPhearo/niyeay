@@ -6,15 +6,19 @@
 //! stays in memory until it is text and is then gone.
 
 mod download;
+mod english;
 mod install;
+mod numbers;
 mod parts;
 mod question;
 mod recorder;
+mod replace;
 mod service;
 pub mod setup;
 mod sound;
 
 use std::{
+    cmp::Reverse,
     env, fmt,
     path::Path,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
@@ -22,6 +26,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use niyeay_user_data::SavedWord;
 use recorder::{Microphone, Recording};
 use serde::{Serialize, Serializer};
 use service::{Connection, Place};
@@ -33,6 +38,9 @@ use crate::{insertion, user_data};
 /// The service ends after this time without use. Must be longer than the
 /// longest recording.
 const IDLE_TIME: Duration = Duration::from_mins(5);
+
+/// The voice service gets no more of the user's own words than this.
+const MOST_WORDS: usize = 300;
 
 /// Sent to the typing box with a [`TalkRequest`].
 const TALK_KEY: &str = "talk-key";
@@ -140,7 +148,10 @@ impl Service {
     }
 
     fn transcribe(self: &Arc<Self>, app: &AppHandle, sound: &[u8]) -> Result<String, VoiceError> {
-        self.with(app, |connection| connection.transcribe(sound))
+        // Without them, voice typing still works.
+        let words = user_data::with(app, |store| store.words("")).unwrap_or_default();
+        let words = words_to_prefer(words);
+        self.with(app, |connection| connection.transcribe(sound, &words))
     }
 
     /// Waits until the service is free, so a recording that ends early waits for
@@ -328,6 +339,14 @@ pub fn on_talk_key(app: &AppHandle, is_pressed: bool) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
+/// The Khmer texts of the user's own words, such as names. Only the newest if
+/// there are very many.
+fn words_to_prefer(mut words: Vec<SavedWord>) -> Vec<String> {
+    words.sort_by_key(|saved| Reverse(saved.id));
+    let texts = words.iter().flat_map(|saved| saved.word.khmer());
+    texts.take(MOST_WORDS).cloned().collect()
+}
+
 /// Turns the microphone on. The model loads while the user speaks.
 ///
 /// A recording of the other window ends, because the user now speaks here.
@@ -384,7 +403,11 @@ pub fn finish_recording(
     let recording = lock(&voice.recording).take(window.label());
     let sound = recording.ok_or(VoiceError::NotRecording)?.finish()?;
     let text = voice.service.transcribe(&app, &sound)?;
-    Ok(question::mark_questions(&text))
+    // Without readable settings, the digits are 123.
+    let settings = user_data::with(&app, |store| store.settings());
+    let khmer_numbers = settings.is_ok_and(|settings| settings.khmer_numbers);
+    let text = english::write_english(&question::mark_questions(&text));
+    Ok(numbers::write_digits(&text, khmer_numbers))
 }
 
 /// Used when the user changes their mind.
@@ -395,6 +418,8 @@ pub fn cancel_recording(window: WebviewWindow, voice: State<'_, Voice>) {
 
 #[cfg(test)]
 mod tests {
+    use niyeay_dictionary::OwnWord;
+
     use super::*;
 
     #[test]
@@ -404,6 +429,18 @@ mod tests {
         assert_eq!(request(false, false), None);
         assert_eq!(request(true, true), Some(TalkRequest::Start));
         assert_eq!(request(true, false), Some(TalkRequest::Stop));
+    }
+
+    #[test]
+    fn the_newest_own_words_are_preferred() {
+        let saved = |id, khmer: &[&str]| SavedWord {
+            id,
+            word: OwnWord::new("dara", khmer).unwrap(),
+        };
+        let words = vec![saved(1, &["សុខា"]), saved(2, &["ដារ៉ា", "តារា"])];
+        assert_eq!(words_to_prefer(words), ["ដារ៉ា", "តារា", "សុខា"]);
+        let many = (0..400).map(|id| saved(id, &["សុខា"])).collect();
+        assert_eq!(words_to_prefer(many).len(), MOST_WORDS);
     }
 
     #[test]

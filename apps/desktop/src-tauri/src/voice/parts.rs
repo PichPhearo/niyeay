@@ -102,13 +102,14 @@ macro_rules! source {
 
 /// The voice service itself. It is part of Niyeay, so that both always fit
 /// together.
-pub const SERVICE: [(&str, &str); 11] = [
+pub const SERVICE: [(&str, &str); 12] = [
     source!("__init__.py"),
     source!("__main__.py"),
     source!("audio.py"),
     source!("decoding.py"),
     source!("features.py"),
     source!("full_speed.py"),
+    source!("known_words.py"),
     source!("model.py"),
     source!("model_files.py"),
     source!("protocol.py"),

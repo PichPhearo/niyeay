@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Record sentences</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#ddd, #333); --soft: light-dark(#666, #aaa); }
+  body { font: 16px/1.5 "Segoe UI", sans-serif; max-width: 640px; margin: 8vh auto; padding: 0 20px; text-align: center; }
+  p, small { color: var(--soft); }
+  #text { width: 100%; box-sizing: border-box; font: 28px/1.7 "Khmer UI", "Leelawadee UI", sans-serif; text-align: center;
+    border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: none; color: inherit; resize: vertical; }
+  button { font: inherit; padding: 10px 20px; border-radius: 10px; border: 1px solid var(--line); background: none; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  #record { background: light-dark(#111, #eee); color: light-dark(#fff, #111); min-width: 160px; }
+  #record.on { background: #c00; color: #fff; }
+  .row { display: flex; gap: 10px; justify-content: center; margin: 20px 0; }
+  #dots { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  #dots button { width: 34px; height: 34px; padding: 0; font-size: 13px; }
+  #dots .done { background: light-dark(#ddd, #444); }
+  #dots .now { outline: 2px solid currentColor; }
+  audio { width: 100%; }
+</style>
+<p id="count"></p>
+<textarea id="text" rows="2" aria-label="Sentence"></textarea>
+<small>Speak the way you normally talk. If you said it differently, change the text to what you said, then record again.</small>
+<div class="row">
+  <button id="back">← Back</button>
+  <button id="record">Record</button>
+  <button id="next">Next →</button>
+</div>
+<audio id="sound" controls hidden></audio>
+<p id="state" role="status">Click Record or press Space. Press it again when you have finished.</p>
+<div id="dots"></div>
+<script type="module">
+  const RATE = 16000;
+  const $ = (id) => document.getElementById(id);
+  const sentences = await (await fetch("/sentences")).json();
+  let now = Math.max(0, sentences.findIndex((s) => !s.done));
+  let recording = null;
+  let isBusy = false;
+
+  const show = () => {
+    const { text, kind } = sentences[now];
+    $("text").value = text;
+    $("count").textContent = `${now + 1} of ${sentences.length} · ${kind} · ${sentences.filter((s) => s.done).length} recorded`;
+    $("back").disabled = now === 0;
+    $("next").disabled = now === sentences.length - 1;
+    $("dots").replaceChildren(...sentences.map((s, i) => {
+      const dot = document.createElement("button");
+      dot.textContent = i + 1;
+      dot.className = `${s.done ? "done" : ""} ${i === now ? "now" : ""}`;
+      dot.onclick = () => go(i);
+      return dot;
+    }));
+  };
+  const go = (i) => {
+    if (recording || isBusy || i < 0 || i >= sentences.length) return;
+    now = i;
+    $("sound").hidden = true;
+    show();
+  };
+
+  const worklet = URL.createObjectURL(new Blob([`registerProcessor("tap", class extends AudioWorkletProcessor {
+    process([input]) { if (input[0]) this.port.postMessage(input[0].slice()); return true; }
+  });`], { type: "text/javascript" }));
+
+  const start = async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      // Niyeay does not change the sound either.
+      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    const context = new AudioContext({ sampleRate: RATE });
+    await context.audioWorklet.addModule(worklet);
+    const parts = [];
+    const tap = new AudioWorkletNode(context, "tap");
+    tap.port.onmessage = ({ data }) => parts.push(data);
+    context.createMediaStreamSource(stream).connect(tap).connect(context.destination);
+    recording = { stream, context, parts };
+    $("record").textContent = "Stop";
+    $("record").classList.add("on");
+    $("state").textContent = "Listening…";
+  };
+
+  const stop = async () => {
+    const { stream, context, parts } = recording;
+    // The last words may still be on their way.
+    await new Promise((done) => setTimeout(done, 200));
+    stream.getTracks().forEach((track) => track.stop());
+    await context.close();
+    recording = null;
+    $("record").textContent = "Record";
+    $("record").classList.remove("on");
+    const samples = Int16Array.from(parts.flatMap((part) => [...part]), (x) => Math.max(-1, Math.min(1, x)) * 32767);
+    const loudest = samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+    if (samples.length < RATE / 2 || loudest < 300) {
+      $("state").textContent = "Nothing was heard. Check the microphone and try again.";
+      return;
+    }
+    const text = $("text").value;
+    const answer = await fetch("/", { method: "POST", body: new Blob([JSON.stringify({ number: now + 1, text }), "\n", samples]) });
+    if (!answer.ok) throw new Error(`It was not saved (${answer.status}).`);
+    sentences[now].done = true;
+    sentences[now].text = text;
+    const header = new DataView(new ArrayBuffer(44));
+    [0x52494646, 0, 0x57415645, 0x666d7420].forEach((word, i) => header.setUint32(i * 4, word));
+    header.setUint32(4, 36 + samples.byteLength, true);
+    header.setUint32(16, 16, true); header.setUint16(20, 1, true); header.setUint16(22, 1, true);
+    header.setUint32(24, RATE, true); header.setUint32(28, RATE * 2, true);
+    header.setUint16(32, 2, true); header.setUint16(34, 16, true);
+    header.setUint32(36, 0x64617461); header.setUint32(40, samples.byteLength, true);
+    URL.revokeObjectURL($("sound").src);
+    $("sound").src = URL.createObjectURL(new Blob([header, samples], { type: "audio/wav" }));
+    $("sound").hidden = false;
+    show();
+    $("state").textContent = "Saved. Press → for the next one, or record again.";
+  };
+
+  const toggle = async () => {
+    if (isBusy) return;
+    isBusy = true;
+    try {
+      await (recording ? stop() : start());
+    } catch (error) {
+      $("state").textContent = error.name === "NotAllowedError" ? "Allow the microphone for this page, then try again." : error.message;
+    }
+    isBusy = false;
+  };
+
+  $("record").onclick = toggle;
+  $("back").onclick = () => go(now - 1);
+  $("next").onclick = () => go(now + 1);
+  addEventListener("keydown", (event) => {
+    if (event.target === $("text") || event.repeat) return;
+    if (event.key === " ") { event.preventDefault(); toggle(); }
+    if (event.key === "ArrowRight") go(now + 1);
+    if (event.key === "ArrowLeft") go(now - 1);
+  });
+  show();
+</script>

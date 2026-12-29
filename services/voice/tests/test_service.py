@@ -109,6 +109,7 @@ def test_a_missing_model_is_reported_and_can_be_tried_again() -> None:
         _line(id="1", type="load"),
         _line(id=1, type="transcribe"),
         _line(id=1, type="transcribe", audio_bytes=-2),
+        _line(id=1, type="transcribe", audio_bytes=2, words="ដារ៉ា") + b"ab",
         _line(id=1, type="load", audio_bytes=2),
         _line(id=1, type="transcribe", audio_bytes=10) + b"cut",
         b'{"id": 1, "type"',
