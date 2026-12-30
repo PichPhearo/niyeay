@@ -6,12 +6,15 @@ import { megabytes } from "../home/bytes";
 import { useTexts } from "../language/LanguageProvider";
 import type { Language } from "../language/texts";
 import type { Preferences } from "../preferences/usePreferences";
+import { IS_MAC } from "../system";
 import { useVoiceSetup } from "../voice/useVoiceSetup";
 import { Keys } from "./Keys";
 import { LanguageStep } from "./LanguageStep";
+import { PermissionStep } from "./PermissionStep";
 import {
   ConvertScene,
   LanguageScene,
+  PermissionScene,
   ReadyScene,
   SpeakingScene,
   TypingScene,
@@ -22,6 +25,7 @@ import type { StepName } from "./steps";
 const SCENES = {
   language: LanguageScene,
   typing: TypingScene,
+  permission: PermissionScene,
   convert: ConvertScene,
   speaking: SpeakingScene,
   ready: ReadyScene,
@@ -40,7 +44,11 @@ export function WelcomeDialog({ preferences, onLanguage, onClose }: Props) {
   const { setup } = useVoiceSetup();
   const dialog = useRef<HTMLDialogElement>(null);
   const [position, setPosition] = useState(0);
-  const steps = stepsFor(setup?.status ?? null);
+  const steps = stepsFor({
+    voice: setup?.status ?? null,
+    needsPermission: IS_MAC,
+    canConvert: preferences.canConvert,
+  });
   const step = steps[position] ?? "ready";
   const isLast = step === "ready";
   const Picture = SCENES[step];
@@ -81,6 +89,13 @@ export function WelcomeDialog({ preferences, onLanguage, onClose }: Props) {
         "Press these keys in any app and type the way you chat. Then press Ctrl+Enter to put the Khmer text into the app.",
       ),
       more: shortcut(preferences.shortcut, preferences.shortcutTaken, "Typing"),
+    },
+    permission: {
+      title: t("Let Niyeay insert text"),
+      text: t(
+        "macOS needs your permission for this. Open the system settings and turn on Niyeay under “Accessibility”.",
+      ),
+      more: <PermissionStep />,
     },
     convert: {
       title: t("Convert what you already typed"),

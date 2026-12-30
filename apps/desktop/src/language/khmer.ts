@@ -26,6 +26,11 @@ export const KHMER = {
   "Type with Latin letters": "វាយដោយអក្សរឡាតាំង",
   "Press these keys in any app and type the way you chat. Then press Ctrl+Enter to put the Khmer text into the app.":
     "ចុច Key ទាំងនេះក្នុងកម្មវិធីណាក៏បាន រួចវាយដូចពេលឆាត។ បន្ទាប់មកចុច Ctrl+Enter ដើម្បីបញ្ចូលអក្សរខ្មែរ។",
+  "Let Niyeay insert text": "អនុញ្ញាតឱ្យ Niyeay បញ្ចូលអត្ថបទ",
+  "macOS needs your permission for this. Open the system settings and turn on Niyeay under “Accessibility”.":
+    "macOS ត្រូវការការអនុញ្ញាតពីអ្នក។ សូមបើក System Settings រួចបើក Niyeay ក្នុង «Accessibility»។",
+  "Open the system settings": "បើក System Settings",
+  "You have allowed this in the system settings.": "អ្នកបានអនុញ្ញាតរួចហើយ។",
   "Convert what you already typed": "ប្ដូរអត្ថបទដែលបានវាយរួច",
   "Select the text in any app and press these keys. It turns into Khmer.":
     "ជ្រើសអត្ថបទក្នុងកម្មវិធីណាក៏បាន រួចចុច Key ទាំងនេះ។ វានឹងប្ដូរទៅជាអក្សរខ្មែរ។",
@@ -53,6 +58,7 @@ export const KHMER = {
   "Language (ភាសា)": "ភាសា (Language)",
   "For the menus and pages of Niyeay. Typing stays the same.":
     "សម្រាប់ម៉ឺនុយ និងទំព័ររបស់ Niyeay។ ការវាយអក្សរនៅដដែល។",
+  "Insert text into other apps": "បញ្ចូលអត្ថបទទៅកម្មវិធីផ្សេង",
   "Start with Windows": "បើកជាមួយ Windows",
   "Niyeay is ready as soon as you sign in.": "Niyeay បើកដោយខ្លួនឯង ពេលអ្នកចូល Windows។",
   "Only works in an installed copy of Niyeay, not in a development build.":
@@ -321,6 +327,9 @@ export const KHMER_MESSAGES = {
     "ដំបូង ចុចកន្លែងដែលអ្នកចង់វាយ រួចបើក Niyeay។",
   "The other window was closed. Your text is copied.":
     "ផ្ទាំងផ្សេងត្រូវបានបិទ។ អត្ថបទរបស់អ្នកបានចម្លងទុកហើយ។",
+  "Niyeay may not insert text yet. Open Niyeay and allow it on the page “General”. Your text is copied.":
+    "Niyeay មិនទាន់អាចបញ្ចូលអត្ថបទបានទេ។ សូមបើក Niyeay ហើយអនុញ្ញាតនៅទំព័រ «ទូទៅ»។ អត្ថបទរបស់អ្នកបានចម្លងទុកហើយ។",
+  "The system settings could not be opened: {error}": "បើក System Settings មិនបាន៖ {error}",
   "Let go of the keys and try again.": "លែងដៃពី Key រួចព្យាយាមម្ដងទៀត។",
   "Nothing was inserted, because you left Niyeay.":
     "មិនបានបញ្ចូលអ្វីទេ ព្រោះអ្នកបានចាកចេញពី Niyeay។",

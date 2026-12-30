@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useState } from "react";
+import { IS_MAC } from "../system";
 
 interface InsertionInfo {
   /** The title of the window that gets the text. `null` if there is none. */
@@ -36,7 +37,8 @@ export function useInsertion(onOpened: () => void) {
   /** Returns whether the text was inserted. Otherwise it is only copied. */
   const insert = useCallback(async (text: string): Promise<boolean> => {
     try {
-      await navigator.clipboard.writeText(text);
+      // On a Mac, the page may only copy during a click or a key press.
+      await (IS_MAC ? invoke("copy_text", { text }) : navigator.clipboard.writeText(text));
       await invoke("paste_into_target");
       setError(null);
       return true;

@@ -1,3 +1,4 @@
+import { macNames } from "../system";
 import { KHMER, KHMER_MESSAGES } from "./khmer";
 
 /** Keep in step with `Language` in `settings.rs`. */
@@ -59,15 +60,19 @@ function khmerMessage(english: string): string {
   return english;
 }
 
-export const TEXTS: Record<Language, Texts> = {
-  en: {
-    language: "en",
-    t: (text, values = {}) => fill(text, values),
-    message: (english) => english,
-  },
-  km: {
-    language: "km",
-    t: (text, values = {}) => fill(KHMER[text], values),
-    message: khmerMessage,
-  },
+/** `rename` changes the names of keys, but not what is filled in. */
+function textsIn(language: Language, rename = (text: string) => text): Texts {
+  const isKhmer = language === "km";
+  return {
+    language,
+    t: (text, values = {}) => fill(rename(isKhmer ? KHMER[text] : text), values),
+    message: (english) => rename(isKhmer ? khmerMessage(english) : english),
+  };
+}
+
+export const TEXTS: Record<Language, Texts> = { en: textsIn("en"), km: textsIn("km") };
+
+export const MAC_TEXTS: Record<Language, Texts> = {
+  en: textsIn("en", macNames),
+  km: textsIn("km", macNames),
 };

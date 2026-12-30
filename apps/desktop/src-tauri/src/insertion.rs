@@ -25,11 +25,6 @@ pub const RELEASE_TIME: Duration = Duration::from_secs(2);
 /// How long the other window may take to come to the front.
 const ACTIVATE_TIME: Duration = Duration::from_secs(1);
 const CHECK_EVERY: Duration = Duration::from_millis(10);
-const NOT_OPENED: &str = if cfg!(target_os = "macos") {
-    "The other window did not open. Your text is copied: press Command+V there."
-} else {
-    "The other window did not open. Your text is copied: press Ctrl+V there."
-};
 
 #[derive(Default)]
 pub struct Insertion(Mutex<Target>);
@@ -277,7 +272,7 @@ pub fn paste_into_target(app: AppHandle, insertion: State<'_, Insertion>) -> Res
     if is_ready && target.paste() {
         Ok(())
     } else {
-        Err(NOT_OPENED.to_owned())
+        Err("The other window did not open. Your text is copied: press Ctrl+V there.".to_owned())
     }
 }
 

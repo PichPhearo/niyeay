@@ -1,7 +1,8 @@
 import { createContext, useContext, useLayoutEffect } from "react";
 import type { ReactNode } from "react";
 import { usePreferences } from "../preferences/usePreferences";
-import { TEXTS } from "./texts";
+import { IS_MAC } from "../system";
+import { MAC_TEXTS, TEXTS } from "./texts";
 import type { Text, Texts } from "./texts";
 
 const TextsContext = createContext<Texts>(TEXTS.en);
@@ -22,7 +23,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   if (!preferences && !problem) {
     return null;
   }
-  return <TextsContext value={TEXTS[language]}>{children}</TextsContext>;
+  return <TextsContext value={(IS_MAC ? MAC_TEXTS : TEXTS)[language]}>{children}</TextsContext>;
 }
 
 interface PhraseProps {

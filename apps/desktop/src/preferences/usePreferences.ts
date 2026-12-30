@@ -28,6 +28,8 @@ export interface Preferences {
   khmerNumbers: boolean;
   /** A small AI model helps to choose the words of a sentence. */
   sentenceModel: boolean;
+  /** False if selected text cannot be converted on this system yet. */
+  canConvert: boolean;
   /** The keys that convert the selected text. */
   convertShortcut: string;
   convertShortcutTaken: boolean;

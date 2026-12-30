@@ -3,6 +3,7 @@ import type { KeyboardEvent } from "react";
 import { Button } from "../Button";
 import { useTexts } from "../language/LanguageProvider";
 import { shortcutFrom } from "../preferences/shortcut";
+import { keyNames } from "../system";
 
 interface Props {
   shortcut: string;
@@ -15,6 +16,7 @@ export function ShortcutField({ shortcut, onChange }: Props) {
   /** The keys held so far, or `null` when it is not waiting. */
   const [held, setHeld] = useState<string | null>(null);
   const isWaiting = held !== null;
+  const shown = (keys: string) => keyNames(keys).join("+");
 
   const onKey = (event: KeyboardEvent) => {
     // The key that started the waiting may still be held.
@@ -45,7 +47,7 @@ export function ShortcutField({ shortcut, onChange }: Props) {
           isWaiting ? "text-muted" : "bg-hover font-medium"
         }`}
       >
-        {isWaiting ? (held === "" ? t("Press the new keys…") : `${held}+…`) : shortcut}
+        {isWaiting ? (held === "" ? t("Press the new keys…") : `${shown(held)}+…`) : shown(shortcut)}
       </kbd>
       <Button
         onClick={(event) => {

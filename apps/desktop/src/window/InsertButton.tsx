@@ -7,7 +7,7 @@ interface Props {
   onClick: () => void;
 }
 
-/** Does the same as Ctrl+Enter. */
+/** Does the same as Ctrl+Enter, or Cmd+Enter on a Mac. */
 export function InsertButton({ target, disabled, onClick }: Props) {
   const { t } = useTexts();
   const label = t("Insert into {app} (Ctrl+Enter)", { app: target });

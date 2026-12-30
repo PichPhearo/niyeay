@@ -1,10 +1,23 @@
 import type { VoiceSetup } from "../voice/useVoiceSetup";
 
-export type StepName = "language" | "typing" | "convert" | "speaking" | "ready";
+export type StepName = "language" | "typing" | "permission" | "convert" | "speaking" | "ready";
 
-const STEPS: StepName[] = ["language", "typing", "convert", "speaking", "ready"];
+const STEPS: StepName[] = ["language", "typing", "permission", "convert", "speaking", "ready"];
 
-/** The steps of the guide. `voice` is `null` until it is known. */
-export function stepsFor(voice: VoiceSetup["status"] | null): StepName[] {
-  return voice === "notAvailable" ? STEPS.filter((step) => step !== "speaking") : STEPS;
+interface System {
+  /** `null` until it is known. */
+  voice: VoiceSetup["status"] | null;
+  /** The user has to allow Niyeay to insert text. */
+  needsPermission: boolean;
+  canConvert: boolean;
+}
+
+/** The steps of the guide. It only explains what works on this computer. */
+export function stepsFor({ voice, needsPermission, canConvert }: System): StepName[] {
+  const isLeftOut: Partial<Record<StepName, boolean>> = {
+    permission: !needsPermission,
+    convert: !canConvert,
+    speaking: voice === "notAvailable",
+  };
+  return STEPS.filter((step) => !isLeftOut[step]);
 }

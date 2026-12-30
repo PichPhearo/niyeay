@@ -3,7 +3,9 @@ import { LANGUAGES } from "../language/languages";
 import { usePreferences } from "../preferences/usePreferences";
 import type { Change } from "../preferences/usePreferences";
 import { playChime } from "../voice/chime";
+import { IS_MAC } from "../system";
 import { Choice } from "./Choice";
+import { InsertPermission } from "./InsertPermission";
 import { Page } from "./Page";
 import { SettingRow } from "./SettingRow";
 import { Switch } from "./Switch";
@@ -23,24 +25,28 @@ export function GeneralPage() {
       )}
       {preferences && (
         <>
-          <SettingRow
-            id="startup"
-            title={t("Start with Windows")}
-            help={<StartupFilm />}
-            description={
-              preferences.canStartWithWindows
-                ? t("Niyeay is ready as soon as you sign in.")
-                : t("Only works in an installed copy of Niyeay, not in a development build.")
-            }
-            error={errorOf("set_start_with_windows")}
-          >
-            <Switch
+          {IS_MAC ? (
+            <InsertPermission />
+          ) : (
+            <SettingRow
               id="startup"
-              isOn={preferences.startsWithWindows}
-              disabled={!preferences.canStartWithWindows}
-              onChange={(on) => void change("set_start_with_windows", { on })}
-            />
-          </SettingRow>
+              title={t("Start with Windows")}
+              help={<StartupFilm />}
+              description={
+                preferences.canStartWithWindows
+                  ? t("Niyeay is ready as soon as you sign in.")
+                  : t("Only works in an installed copy of Niyeay, not in a development build.")
+              }
+              error={errorOf("set_start_with_windows")}
+            >
+              <Switch
+                id="startup"
+                isOn={preferences.startsWithWindows}
+                disabled={!preferences.canStartWithWindows}
+                onChange={(on) => void change("set_start_with_windows", { on })}
+              />
+            </SettingRow>
+          )}
           <SettingRow
             id="language"
             title={t("Language (ភាសា)")}
@@ -89,23 +95,25 @@ export function GeneralPage() {
               }}
             />
           </SettingRow>
-          <SettingRow
-            id="updates"
-            title={t("Look for updates")}
-            description={
-              preferences.canUpdate
-                ? t("Once a day, Niyeay asks GitHub for the newest version number. Nothing you type is sent, and nothing is installed without your click.")
-                : t("Only works in an installed copy of Niyeay, not in a development build.")
-            }
-            error={errorOf("set_check_updates")}
-          >
-            <Switch
+          {!IS_MAC && (
+            <SettingRow
               id="updates"
-              isOn={preferences.canUpdate && preferences.checkUpdates}
-              disabled={!preferences.canUpdate}
-              onChange={(on) => void change("set_check_updates", { on })}
-            />
-          </SettingRow>
+              title={t("Look for updates")}
+              description={
+                preferences.canUpdate
+                  ? t("Once a day, Niyeay asks GitHub for the newest version number. Nothing you type is sent, and nothing is installed without your click.")
+                  : t("Only works in an installed copy of Niyeay, not in a development build.")
+              }
+              error={errorOf("set_check_updates")}
+            >
+              <Switch
+                id="updates"
+                isOn={preferences.canUpdate && preferences.checkUpdates}
+                disabled={!preferences.canUpdate}
+                onChange={(on) => void change("set_check_updates", { on })}
+              />
+            </SettingRow>
+          )}
         </>
       )}
     </Page>

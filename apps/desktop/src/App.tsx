@@ -3,6 +3,7 @@ import type { KeyboardEvent } from "react";
 import { useUpdate } from "./home/useUpdate";
 import { useTexts } from "./language/LanguageProvider";
 import { usePreferences } from "./preferences/usePreferences";
+import { IS_MAC } from "./system";
 import { SUGGESTIONS_ID, SuggestionPanel, optionId } from "./typing/SuggestionPanel";
 import { useTyping } from "./typing/useTyping";
 import { VoiceButton } from "./voice/VoiceButton";
@@ -139,7 +140,8 @@ export default function App() {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && event.ctrlKey && !event.altKey && !event.shiftKey) {
+    const isHeld = IS_MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey;
+    if (event.key === "Enter" && isHeld && !event.altKey && !event.shiftKey) {
       event.preventDefault();
       void insertText();
     } else if (event.key === "Escape" && !isOpen && !event.nativeEvent.isComposing) {
@@ -247,6 +249,8 @@ export default function App() {
             ref={textarea}
             autoFocus
             spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
             autoComplete="off"
             aria-label={t("Text")}
             aria-autocomplete="list"

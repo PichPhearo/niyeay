@@ -45,45 +45,49 @@ export function TypingPage() {
               onChange={(shortcut) => void change("set_shortcut", { shortcut })}
             />
           </SettingRow>
-          <SettingRow
-            id="convert-shortcut"
-            title={t("Convert selected text")}
-            help={
-              <ConvertFilms
+          {preferences.canConvert && (
+            <SettingRow
+              id="convert-shortcut"
+              title={t("Convert selected text")}
+              help={
+                <ConvertFilms
+                  shortcut={preferences.convertShortcut}
+                  inBox={preferences.convertInBox}
+                />
+              }
+              description={t("Select what you typed in any app, then press these keys to turn it into Khmer. The icon shakes if it did not work.")}
+              error={
+                errorOf("set_convert_shortcut") ??
+                (preferences.convertShortcutTaken
+                  ? t("Another app already uses this shortcut. Choose another one.")
+                  : null)
+              }
+            >
+              <ShortcutField
                 shortcut={preferences.convertShortcut}
-                inBox={preferences.convertInBox}
+                onChange={(shortcut) => void change("set_convert_shortcut", { shortcut })}
               />
-            }
-            description={t("Select what you typed in any app, then press these keys to turn it into Khmer. The icon shakes if it did not work.")}
-            error={
-              errorOf("set_convert_shortcut") ??
-              (preferences.convertShortcutTaken
-                ? t("Another app already uses this shortcut. Choose another one.")
-                : null)
-            }
-          >
-            <ShortcutField
-              shortcut={preferences.convertShortcut}
-              onChange={(shortcut) => void change("set_convert_shortcut", { shortcut })}
-            />
-          </SettingRow>
-          <SettingRow
-            id="converted-text"
-            title={t("Converted text")}
-            help={<ConvertedTextFilms shortcut={preferences.convertShortcut} />}
-            description={t("Check it in the typing box before you insert it, or replace the selected text at once.")}
-            error={errorOf("set_convert_in_box")}
-          >
-            <Choice
+            </SettingRow>
+          )}
+          {preferences.canConvert && (
+            <SettingRow
               id="converted-text"
-              options={[
-                ["box", t("Show in box")],
-                ["replace", t("Replace")],
-              ]}
-              value={preferences.convertInBox ? "box" : "replace"}
-              onChange={(place) => void change("set_convert_in_box", { on: place === "box" })}
-            />
-          </SettingRow>
+              title={t("Converted text")}
+              help={<ConvertedTextFilms shortcut={preferences.convertShortcut} />}
+              description={t("Check it in the typing box before you insert it, or replace the selected text at once.")}
+              error={errorOf("set_convert_in_box")}
+            >
+              <Choice
+                id="converted-text"
+                options={[
+                  ["box", t("Show in box")],
+                  ["replace", t("Replace")],
+                ]}
+                value={preferences.convertInBox ? "box" : "replace"}
+                onChange={(place) => void change("set_convert_in_box", { on: place === "box" })}
+              />
+            </SettingRow>
+          )}
           <SettingRow
             id="numbers"
             title={t("Numbers")}

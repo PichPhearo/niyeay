@@ -46,6 +46,29 @@ export function TypingScene() {
   );
 }
 
+/** A switch in the system settings is on, and the cat likes it. */
+export function PermissionScene() {
+  return (
+    <Scene>
+      <g transform="translate(330 32) scale(0.95)">
+        <Cat />
+      </g>
+      <path d="M112 102h336q22 0 22 22v48q0 22-22 22H112q-22 0-22-22v-48q0-22 22-22Z" />
+      <g transform="translate(112 120)">
+        <rect width="56" height="56" rx="15" fill={INK} />
+        <svg x="9" y="9" width="38" height="38" stroke="none" className="text-white">
+          <NiyeaySymbol className="size-full" />
+        </svg>
+      </g>
+      <Words x={240} y={158} size={30}>
+        Niyeay
+      </Words>
+      <rect x="370" y="126" width="78" height="44" rx="22" fill={INK} />
+      <circle cx="426" cy="148" r="14" />
+    </Scene>
+  );
+}
+
 /** She sits on a message, which turns into Khmer. */
 export function ConvertScene() {
   return (

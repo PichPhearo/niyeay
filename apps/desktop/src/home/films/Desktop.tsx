@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useTexts } from "../../language/LanguageProvider";
 import type { Text } from "../../language/texts";
+import { keyNames } from "../../system";
 import { SuggestionPanel } from "../../typing/SuggestionPanel";
 import type { Suggestion } from "../../typing/engine";
 import { VoiceButton } from "../../voice/VoiceButton";
@@ -223,7 +224,7 @@ export function Speech({ isWriting }: { isWriting: boolean }) {
 function Keys({ keys, areDown }: { keys: string; areDown: boolean }) {
   return (
     <div className="absolute bottom-3.5 left-4 flex animate-fade gap-1.5 motion-reduce:animate-none">
-      {keys.split("+").map((key) => (
+      {keyNames(keys).map((key) => (
         <kbd
           key={key}
           className={`rounded-lg px-3 py-1 font-sans text-base font-medium transition duration-100 ease-out motion-reduce:transition-none ${
