@@ -35,7 +35,7 @@ Niyeay starts `python -m niyeay_voice --model FOLDER` and talks to it over stand
 | `{"id": 2, "type": "transcribe", "audio_bytes": 32000}`, then the sound | `{"id": 2, "type": "transcript", "text": "…", "audio_seconds": 1.0, "work_seconds": 0.3}` |
 | `{"id": 3, "type": "shutdown"}` | `{"id": 3, "type": "stopped"}` |
 
-The sound is 16 kHz, mono, 16-bit little-endian, without a file header, and at most 5 minutes long. A `transcribe` message can also have `"words": ["ដារ៉ា"]`, words that the user added. They are preferred if they sound about right. `load` is optional: it lets the model load while the user is still speaking.
+The sound is 16 kHz, mono, 16-bit little-endian, without a file header, and at most 5 minutes long. A `transcribe` message can also have `"words": ["ដារ៉ា"]`, words that the user added. They are preferred if they sound about right. Complete silence is shortened to half a second, because the model invented sentences after some seconds of it. `load` is optional: it lets the model load while the user is still speaking.
 
 An error looks like `{"id": 2, "type": "error", "code": "…", "message": "…"}`:
 

@@ -1,7 +1,13 @@
 import numpy as np
 import pytest
 
-from niyeay_voice.audio import SAMPLE_RATE, InvalidAudio, from_pcm16, split_at_pauses
+from niyeay_voice.audio import (
+    SAMPLE_RATE,
+    InvalidAudio,
+    from_pcm16,
+    shorten_silence,
+    split_at_pauses,
+)
 
 
 def test_pcm16_becomes_numbers_from_minus_one_to_one() -> None:
@@ -35,3 +41,20 @@ def test_very_long_sound_without_pauses_is_still_cut() -> None:
     pieces = split_at_pauses(samples, 25)
     assert max(len(piece) for piece in pieces) <= 25 * SAMPLE_RATE
     assert np.array_equal(np.concatenate(pieces), samples)
+
+
+def test_complete_silence_is_shortened_everywhere() -> None:
+    speech = np.full(SAMPLE_RATE, 0.1, dtype=np.float32)
+    silence = np.zeros(3 * SAMPLE_RATE, dtype=np.float32)
+    recording = np.concatenate([silence, speech, silence, speech, silence])
+    short = shorten_silence(recording)
+    assert len(short) == 3.5 * SAMPLE_RATE
+    assert np.count_nonzero(short) == 2 * SAMPLE_RATE
+
+
+def test_a_quiet_room_and_short_pauses_stay() -> None:
+    room = np.full(3 * SAMPLE_RATE, 0.001, dtype=np.float32)
+    pause = np.zeros(SAMPLE_RATE // 4, dtype=np.float32)
+    recording = np.concatenate([room, pause, room])
+    assert np.array_equal(shorten_silence(recording), recording)
+    assert len(shorten_silence(np.zeros(0, dtype=np.float32))) == 0

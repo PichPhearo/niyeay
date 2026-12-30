@@ -7,7 +7,7 @@ from typing import Protocol
 
 import numpy as np
 
-from .audio import split_at_pauses
+from .audio import shorten_silence, split_at_pauses
 from .decoding import Help, best_text, log_softmax
 from .known_words import KnownWords
 from .model import Encoded
@@ -42,7 +42,7 @@ def transcribe(model: SpeechModel, samples: np.ndarray, words: Sequence[str] = (
         help = Help(KnownWords(words, _BONUS_PER_LETTER), lambda token: model.text([token]))
     text = "".join(
         _transcribe_piece(model, piece, help)
-        for piece in split_at_pauses(samples, LONGEST_PIECE_SECONDS)
+        for piece in split_at_pauses(shorten_silence(samples), LONGEST_PIECE_SECONDS)
     )
     return without_last_full_stop(text)
 
