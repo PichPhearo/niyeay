@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../Button";
 import { useTexts } from "../language/LanguageProvider";
 import { usePreferences } from "../preferences/usePreferences";
+import { IS_MAC } from "../system";
 import { DictionaryStatus } from "../typing/DictionaryStatus";
 import { NiyeaySymbol } from "../window/NiyeaySymbol";
 import { Disclosure } from "./Disclosure";
@@ -44,6 +45,12 @@ export function AboutPage() {
         <div className="mt-4">
           <UpdateCheck />
         </div>
+      )}
+      {IS_MAC && (
+        <p className="mt-4 text-muted">
+          {t("Niyeay does not update by itself on a Mac yet.")}{" "}
+          <ExternalLink to="releases">{t("Look for a new version")}</ExternalLink>
+        </p>
       )}
       <div className="mt-6 flex max-w-prose flex-col gap-3 leading-6">
         <p>{t("Niyeay helps you type Khmer with Latin letters and with your voice.")}</p>

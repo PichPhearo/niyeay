@@ -4,7 +4,7 @@
 
 # Niyeay
 
-**Type Khmer with Latin letters or your voice, in any Windows app.**
+**Type Khmer with Latin letters or your voice, in any app on Windows or a Mac.**
 
 Works offline · Free and open source · [ភាសាខ្មែរ](#khmer)
 
@@ -14,7 +14,7 @@ Works offline · Free and open source · [ភាសាខ្មែរ](#khmer)
 
 Many people type Khmer in chats with Latin letters, like `knhom tv psar`. Niyeay turns that into ខ្ញុំទៅផ្សារ while you type. There is no keyboard layout to learn.
 
-**[Download Niyeay for Windows 11](https://github.com/PichPhearo/niyeay/releases)** (about 11 MB)
+**[Download Niyeay](https://github.com/PichPhearo/niyeay/releases/latest)** for Windows 11 (about 11 MB), or as a test version for Macs with an Apple chip (about 12 MB)
 
 > [!NOTE]
 > This is an early version. If something does not work, please [tell us](https://github.com/PichPhearo/niyeay/issues).
@@ -32,12 +32,22 @@ Many people type Khmer in chats with Latin letters, like `knhom tv psar`. Niyeay
 
 ## Install it
 
+### Windows
+
 1. Download the file that ends with `setup.exe` from the [releases](https://github.com/PichPhearo/niyeay/releases).
 2. Open it. No administrator password is needed.
 3. Windows may show "Windows protected your PC", because the file is not signed yet. Check that you downloaded it from this page, then choose **More info** and **Run anyway**.
 4. Look for the Niyeay icon on your screen, or press `Ctrl+Alt+K`.
 
 To remove Niyeay, open the installed apps in the Windows settings.
+
+### Mac (test version)
+
+1. Download the file that ends with `mac-arm64.zip` from the [releases](https://github.com/PichPhearo/niyeay/releases) with Safari or Chrome. Open it and drag Niyeay into Applications.
+2. Open Niyeay. macOS shows a warning, because the app is not signed by Apple. Check that you downloaded it from this page, then choose **Done**. Open System Settings > Privacy & Security, scroll down and choose **Open Anyway**.
+3. In Niyeay, on the page General, choose **Open the system settings** and turn on Niyeay in the list. Without that, macOS does not let it put text into other apps.
+
+The Mac version does not update by itself yet. After you install a newer one, do step 3 again.
 
 ## How to use it
 
@@ -51,6 +61,8 @@ To remove Niyeay, open the installed apps in the Windows settings.
 | `Ctrl+Alt+L` | Convert the selected text |
 | `Esc` | Close the suggestions, then the box |
 
+On a Mac, press `Control+Option` instead of `Ctrl+Alt`, and `Cmd+Enter` to put the text into the app.
+
 You can change the three `Ctrl+Alt` shortcuts in the settings. Click a converted word to choose another one.
 
 ## Your privacy
@@ -61,12 +73,12 @@ You can change the three `Ctrl+Alt` shortcuts in the settings. Click a converted
 
 ## What you need
 
-- Windows 11. Other systems may follow later.
-- For voice typing, a 64-bit Intel or AMD processor. A graphics card is not needed.
+- Windows 11 on a 64-bit Intel or AMD processor, or a Mac with an Apple chip (M1 or newer) and macOS 13.3 or newer.
+- Voice typing on a Mac needs macOS 14. A graphics card is not needed.
 
 ## Build it yourself
 
-You need [Rust](https://rustup.rs) with the Visual Studio C++ build tools, and [Node.js](https://nodejs.org) 22.12 or later.
+You need [Rust](https://rustup.rs) with the Visual Studio C++ build tools (on a Mac, the Xcode command line tools), and [Node.js](https://nodejs.org) 22.12 or later.
 
 ```powershell
 cd apps/desktop
@@ -105,7 +117,7 @@ Niyeay is built on the open work of others:
 
 ## ភាសាខ្មែរ
 
-**វាយអក្សរខ្មែរដោយប្រើអក្សរឡាតាំង ឬសំឡេងរបស់អ្នក ក្នុងកម្មវិធី Windows ណាក៏បាន។**
+**វាយអក្សរខ្មែរដោយប្រើអក្សរឡាតាំង ឬសំឡេងរបស់អ្នក ក្នុងកម្មវិធីណាក៏បាន លើ Windows ឬ Mac។**
 
 អ្នកវាយ `knhom tv psar` ហើយ Niyeay សរសេរ ខ្ញុំទៅផ្សារ។ អ្នកមិនចាំបាច់រៀនក្ដារចុចខ្មែរទេ។
 
@@ -116,5 +128,7 @@ Niyeay is built on the open work of others:
 - **ដំណើរការដោយមិនប្រើអ៊ីនធឺណិត។** អ្វីដែលអ្នកវាយ និងនិយាយ មិនចេញពីកុំព្យូទ័ររបស់អ្នកទេ។
 
 **[ទាញយក Niyeay សម្រាប់ Windows 11](https://github.com/PichPhearo/niyeay/releases)** ហើយបើកឯកសារ `setup.exe`។ បើ Windows បង្ហាញ "Windows protected your PC" សូមចុច **More info** រួចចុច **Run anyway**។
+
+សម្រាប់ Mac ដែលមាន Apple chip (M1 ឡើងទៅ) មានកំណែសាកល្បងដែរ។ សូមមើល[របៀបដំឡើងលើ Mac](#mac-test-version)។
 
 នេះជាកំណែដំបូង។ បើអ្នកឃើញពាក្យខុស ឬខ្វះ សូម[ជួយកែ](data/dictionary/README.md)។

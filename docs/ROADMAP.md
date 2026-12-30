@@ -67,7 +67,9 @@
 - [ ] Installation documentation
 - [x] Add the licenses of all included libraries to the notices
 - [ ] Contribution guidelines
-- [ ] Public release
+- [x] Public release
+- [x] Test version for Macs with an Apple chip
+- [ ] Mac version that updates by itself and is signed by Apple
 
 ## After the first release
 - [ ] Research native Windows TSF

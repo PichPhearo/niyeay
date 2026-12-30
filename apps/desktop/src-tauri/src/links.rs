@@ -13,6 +13,8 @@ pub enum Link {
     Python,
     NumPy,
     OnnxRuntime,
+    /// Where new versions of Niyeay are.
+    Releases,
 }
 
 impl Link {
@@ -26,6 +28,7 @@ impl Link {
             Self::Python => "https://www.python.org/downloads/release/python-31311/",
             Self::NumPy => "https://pypi.org/project/numpy/2.5.5/",
             Self::OnnxRuntime => "https://pypi.org/project/onnxruntime/1.32.0/",
+            Self::Releases => "https://github.com/PichPhearo/niyeay/releases/latest",
         }
     }
 }
@@ -44,7 +47,7 @@ mod tests {
     #[test]
     fn the_page_can_only_name_known_links() {
         let read = |text: &str| serde_json::from_str::<Link>(text);
-        for name in ["voiceModel", "python", "numPy", "onnxRuntime"] {
+        for name in ["voiceModel", "python", "numPy", "onnxRuntime", "releases"] {
             let link = read(&format!("\"{name}\"")).unwrap();
             assert!(link.address().starts_with("https://"));
         }

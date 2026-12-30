@@ -26,7 +26,8 @@ APP = ROOT / "apps/desktop"
 OUTPUT = ROOT / "THIRD_PARTY_LIBRARIES.md"
 # Licenses for packages that come without their text.
 OWN_COPIES = ROOT / "scripts/licenses"
-TARGET = "x86_64-pc-windows-msvc"
+# Niyeay is made for Windows and for Macs with an Apple chip.
+TARGETS = ("x86_64-pc-windows-msvc", "aarch64-apple-darwin")
 
 # Known licenses, with words that only their own text contains. If a library
 # offers several, the first one here is used.
@@ -40,7 +41,13 @@ LICENSES = {
 }
 LICENSE_FILE = re.compile(r"licen[sc]e|copying|unlicense", re.IGNORECASE)
 # These have no text of their own, but belong to the same project as another one.
-SAME_PROJECT = {"alloc-stdlib": "alloc-no-stdlib", "webview2-com-sys": "webview2-com"}
+SAME_PROJECT = {
+    "alloc-stdlib": "alloc-no-stdlib",
+    "block2": "objc2",
+    "objc2-encode": "objc2",
+    "objc2-foundation": "objc2",
+    "webview2-com-sys": "webview2-com",
+}
 # Tailwind only runs while building, but writes part of the styles.
 ALSO_IN_PAGES = ("tailwindcss",)
 
@@ -62,7 +69,8 @@ def run(*command: str, folder: Path = ROOT) -> str:
 
 def rust_libraries() -> list[Library]:
     """The crates that become part of the program, without tools for building."""
-    scope = ("--locked", "--target", TARGET, "--edges", "normal,no-proc-macro")
+    targets = [part for target in TARGETS for part in ("--target", target)]
+    scope = ("--locked", *targets, "--edges", "normal,no-proc-macro")
     tree = run("cargo", "tree", "--package", "desktop", *scope, "--prefix", "none", "--format", "{p}")
     used = {tuple(line.split()[:2]) for line in tree.splitlines() if line}
     metadata = json.loads(run("cargo", "metadata", "--format-version", "1", "--locked"))
@@ -165,6 +173,7 @@ def document(libraries: list[Library]) -> str:
         "",
         "Written by `scripts/list_libraries.py`. Do not change it by hand.",
         "Other works, such as the word list, are in `THIRD_PARTY_NOTICES.md`.",
+        "Some of the libraries are only in the version for Windows or only in the one for the Mac.",
     ]
     for license, (title, _) in LICENSES.items():
         if license not in texts:

@@ -1,6 +1,6 @@
 # Make a release
 
-This builds the setup file for Windows on x86-64.
+This builds the setup file for Windows on x86-64. GitHub makes the app for the Mac.
 
 ## Build
 
@@ -36,10 +36,29 @@ This builds the setup file for Windows on x86-64.
 
 Everything is written to `target/release/bundle/nsis`. The first build downloads NSIS, which makes the setup file, from the Tauri project.
 
+## The Mac app
+
+It is made without a Mac, by the workflow "Mac app" on GitHub. Use the same commit as for the setup file.
+
+1. Start it, and also the check that runs all tests on a Mac. A push to the branch `mac` starts the first one by itself.
+
+   ```powershell
+   gh workflow run mac-app.yml
+   gh workflow run mac.yml
+   ```
+
+2. When both are done, download the file `Niyeay_…_mac-arm64.zip`. Its SHA-256 value is in the log of the step "Check and pack the app".
+
+   ```powershell
+   gh run download --name Niyeay-Mac
+   ```
+
+The app is not signed by Apple, and installed copies do not update. `latest.json` only knows Windows. See [ADR 18](ADR/0018-mac-test-version.md).
+
 ## Publish
 
 1. Make a release on GitHub with the tag `v` and the version, such as `v0.2.0`.
-2. Upload the setup file and `latest.json`. Build and sign again if you change the setup file, because the signature belongs to exactly one file.
+2. Upload the setup file, `latest.json` and the Mac app. Build and sign again if you change the setup file, because the signature belongs to exactly one file.
 3. Do not mark it as a pre-release. Installed copies look at the latest release, and GitHub leaves out drafts and pre-releases.
 
 Installed copies find the new version within a day. The version must be higher than the one before.

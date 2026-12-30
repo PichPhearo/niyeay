@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useTexts } from "../language/LanguageProvider";
 
 /** Keep in step with `Link` in `links.rs`, which knows the addresses. */
-export type LinkName = "voiceModel" | "python" | "numPy" | "onnxRuntime";
+export type LinkName = "voiceModel" | "python" | "numPy" | "onnxRuntime" | "releases";
 
 /** Opens a web page in the browser of the user. */
 export function ExternalLink({ to, children }: { to: LinkName; children: ReactNode }) {

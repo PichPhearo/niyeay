@@ -2,10 +2,11 @@
 
 Written by `scripts/list_libraries.py`. Do not change it by hand.
 Other works, such as the word list, are in `THIRD_PARTY_NOTICES.md`.
+Some of the libraries are only in the version for Windows or only in the one for the Mac.
 
 ## Libraries: Apache License 2.0
 
-@tauri-apps/api 2.13.0, anyhow 1.0.105, atomic-waker 1.1.2, base64 0.23.1, base64ct 1.8.3, bitflags 2.13.2, block-buffer 0.12.3, cfg-if 1.0.5, const-oid 0.10.3, constant_time_eq 0.6.2, cookie 0.18.4, cpal 0.18.2, cpufeatures 0.3.2, crc32fast 1.5.6, crossbeam-channel 0.5.17, crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-utils 0.8.23, crypto-common 0.2.2, ctor 1.0.15, dasp_sample 0.11.0, der 0.8.3, deranged 0.5.9, digest 0.11.3, dirs 7.0.0, dirs-sys 0.5.0, dpi 0.1.2, dunce 1.0.5, either 1.19.0, equivalent 1.0.3, erased-serde 0.4.12, fallible-iterator 0.3.0, fallible-streaming-iterator 0.1.9, fastrand 2.5.0, flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, futures-channel 0.3.34, futures-core 0.3.34, futures-sink 0.3.34, futures-task 0.3.34, futures-util 0.3.34, getrandom 0.3.4, getrandom 0.4.4, glob 0.3.4, global-hotkey 0.8.0, hashbrown 0.17.2, http 1.6.0, httparse 1.10.1, hybrid-array 0.4.16, hyper-tls 0.6.0, idna 1.1.0, idna_adapter 1.2.2, indexmap 2.15.0, ipnet 2.12.3, itoa 1.0.19, json-patch 5.0.0, jsonptr 0.8.2, keyboard-types 0.7.0, keyboard-types 0.8.3, libc 0.2.192, lock_api 0.4.14, log 0.4.35, mime 0.3.18, muda 0.22.3, native-tls 0.2.18, num-conv 0.2.2, num_cpus 1.17.0, once_cell 1.21.4, parking_lot 0.12.5, parking_lot_core 0.9.12, pem-rfc7468 1.0.0, percent-encoding 2.3.2, pin-project-lite 0.2.19, powerfmt 0.2.1, raw-window-handle 0.6.2, rayon 1.12.0, rayon-core 1.13.0, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, reqwest 0.13.5, rten 0.28.0, rten-base 0.28.0, rten-gemm 0.28.0, rten-onnx 0.28.0, rten-parallel 0.28.0, rten-shape-inference 0.28.0, rten-simd 0.28.0, rten-tensor 0.28.0, rten-vecmath 0.28.0, rustc-hash 2.1.5, rustls-pki-types 1.16.0, scopeguard 1.2.0, semver 1.0.28, serde 1.0.230, serde-untagged 0.1.9, serde_core 1.0.230, serde_json 1.0.157, serde_spanned 1.1.3, serde_with 3.25.0, serialize-to-javascript 0.1.2, sha2 0.11.3, siphasher 1.0.5, smallvec 1.16.7, socket2 0.6.7, stable_deref_trait 1.2.1, sync_wrapper 1.0.3, tao 0.38.0, tauri 2.13.1, tauri-plugin-global-shortcut 2.4.1, tauri-plugin-opener 2.7.3, tauri-plugin-single-instance 2.5.5, tauri-plugin-updater 2.14.1, tauri-runtime 2.13.1, tauri-runtime-wry 2.14.0, tauri-utils 2.11.1, tempfile 3.27.0, thiserror 2.0.23, time 0.3.55, time-core 0.1.9, toml 1.2.3+spec-1.1.0, toml_datetime 1.1.3+spec-1.1.0, toml_parser 1.1.7+spec-1.1.0, toml_writer 1.2.0+spec-1.1.0, tray-icon 0.27.0, typed-path 0.13.0, typeid 1.0.3, typenum 1.20.1, unicode-segmentation 1.14.0, ureq 3.6.0, ureq-proto 0.7.2, url 2.5.9, utf8-zero 0.8.1, utf8_iter 1.1.0, utf_types 1.0.0, uuid 1.30.0, web-time 1.1.0, window-vibrancy 0.8.1, windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-link 0.101.0, windows-link 0.2.1, windows-numerics 0.3.1, windows-registry 0.101.0, windows-result 0.101.0, windows-result 0.4.1, windows-strings 0.101.0, windows-strings 0.5.1, windows-sys 0.101.0, windows-sys 0.59.0, windows-sys 0.61.2, windows-targets 0.52.6, windows-threading 0.2.1, windows-version 0.1.7, windows_x86_64_msvc 0.52.6, wry 0.58.2, zeroize 1.9.2
+@tauri-apps/api 2.13.0, adler2 2.0.1, anyhow 1.0.105, atomic-waker 1.1.2, base64 0.23.1, base64ct 1.8.3, bitflags 2.13.2, block-buffer 0.12.3, cfg-if 1.0.5, const-oid 0.10.3, constant_time_eq 0.6.2, cookie 0.18.4, core-foundation 0.10.1, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, coreaudio-rs 0.14.2, cpal 0.18.2, cpufeatures 0.3.2, crc32fast 1.5.6, crossbeam-channel 0.5.17, crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-utils 0.8.23, crypto-common 0.2.2, ctor 1.0.15, dasp_sample 0.11.0, der 0.8.3, deranged 0.5.9, digest 0.11.3, dirs 7.0.0, dirs-sys 0.5.0, dispatch2 0.3.1, dpi 0.1.2, dunce 1.0.5, either 1.19.0, embed_plist 1.2.2, equivalent 1.0.3, erased-serde 0.4.12, errno 0.3.15, fallible-iterator 0.3.0, fallible-streaming-iterator 0.1.9, fastrand 2.5.0, fdeflate 0.3.7, filetime 0.2.30, flate2 1.1.11, fnv 1.0.7, foreign-types 0.5.0, foreign-types-shared 0.3.1, form_urlencoded 1.2.3, futures-channel 0.3.34, futures-core 0.3.34, futures-sink 0.3.34, futures-task 0.3.34, futures-util 0.3.34, getrandom 0.3.4, getrandom 0.4.4, glob 0.3.4, global-hotkey 0.8.0, hashbrown 0.17.2, http 1.6.0, httparse 1.10.1, hybrid-array 0.4.16, hyper-tls 0.6.0, idna 1.1.0, idna_adapter 1.2.2, indexmap 2.15.0, ipnet 2.12.3, itoa 1.0.19, json-patch 5.0.0, jsonptr 0.8.2, keyboard-types 0.7.0, keyboard-types 0.8.3, libc 0.2.192, lock_api 0.4.14, log 0.4.35, mach2 0.6.0, mime 0.3.18, miniz_oxide 0.8.9, miniz_oxide 0.9.1, muda 0.22.3, native-tls 0.2.18, num-conv 0.2.2, num_cpus 1.17.0, objc2-app-kit 0.3.2, objc2-audio-toolbox 0.3.2, objc2-core-audio 0.3.2, objc2-core-audio-types 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-exception-helper 0.1.1, objc2-osa-kit 0.3.2, objc2-quartz-core 0.3.2, objc2-uniform-type-identifiers 0.3.2, objc2-web-kit 0.3.2, once_cell 1.21.4, osakit 0.3.1, parking_lot 0.12.5, parking_lot_core 0.9.12, pem-rfc7468 1.0.0, percent-encoding 2.3.2, pin-project-lite 0.2.19, png 0.18.1, powerfmt 0.2.1, raw-window-handle 0.6.2, rayon 1.12.0, rayon-core 1.13.0, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, reqwest 0.13.5, rten 0.28.0, rten-base 0.28.0, rten-gemm 0.28.0, rten-onnx 0.28.0, rten-parallel 0.28.0, rten-shape-inference 0.28.0, rten-simd 0.28.0, rten-tensor 0.28.0, rten-vecmath 0.28.0, rustc-hash 2.1.5, rustix 1.1.7, rustls-pki-types 1.16.0, scopeguard 1.2.0, security-framework 3.7.0, security-framework-sys 2.17.0, semver 1.0.28, serde 1.0.230, serde-untagged 0.1.9, serde_core 1.0.230, serde_json 1.0.157, serde_spanned 1.1.3, serde_with 3.25.0, serialize-to-javascript 0.1.2, sha2 0.11.3, siphasher 1.0.5, smallvec 1.16.7, socket2 0.6.7, stable_deref_trait 1.2.1, sync_wrapper 1.0.3, system-configuration 0.8.0, system-configuration-sys 0.6.0, tao 0.38.0, tar 0.4.47, tauri 2.13.1, tauri-plugin-global-shortcut 2.4.1, tauri-plugin-opener 2.7.3, tauri-plugin-single-instance 2.5.5, tauri-plugin-updater 2.14.1, tauri-runtime 2.13.1, tauri-runtime-wry 2.14.0, tauri-utils 2.11.1, tempfile 3.27.0, thiserror 2.0.23, time 0.3.55, time-core 0.1.9, toml 1.2.3+spec-1.1.0, toml_datetime 1.1.3+spec-1.1.0, toml_parser 1.1.7+spec-1.1.0, toml_writer 1.2.0+spec-1.1.0, tray-icon 0.27.0, typed-path 0.13.0, typeid 1.0.3, typenum 1.20.1, unicode-segmentation 1.14.0, ureq 3.6.0, ureq-proto 0.7.2, url 2.5.9, utf8-zero 0.8.1, utf8_iter 1.1.0, utf_types 1.0.0, uuid 1.30.0, web-time 1.1.0, window-vibrancy 0.8.1, windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-link 0.101.0, windows-link 0.2.1, windows-numerics 0.3.1, windows-registry 0.101.0, windows-result 0.101.0, windows-result 0.4.1, windows-strings 0.101.0, windows-strings 0.5.1, windows-sys 0.101.0, windows-sys 0.59.0, windows-sys 0.61.2, windows-targets 0.52.6, windows-threading 0.2.1, windows-version 0.1.7, windows_x86_64_msvc 0.52.6, wry 0.58.2, xattr 1.7.0, zeroize 1.9.2
 
 The text is the same as the license of Niyeay, in the file `LICENSE`.
 
@@ -34,6 +35,34 @@ aho-corasick 1.1.5, memchr 2.8.4, walkdir 2.5.1
 > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 > THE SOFTWARE.
+
+block2 0.6.2, objc2 0.6.5, objc2-encode 4.1.0, objc2-foundation 0.3.2
+
+> Copyright 2026 Mads Marquart
+>
+> Permission is hereby granted, free of charge, to any
+> person obtaining a copy of this software and associated
+> documentation files (the "Software"), to deal in the
+> Software without restriction, including without
+> limitation the rights to use, copy, modify, merge,
+> publish, distribute, sublicense, and/or sell copies of
+> the Software, and to permit persons to whom the Software
+> is furnished to do so, subject to the following
+> conditions:
+>
+> The above copyright notice and this permission notice
+> shall be included in all copies or substantial portions
+> of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+> ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+> TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+> PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+> SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+> CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+> OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+> IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+> DEALINGS IN THE SOFTWARE.
 
 brotli 9.1.6
 
@@ -369,6 +398,30 @@ mio 1.2.6
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 > THE SOFTWARE.
 
+nix 0.32.0
+
+> The MIT License (MIT)
+>
+> Copyright (c) 2015 Carl Lerche + nix-rust Authors
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in
+> all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+> THE SOFTWARE.
+
 open 5.4.5
 
 > The MIT License (MIT)
@@ -550,6 +603,30 @@ schannel 0.1.31
 > The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+simd-adler32 0.3.10
+
+> MIT License
+>
+> Copyright (c) [2021] [Marvin Countryman]
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
 
 slab 0.4.12
 

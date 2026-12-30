@@ -89,6 +89,8 @@ export const KHMER = {
   "Check for updates": "ពិនិត្យរកកំណែថ្មី",
   "Checking…": "កំពុងពិនិត្យ…",
   "You have the newest version.": "អ្នកកំពុងប្រើកំណែថ្មីបំផុត។",
+  "Niyeay does not update by itself on a Mac yet.": "នៅលើ Mac Niyeay មិនទាន់ Update ដោយខ្លួនឯងបានទេ។",
+  "Look for a new version": "រកមើលកំណែថ្មី",
 
   // Typing
   "Keyboard shortcut": "Key ផ្លូវកាត់",

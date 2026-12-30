@@ -1,6 +1,6 @@
 # ADR 18: A first test version for the Mac
 
-Status: test, on the branch `mac`
+Status: accepted, as a test version
 
 ## Context
 
@@ -8,7 +8,7 @@ Niyeay was made for Windows. The engine and the pages work everywhere, but putti
 
 ## Decision
 
-- The test version does everything except updates, which need a public Mac version. The pages do not offer them.
+- The test version does everything except updates. A copy that is not signed by Apple would need its permissions again after each one. The page "About" links to the releases instead.
 - `external_window/macos.rs` has the same functions as the Windows file. A program counts as one window, because macOS brings whole programs to the front.
 - A click on the icon brings Niyeay to the front on a Mac. So `mac.rs` remembers each program that the user goes to, before the click. Only programs in the Dock count, because the questions of macOS also come to the front.
 - Niyeay inserts with Cmd+V, and presses and lets go of Command itself. Without that, macOS thought that Command was still held. The user has to allow that in the system settings under "Accessibility". The guide and the page "General" explain it.
@@ -26,5 +26,5 @@ Niyeay was made for Windows. The engine and the pages work everywhere, but putti
 
 - The app is not signed by Apple. macOS warns before the first start, and the user has to allow it in "Privacy & Security".
 - After each new test version the user probably has to allow "Accessibility" and the microphone again, because the signature changes. The list of macOS then still shows Niyeay as turned on. So the button "Open the system settings" removes the old entry first, with `tccutil`.
-- A public version needs an Apple Developer account, and the list of libraries for the Mac.
+- A version without warnings needs an Apple Developer account.
 - Macs with an Intel chip are not covered. macOS 13.3 is the oldest version, because the pages need its web view. Voice typing needs macOS 14, because ONNX Runtime does.
