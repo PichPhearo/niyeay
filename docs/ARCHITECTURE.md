@@ -128,7 +128,7 @@ Known limits:
 
 - Windows blocks pasting into programs that run as administrator, and does not report it. The text is still on the clipboard.
 - On keyboards with AltGr, AltGr is the same as Ctrl+Alt.
-- Only Windows is supported.
+- Windows is supported. The Mac version is a first test and can only be typed with. See [ADR 18](ADR/0018-mac-test-version.md).
 
 The logo, an N that ends in a sound wave, is drawn in `NiyeaySymbol.tsx` and, for the program file, the taskbar and the tray, in `src-tauri/icons/icon.svg`. Another design with a Khmer letter is kept in [images](images/) and `NiyeayLogo.tsx`, but not used.
 
