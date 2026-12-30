@@ -11,13 +11,21 @@ pub fn watch_programs(app: &AppHandle) {
 }
 
 pub fn on_window_event(window: &Window, event: &WindowEvent) {
-    if window.label() == home_window::LABEL
-        && let WindowEvent::Focused(is_focused) = event
-    {
+    let WindowEvent::Focused(is_focused) = event else {
+        return;
+    };
+    if window.label() == home_window::LABEL {
         external_window::set_in_home(*is_focused);
         if *is_focused {
             insertion::remember_home(window.app_handle());
         }
+    } else if *is_focused
+        && !external_window::is_niyeay_active()
+        && let Err(error) = window.set_focus()
+    {
+        // A click on the floating window lets the user type there, but the other
+        // program would stay in front.
+        eprintln!("Niyeay did not come to the front: {error}");
     }
 }
 

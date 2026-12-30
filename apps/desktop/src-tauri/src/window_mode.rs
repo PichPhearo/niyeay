@@ -16,7 +16,7 @@ use tauri::{
     PhysicalSize, State, WebviewWindow,
 };
 
-use crate::{click_area, saved_place, voice::Voice};
+use crate::{click_area, insertion, saved_place, voice::Voice};
 
 // Both have a see-through edge of 10 pixels for the shadow, which the page draws.
 const ICON_SIZE: LogicalSize<f64> = LogicalSize::new(60.0, 60.0);
@@ -167,7 +167,12 @@ pub fn drop_icon(window: WebviewWindow) -> Result<(), String> {
         arrange(&window, mode, mode.form)?;
         window.emit(CHANGED, mode.state())
     };
-    settle(&mut mode).map_err(|error| error.to_string())
+    settle(&mut mode).map_err(|error| error.to_string())?;
+    // On macOS, holding the icon took the focus from the other program.
+    if cfg!(target_os = "macos") && mode.form == Form::Icon {
+        insertion::go_back(&window);
+    }
+    Ok(())
 }
 
 /// Lets the mouse move the box, which has no title bar.

@@ -14,6 +14,7 @@ Niyeay was made for Windows. The engine and the pages work everywhere, but putti
 - Niyeay inserts with Cmd+V. The user has to allow that in the system settings under "Accessibility". The guide and the page "General" explain it.
 - Cmd+Enter inserts, because Control with Enter opens a menu on newer Macs. The other shortcuts are the same keys, with their Mac names. `system.ts` changes the names in all texts.
 - The window is only as large as the icon while the box is closed, because `click_area.rs` cannot let clicks through on a Mac.
+- The floating window becomes a panel (`float_everywhere`). macOS shows only a panel over a program in full screen, and Tauri cannot make one.
 - The feature `macos-private-api` of Tauri makes the window see-through. Apple does not allow it in the App Store.
 - GitHub makes the app (`mac-app.yml`) without secrets. Then `scripts/try_mac.sh` types with it in TextEdit there and takes pictures.
 

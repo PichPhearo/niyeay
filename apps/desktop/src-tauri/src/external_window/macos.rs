@@ -12,9 +12,12 @@ use std::{
 };
 
 use block2::RcBlock;
-use objc2::{MainThreadMarker, runtime::NSObjectProtocol, sel};
+use objc2::{
+    ClassType, MainThreadMarker, define_class, ffi::object_setClass, runtime::NSObjectProtocol, sel,
+};
 use objc2_app_kit::{
-    NSApplication, NSApplicationActivationOptions, NSRunningApplication, NSWorkspace,
+    NSApplication, NSApplicationActivationOptions, NSPanel, NSRunningApplication, NSWindow,
+    NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
     NSWorkspaceDidActivateApplicationNotification,
 };
 use objc2_core_graphics::{
@@ -44,6 +47,21 @@ static IS_IN_HOME: AtomicBool = AtomicBool::new(false);
 unsafe extern "C" {
     safe fn AXIsProcessTrusted() -> u8;
 }
+
+define_class!(
+    // SAFETY: a panel has no rules for its subclasses, and this one has no `Drop`.
+    #[unsafe(super(NSPanel))]
+    #[name = "NiyeayFloatingPanel"]
+    struct FloatingPanel;
+
+    impl FloatingPanel {
+        /// A window without a frame could not be typed into otherwise.
+        #[unsafe(method(canBecomeKeyWindow))]
+        fn can_become_key_window(&self) -> bool {
+            true
+        }
+    }
+);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExternalWindow {
@@ -167,6 +185,32 @@ pub fn in_front(home: Option<ExternalWindow>) -> InFront {
 /// The main window got or lost the focus.
 pub fn set_in_home(is_in_home: bool) {
     IS_IN_HOME.store(is_in_home, Ordering::Release);
+}
+
+/// Shows the window on every desktop, and over programs in full screen. macOS only
+/// allows the second for a panel, and Tauri cannot make one. So its window becomes
+/// one. Call this on the main thread, before the window is shown.
+pub fn float_everywhere(window: &WebviewWindow) -> tauri::Result<()> {
+    let window = window.ns_window()?.cast::<NSWindow>();
+    // SAFETY: this is the window of Tauri, which exists until Niyeay ends. A panel is
+    // a window without further data, so everything that Tauri does with it still works.
+    let window = unsafe {
+        object_setClass(window.cast(), FloatingPanel::class());
+        &*window
+    };
+    window.setStyleMask(window.styleMask() | NSWindowStyleMask::NonactivatingPanel);
+    window.setHidesOnDeactivate(false);
+    window.setCollectionBehavior(
+        NSWindowCollectionBehavior::CanJoinAllSpaces
+            | NSWindowCollectionBehavior::FullScreenAuxiliary,
+    );
+    Ok(())
+}
+
+/// Whether Niyeay is the program that the user works with.
+pub fn is_niyeay_active() -> bool {
+    MainThreadMarker::new()
+        .is_some_and(|main_thread| NSApplication::sharedApplication(main_thread).isActive())
 }
 
 /// Calls `on_change` each time the user goes to another program. A click on the

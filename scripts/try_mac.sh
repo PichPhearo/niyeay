@@ -1,6 +1,6 @@
 #!/bin/bash
 # Opens the Mac app on a computer of GitHub, types with it and takes pictures.
-# Do not run this on your own Mac: it presses keys and changes a file in TextEdit.
+# Do not run this on your own Mac: it presses keys, moves the mouse and uses TextEdit.
 #
 #     bash scripts/try_mac.sh Niyeay.app folder-for-pictures
 set -uo pipefail
@@ -9,37 +9,75 @@ app=$1
 pictures=$2
 mkdir -p "$pictures"
 note="$pictures/note.txt"
-printf 'before ' > "$note"
+printf 'end' > "$note"
+# Where the icon is at first, on the screen of 1024x768.
+icon="986 667"
+failed=0
 
 picture() { screencapture -x "$pictures/$1.png"; }
-keys() { osascript -e "tell application \"System Events\" to $1"; }
-in_front() {
-  osascript -e 'tell application "System Events" to name of first process whose frontmost is true'
+# A question of macOS must not stop everything.
+limit() { perl -e 'alarm 15; exec @ARGV' "$@"; }
+keys() { limit osascript -e "tell application \"System Events\" to $1"; }
+mouse() { limit osascript -l JavaScript "$(dirname "$0")/try_mac_mouse.js" "$@"; }
+
+shortcut() { keys 'keystroke "k" using {control down, option down}'; sleep 2; }
+insert_bong() {
+  keys 'keystroke "bong"'
+  sleep 1.2
+  keys 'key code 36 using command down' # Enter
+  sleep 2.5
+}
+# Saves the note and compares it with what it should be.
+expect() {
+  keys 'keystroke "s" using command down'
+  sleep 1.5
+  # Niyeay may put a character without width between two words.
+  local text
+  text=$(perl -CSD -pe 's/\x{200B}| //g' "$note")
+  if [ "$text" = "$2" ]; then echo "ok: $1"; else echo "FAILED: $1: $text"; failed=1; fi
 }
 
 "$app/Contents/MacOS/Niyeay" > "$pictures/niyeay.log" 2>&1 &
 niyeay=$!
 sleep 12
 picture 1-start
-kill -0 "$niyeay" || { echo "Niyeay has stopped"; cat "$pictures/niyeay.log"; exit 1; }
 
 open -a TextEdit "$note"
 sleep 4
-echo "In front before the shortcut: $(in_front)"
-keys 'keystroke "k" using {control down, option down}'
-sleep 3
-echo "In front after the shortcut: $(in_front)"
-picture 2-box
-keys 'keystroke "soksabay"'
-sleep 2
-picture 3-typed
-keys 'key code 36 using command down' # Enter
-sleep 3
-echo "In front after inserting: $(in_front)"
-picture 4-inserted
-keys 'keystroke "s" using command down'
-sleep 2
+shortcut
+picture 2-shortcut
+insert_bong
+expect "the shortcut" "បងend"
+
+mouse click $icon
+sleep 1.5
+picture 3-click
+insert_bong
+expect "a click on the icon" "បងបងend"
+
+mouse drag $icon 300 400
+sleep 1.5
+shortcut
+picture 4-dragged
+insert_bong
+expect "the shortcut after moving the icon" "បងបងបងend"
+mouse drag 300 400 $icon
+sleep 1.5
+
+keys 'keystroke "f" using {control down, command down}'
+sleep 4
+shortcut
+picture 5-full-screen
+insert_bong
+expect "a program in full screen" "បងបងបងបងend"
+
+shortcut
+keys 'key code 53' # Esc
+sleep 1.5
+keys 'keystroke "x"'
+expect "typing after Esc" "បងបងបងបងxend"
+
+kill -0 "$niyeay" || { echo "FAILED: Niyeay has stopped"; failed=1; }
 cat "$pictures/niyeay.log"
-echo "The note: $(cat "$note")"
 kill "$niyeay"
-grep -q 'សុខ' "$note"
+exit $failed

@@ -17,8 +17,13 @@ pub fn limit(window: &WebviewWindow, parts: &[Part]) -> tauri::Result<()> {
     on_windows::limit(window, parts)
 }
 
+#[cfg(target_os = "macos")]
+pub fn prepare(window: &WebviewWindow) -> tauri::Result<()> {
+    crate::external_window::float_everywhere(window)
+}
+
 /// The floating window is there on every desktop.
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn prepare(window: &WebviewWindow) -> tauri::Result<()> {
     window.set_visible_on_all_workspaces(true)
 }

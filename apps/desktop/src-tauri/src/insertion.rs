@@ -189,7 +189,7 @@ pub fn hide_window(window: WebviewWindow) -> Result<(), String> {
 }
 
 /// Gives the focus back to the other program if Niyeay has it.
-fn go_back(window: &WebviewWindow) {
+pub fn go_back(window: &WebviewWindow) {
     let target = window.state::<Insertion>().lock().window;
     if front(window.app_handle()) == InFront::Niyeay
         && let Some(target) = target.filter(|target| target.exists())
