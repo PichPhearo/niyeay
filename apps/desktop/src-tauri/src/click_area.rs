@@ -17,10 +17,10 @@ pub fn limit(window: &WebviewWindow, parts: &[Part]) -> tauri::Result<()> {
     on_windows::limit(window, parts)
 }
 
+/// The floating window is there on every desktop.
 #[cfg(not(windows))]
-#[expect(clippy::unnecessary_wraps, reason = "same as on Windows")]
-pub fn prepare(_window: &WebviewWindow) -> tauri::Result<()> {
-    Ok(())
+pub fn prepare(window: &WebviewWindow) -> tauri::Result<()> {
+    window.set_visible_on_all_workspaces(true)
 }
 
 /// Other systems cannot do this yet: the see-through part takes the clicks.

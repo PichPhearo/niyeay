@@ -5,7 +5,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 use crate::{
-    autostart, insertion, picks, sentence_model,
+    autostart, insertion, picks, selection, sentence_model,
     shortcuts::{self, Action},
     tray, updates, user_data, voice,
 };
@@ -40,6 +40,8 @@ pub struct Preferences {
     khmer_numbers: bool,
     /// A small AI model helps to choose the words of a sentence.
     sentence_model: bool,
+    /// False if selected text cannot be converted on this system yet.
+    can_convert: bool,
     /// The keys that convert the selected text.
     convert_shortcut: String,
     convert_shortcut_taken: bool,
@@ -103,6 +105,7 @@ fn current(app: &AppHandle) -> Result<Preferences, String> {
         remember_picks: settings.remember_picks,
         khmer_numbers: settings.khmer_numbers,
         sentence_model: settings.sentence_model,
+        can_convert: selection::is_possible(),
         convert_shortcut,
         convert_shortcut_taken,
         convert_in_box: settings.convert_in_box,

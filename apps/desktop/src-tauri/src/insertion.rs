@@ -10,7 +10,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
 use crate::{
-    external_window::{ExternalWindow, InFront, in_front, shortcut_keys_are_up},
+    external_window::{self, ExternalWindow, InFront, clipboard, in_front, shortcut_keys_are_up},
     home_window,
     shortcuts::{self, Action},
     window_mode::{self, Form},
@@ -25,6 +25,11 @@ pub const RELEASE_TIME: Duration = Duration::from_secs(2);
 /// How long the other window may take to come to the front.
 const ACTIVATE_TIME: Duration = Duration::from_secs(1);
 const CHECK_EVERY: Duration = Duration::from_millis(10);
+const NOT_OPENED: &str = if cfg!(target_os = "macos") {
+    "The other window did not open. Your text is copied: press Command+V there."
+} else {
+    "The other window did not open. Your text is copied: press Ctrl+V there."
+};
 
 #[derive(Default)]
 pub struct Insertion(Mutex<Target>);
@@ -118,6 +123,24 @@ pub fn remember_program(window: WebviewWindow) -> Result<(), String> {
     Ok(())
 }
 
+/// The user went to this program.
+#[cfg(target_os = "macos")]
+pub fn remember(app: &AppHandle, window: ExternalWindow) {
+    if remember_front(&app.state::<Insertion>(), InFront::Other(window))
+        && let Err(error) = announce(app)
+    {
+        eprintln!("The page does not know the program in front: {error}");
+    }
+}
+
+/// The user went to the main window.
+#[cfg(target_os = "macos")]
+pub fn remember_home(app: &AppHandle) {
+    if let Some(home) = home(app) {
+        remember(app, home);
+    }
+}
+
 /// Returns true if another program is in front than last time.
 fn remember_front(insertion: &Insertion, front: InFront) -> bool {
     let front = match front {
@@ -194,6 +217,33 @@ pub fn insertion_info(app: AppHandle) -> InsertionInfo {
     info(&app)
 }
 
+/// Whether the user has allowed Niyeay to insert text. Only macOS asks for that.
+#[tauri::command]
+pub fn can_insert() -> bool {
+    external_window::can_insert()
+}
+
+/// Shows where the user allows it.
+#[tauri::command]
+pub fn ask_to_insert() -> Result<(), String> {
+    external_window::ask_to_insert()
+}
+
+/// Copies the text on systems where the page may not do that itself.
+#[tauri::command]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn copy_text(text: String, window: WebviewWindow) -> Result<(), String> {
+    let owner = ExternalWindow::of(&window).map_err(describe)?;
+    if clipboard::put_text(owner, &text) {
+        Ok(())
+    } else {
+        Err("The clipboard is in use.".to_owned())
+    }
+}
+
 /// Pastes the clipboard into the window the user came from.
 // Async, because it waits for the user and for the other window.
 #[tauri::command(async)]
@@ -208,6 +258,12 @@ pub fn paste_into_target(app: AppHandle, insertion: State<'_, Insertion>) -> Res
     if !target.exists() {
         return Err("The other window was closed. Your text is copied.".to_owned());
     }
+    if !external_window::can_insert() {
+        return Err(
+            "Niyeay may not insert text yet. Open Niyeay and allow it on the page “General”. Your text is copied."
+                .to_owned(),
+        );
+    }
     // A held Enter would go to the other program, and could send a message.
     if !wait_until(RELEASE_TIME, shortcut_keys_are_up) {
         return Err("Let go of the keys and try again.".to_owned());
@@ -221,7 +277,7 @@ pub fn paste_into_target(app: AppHandle, insertion: State<'_, Insertion>) -> Res
     if is_ready && target.paste() {
         Ok(())
     } else {
-        Err("The other window did not open. Your text is copied: press Ctrl+V there.".to_owned())
+        Err(NOT_OPENED.to_owned())
     }
 }
 

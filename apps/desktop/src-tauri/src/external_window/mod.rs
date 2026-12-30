@@ -5,17 +5,37 @@
 
 #[cfg(windows)]
 pub mod clipboard;
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(not(any(windows, target_os = "macos")))]
 mod unsupported;
 #[cfg(windows)]
 mod windows;
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub use macos::{
+    ExternalWindow, ask_to_insert, can_insert, clipboard, in_front, keep_menus_closed, set_in_home,
+    shortcut_keys_are_up, watch,
+};
+#[cfg(not(any(windows, target_os = "macos")))]
 pub use unsupported::{
     ExternalWindow, clipboard, in_front, keep_menus_closed, shortcut_keys_are_up,
 };
 #[cfg(windows)]
 pub use windows::{ExternalWindow, in_front, keep_menus_closed, shortcut_keys_are_up};
+
+/// Whether the user has allowed Niyeay to press keys in other programs. Only macOS
+/// asks for that.
+#[cfg(not(target_os = "macos"))]
+pub const fn can_insert() -> bool {
+    true
+}
+
+#[cfg(not(target_os = "macos"))]
+#[expect(clippy::unnecessary_wraps, reason = "same as on macOS")]
+pub const fn ask_to_insert() -> Result<(), String> {
+    Ok(())
+}
 
 /// The window the user is working in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

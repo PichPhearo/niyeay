@@ -94,12 +94,14 @@ pub fn plugin() -> TauriPlugin<tauri::Wry> {
 pub fn register(app: &AppHandle, saved: &Settings) {
     let usual = Settings::default();
     register_one(app, Action::Open, &saved.shortcut, &usual.shortcut);
-    register_one(
-        app,
-        Action::Convert,
-        &saved.convert_shortcut,
-        &usual.convert_shortcut,
-    );
+    if selection::is_possible() {
+        register_one(
+            app,
+            Action::Convert,
+            &saved.convert_shortcut,
+            &usual.convert_shortcut,
+        );
+    }
     // Without voice typing, other programs can have the keys.
     if voice::is_ready(app) {
         register_one(

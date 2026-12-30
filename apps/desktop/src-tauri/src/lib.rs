@@ -5,6 +5,8 @@ mod external_window;
 mod home_window;
 mod insertion;
 mod links;
+#[cfg(target_os = "macos")]
+mod mac;
 mod own_words;
 mod picks;
 mod preferences;
@@ -36,7 +38,7 @@ use window_mode::WindowMode;
 pub fn run() {
     let suggestions = Suggestions::default();
     suggestions.start_loading();
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         // First, so that a second Niyeay stops before it does anything else.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             tray::on_second_start(app);
@@ -52,8 +54,13 @@ pub fn run() {
         .manage(Updates::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(shortcuts::plugin())
-        .on_window_event(tray::on_window_event)
+        .on_window_event(tray::on_window_event);
+    #[cfg(target_os = "macos")]
+    let builder = builder.on_window_event(mac::on_window_event);
+    builder
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            mac::watch_programs(app.handle());
             preferences::apply(app.handle());
             let handle = app.handle().clone();
             thread::spawn(move || {
@@ -89,6 +96,9 @@ pub fn run() {
             insertion::close_box,
             insertion::hide_window,
             insertion::insertion_info,
+            insertion::can_insert,
+            insertion::ask_to_insert,
+            insertion::copy_text,
             insertion::paste_into_target,
             voice::has_voice,
             voice::voice_setup,
@@ -130,6 +140,10 @@ pub fn run() {
             picks::forget_picks,
             about::licenses
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            mac::on_run_event(_app, &_event);
+        });
 }

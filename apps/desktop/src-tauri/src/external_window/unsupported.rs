@@ -1,4 +1,4 @@
-//! Other systems than Windows: text cannot be inserted yet.
+//! Other systems than Windows and macOS: text cannot be inserted yet.
 
 use tauri::WebviewWindow;
 

@@ -234,12 +234,26 @@ pub fn change(window: &WebviewWindow, form: Form) -> Result<(), String> {
 fn remember_icon(window: &WebviewWindow, mode: &mut Mode) -> tauri::Result<()> {
     let window_position = window.outer_position()?;
     let scale = window.scale_factor()? * mode.enlargement;
-    let offset = icon_offset(mode.corner, sizes(scale));
+    let sizes = sizes(scale);
+    let offset = icon_offset(mode.corner, sizes);
+    let (start, _) = shown(mode.form, mode.corner, sizes);
     mode.icon = Some(PhysicalPosition::new(
-        window_position.x + offset.x,
-        window_position.y + offset.y,
+        window_position.x + offset.x - start.x,
+        window_position.y + offset.y - start.y,
     ));
     Ok(())
+}
+
+/// The part of the space for icon and box that the window covers. On Windows it is
+/// always everything, because a window cannot change its size smoothly there, and
+/// `click_area` lets the clicks beside the icon through. macOS cannot do that, so the
+/// window is only as large as the icon.
+fn shown(form: Form, corner: Corner, sizes: Sizes) -> (PhysicalPosition<i32>, PhysicalSize<u32>) {
+    if cfg!(target_os = "macos") && form == Form::Icon {
+        (icon_offset(corner, sizes), sizes.icon)
+    } else {
+        (PhysicalPosition::new(0, 0), sizes.whole)
+    }
 }
 
 /// Prepares the window for the icon or the box.
@@ -255,15 +269,17 @@ fn arrange(window: &WebviewWindow, mode: &mut Mode, form: Form) -> tauri::Result
     };
     let corner = choose_corner(area, icon, sizes, mode.corner);
     let offset = icon_offset(corner, sizes);
-    let position = PhysicalPosition::new(icon.x - offset.x, icon.y - offset.y);
+    let (start, size) = shown(form, corner, sizes);
+    let position = PhysicalPosition::new(icon.x - offset.x + start.x, icon.y - offset.y + start.y);
 
     // First, so that the icon is not seen in its old corner.
     limit_clicks(window, form, corner, sizes)?;
-    if window.outer_position()? != position || window.inner_size()? != sizes.whole {
-        place(window, position, sizes.whole)?;
+    if window.outer_position()? != position || window.inner_size()? != size {
+        place(window, position, size)?;
     }
-    // Clicking the icon must not take the focus from the other program.
-    window.set_focusable(form == Form::Box)?;
+    // Clicking the icon must not take the focus from the other program. On macOS the
+    // click always does, and then the main window would get it instead.
+    window.set_focusable(form == Form::Box || cfg!(target_os = "macos"))?;
 
     if form == Form::Icon {
         saved_place::save(window.app_handle(), icon);

@@ -46,6 +46,11 @@ struct TextPart {
 #[derive(Default)]
 pub struct Converting(AtomicBool);
 
+/// Only Windows can do this so far.
+pub const fn is_possible() -> bool {
+    cfg!(windows)
+}
+
 /// The shortcut was pressed or let go.
 pub fn on_key(app: &AppHandle, is_pressed: bool) {
     if is_pressed {

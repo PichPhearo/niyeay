@@ -779,11 +779,16 @@ dependencies = [
 name = "desktop"
 version = "0.1.2"
 dependencies = [
+ "block2",
  "cpal",
  "niyeay-dictionary",
  "niyeay-sentence-model",
  "niyeay-transliteration",
  "niyeay-user-data",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-core-graphics",
+ "objc2-foundation",
  "rfd",
  "serde",
  "serde_json",
@@ -2385,6 +2390,7 @@ checksum = "d49e936b501e5c5bf01fda3a9452ff86dc3ea98ad5f283e1455153142d97518c"
 dependencies = [
  "bitflags",
  "block2",
+ "libc",
  "objc2",
  "objc2-core-foundation",
  "objc2-foundation",
