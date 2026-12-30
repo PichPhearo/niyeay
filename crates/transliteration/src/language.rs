@@ -125,6 +125,11 @@ impl Language {
         self.rarity * (self.base - probability.ln())
     }
 
+    /// Whether the word is known to follow the context.
+    pub fn is_pair(&self, context: Context, word: WordId) -> bool {
+        self.pairs.contains_key(&(context, word))
+    }
+
     /// The cost of a word when nothing is known about its context.
     pub fn cost_alone(&self, word: WordId) -> f32 {
         self.cost(Context::Unknown, word)

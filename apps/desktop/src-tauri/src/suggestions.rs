@@ -547,6 +547,49 @@ mod tests {
     }
 
     #[test]
+    fn usual_words_are_used_unless_another_suits_better() {
+        let mut loaded = loaded();
+        let reader = crate::sentence_model::load().unwrap();
+        loaded
+            .change(|engine| engine.set_reader(Some(reader)))
+            .unwrap();
+        for (typed, khmer) in [
+            ("nham by prek hz nv?", "ញ៉ាំបាយព្រឹកហើយនៅ?"),
+            ("bong nham bay prek nov", "បងញ៉ាំបាយព្រឹកនៅ"),
+            ("Prek nis", "ព្រឹកនេះ"),
+            ("maong 7 prek", "ម៉ោង 7 ព្រឹក"),
+            ("knhom nov prek pnov", "ខ្ញុំនៅព្រែកព្នៅ"),
+            ("tov prek leap", "ទៅព្រែកលៀប"),
+            ("Prek Leap", "ព្រែក Leap"),
+            ("bong mor hz nov", "បងមកហើយនៅ"),
+            ("yor loy", "យកលុយ"),
+            ("ngai nis", "ថ្ងៃនេះ"),
+            ("ngai srul", "ងាយស្រួល"),
+            ("maong boun", "ម៉ោងបួន"),
+            ("bong boun", "បងប្អូន"),
+            ("knhom plex hz", "ខ្ញុំភ្លេចហើយ"),
+            ("ey neung", "អីហ្នឹង"),
+            ("bay neung samlor", "បាយនិងសម្ល"),
+            ("Dara tov na", "ដារ៉ាទៅណា"),
+            ("Dara Rithy mok hz", "ដារ៉ា Rithy មកហើយ"),
+            ("dara lbey", "តារាល្បី"),
+        ] {
+            let converted = loaded.engine.convert_text(typed, false);
+            assert_eq!(converted.text, khmer, "{typed}");
+        }
+        for (typed, usual, other) in [
+            ("prek", "ព្រឹក", "ព្រែក"),
+            ("boun", "បួន", "ប្អូន"),
+            ("neung", "ហ្នឹង", "និង"),
+            ("dara", "ដារ៉ា", "តារា"),
+        ] {
+            let found = loaded.suggest(typed, "", vec![], vec![], || true).unwrap();
+            assert_eq!(found[0].text, usual);
+            assert!(found.iter().any(|found| found.text == other), "{typed}");
+        }
+    }
+
+    #[test]
     fn english_words_come_first() {
         let suggestions = loaded()
             .suggest("Game", "", vec![], vec![], || true)

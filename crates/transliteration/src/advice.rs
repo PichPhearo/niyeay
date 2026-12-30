@@ -27,6 +27,21 @@ const DIFFERENT_LETTER: f32 = 0.5;
 
 /// English words of this length are hardly ever meant as Khmer.
 const ENGLISH_LENGTH: usize = 5;
+/// What people mean by some letters, although the reader hears another word. The
+/// other word is right if it is known together with its neighbours, such as
+/// `prek pnov` and `bong boun`.
+const USUAL_WORDS: &[(&str, &str)] = &[
+    (PLACE, "ព្រឹក"),
+    ("mor", "មក"),
+    ("yor", "យក"),
+    ("ngai", "ថ្ងៃ"),
+    ("boun", "បួន"),
+    ("plex", "ភ្លេច"),
+    ("neung", "ហ្នឹង"),
+    ("dara", "ដារ៉ា"),
+];
+/// Many names of places start with it, such as `Prek Leap`.
+const PLACE: &str = "prek";
 /// Cost of other Latin letters than the typed ones. High enough to never win.
 const DAMAGED: f32 = 1000.0;
 
@@ -301,7 +316,65 @@ impl Engine {
                 Some((advice.cost + self.weights.own_opinion * cost, texts))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, texts)| texts)
+            .map(|(_, texts)| self.with_usual_words(start, &expected, texts))
+    }
+
+    /// Uses the [`USUAL_WORDS`] where nothing speaks for another word.
+    fn with_usual_words(
+        &self,
+        start: Context,
+        words: &[Expected<'_>],
+        mut texts: Vec<String>,
+    ) -> Vec<String> {
+        for (place, word) in words.iter().enumerate() {
+            let letters = word.typed.to_ascii_lowercase();
+            let usual = USUAL_WORDS.iter().find(|(typed, _)| *typed == letters);
+            if let Some(&(_, usual)) = usual
+                && word.fixed.is_none()
+                && !self.suits_better(start, words, &texts, place, usual)
+            {
+                usual.clone_into(&mut texts[place]);
+            }
+        }
+        texts
+    }
+
+    /// Whether the text at `place` suits its neighbours better than the `usual` word.
+    fn suits_better(
+        &self,
+        start: Context,
+        words: &[Expected<'_>],
+        texts: &[String],
+        place: usize,
+        usual: &str,
+    ) -> bool {
+        let before = match place {
+            0 => start,
+            _ => self.context_after(&texts[place - 1]),
+        };
+        let next = texts.get(place + 1);
+        let next = next.and_then(|next| self.index.word_id(next));
+        // Whether the word is known together with the one before and after it.
+        let known = |text: &str| -> [bool; 2] {
+            let Some(id) = self.index.word_id(text) else {
+                return [false; 2];
+            };
+            let language = &self.index.language;
+            let follows = !matches!(before, Context::SentenceStart) && language.is_pair(before, id);
+            let leads = next.is_some_and(|next| language.is_pair(Context::After(id), next));
+            [follows, leads]
+        };
+        let (other, usual) = (known(&texts[place]), known(usual));
+        let only = |a: [bool; 2], b: [bool; 2]| (a[0] && !b[0]) || (a[1] && !b[1]);
+        let is_capital = |place: usize| {
+            let word = words.get(place);
+            word.is_some_and(|word| word.typed.starts_with(|c: char| c.is_ascii_uppercase()))
+        };
+        // Not just a sentence that starts with Prek.
+        let is_place = words[place].typed.eq_ignore_ascii_case(PLACE)
+            && is_capital(place)
+            && is_capital(place + 1);
+        only(other, usual) || (is_place && !only(usual, other))
     }
 
     /// `None` for text whose letters are not known. The reader could not follow.
