@@ -4,6 +4,7 @@
     "targets": ["app"],
     "macOS": {
       "minimumSystemVersion": "13.3",
+      "entitlements": "entitlements.mac.plist",
       "signingIdentity": "-"
     }
   }

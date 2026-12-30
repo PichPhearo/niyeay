@@ -15,7 +15,7 @@ pub struct Part {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Use {
-    /// A zip file with Python itself.
+    /// Python itself, in a zip file for Windows and in a tar file for the Mac.
     Python,
     /// A zip file with a Python library.
     Library,
@@ -38,9 +38,10 @@ macro_rules! model {
     };
 }
 
-/// The model must be the one in `model_files.py`, and the libraries those in
-/// `uv.lock`. Tests compare them.
-pub const PARTS: [Part; 8] = [
+/// Python and its libraries for one kind of computer.
+type Runtime = [Part; 3];
+
+const WINDOWS: Runtime = [
     // Python for programs that bring their own copy. It needs no installation
     // and does not touch another Python on the computer.
     Part {
@@ -61,6 +62,43 @@ pub const PARTS: [Part; 8] = [
         sha256: "c7f9aa98036ba2a47aa041a4a8c6d0a1f7bfe1bde44c131dcd15ce334f2f148d",
         use_as: Use::Library,
     },
+];
+
+/// For Macs with an Apple chip and macOS 14 or newer.
+const MAC: Runtime = [
+    // The makers of Python have no version for this. This one is also used by `uv`.
+    Part {
+        address: "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz",
+        size: 22_986_874,
+        sha256: "d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8",
+        use_as: Use::Python,
+    },
+    Part {
+        address: "https://files.pythonhosted.org/packages/03/bd/a1a721ab8da5632c811caf56b7735646a440eddbbf6e57817ae1a900c9c9/numpy-2.5.5-cp313-cp313-macosx_14_0_arm64.whl",
+        size: 5_508_218,
+        sha256: "e0cf407a83118faf0463ade48a4533982f1737c7c58aac29e08855f7d9ad2977",
+        use_as: Use::Library,
+    },
+    Part {
+        address: "https://files.pythonhosted.org/packages/f1/0c/97eb4ac42266545d7630e8231f8cc969f5c3f144d2ee6cb568ef45f81360/onnxruntime-1.32.0-cp313-cp313-macosx_14_0_arm64.whl",
+        size: 22_518_865,
+        sha256: "27bf5dad46355a8a435c9c4e1556464d99ca834ea44e0f452909712068b8821b",
+        use_as: Use::Library,
+    },
+];
+
+const RUNTIME: Runtime = if cfg!(target_os = "macos") {
+    MAC
+} else {
+    WINDOWS
+};
+
+/// The model must be the one in `model_files.py`, and the libraries those in
+/// `uv.lock`. Tests compare them.
+pub const PARTS: [Part; 8] = [
+    RUNTIME[0],
+    RUNTIME[1],
+    RUNTIME[2],
     model!(
         "config.json",
         1_233,
@@ -128,7 +166,7 @@ mod tests {
         let model_files =
             include_str!("../../../../../services/voice/src/niyeay_voice/model_files.py");
         let libraries = include_str!("../../../../../services/voice/uv.lock");
-        for part in PARTS {
+        for part in PARTS.into_iter().chain(WINDOWS).chain(MAC) {
             match part.use_as {
                 Use::Model(name) => {
                     assert!(model_files.contains(&format!("\"{name}\"")), "{name}");

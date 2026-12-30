@@ -25,28 +25,27 @@ export function GeneralPage() {
       )}
       {preferences && (
         <>
-          {IS_MAC ? (
-            <InsertPermission />
-          ) : (
-            <SettingRow
+          {IS_MAC && <InsertPermission />}
+          <SettingRow
+            id="startup"
+            title={t("Start with Windows")}
+            help={<StartupFilm />}
+            description={t(
+              preferences.canStartWithWindows
+                ? "Niyeay is ready as soon as you sign in."
+                : IS_MAC
+                  ? "Only works after you move Niyeay into the “Applications” folder."
+                  : "Only works in an installed copy of Niyeay, not in a development build.",
+            )}
+            error={errorOf("set_start_with_windows")}
+          >
+            <Switch
               id="startup"
-              title={t("Start with Windows")}
-              help={<StartupFilm />}
-              description={
-                preferences.canStartWithWindows
-                  ? t("Niyeay is ready as soon as you sign in.")
-                  : t("Only works in an installed copy of Niyeay, not in a development build.")
-              }
-              error={errorOf("set_start_with_windows")}
-            >
-              <Switch
-                id="startup"
-                isOn={preferences.startsWithWindows}
-                disabled={!preferences.canStartWithWindows}
-                onChange={(on) => void change("set_start_with_windows", { on })}
-              />
-            </SettingRow>
-          )}
+              isOn={preferences.startsWithWindows}
+              disabled={!preferences.canStartWithWindows}
+              onChange={(on) => void change("set_start_with_windows", { on })}
+            />
+          </SettingRow>
           <SettingRow
             id="language"
             title={t("Language (ភាសា)")}

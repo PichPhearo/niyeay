@@ -781,6 +781,7 @@ version = "0.1.2"
 dependencies = [
  "block2",
  "cpal",
+ "flate2",
  "niyeay-dictionary",
  "niyeay-sentence-model",
  "niyeay-transliteration",
@@ -793,6 +794,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "tar",
  "tauri",
  "tauri-build",
  "tauri-plugin-global-shortcut",

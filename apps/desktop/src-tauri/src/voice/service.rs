@@ -2,6 +2,7 @@
 //! describes the messages.
 
 use std::{
+    env,
     io::{BufRead, BufReader, Read, Write},
     path::PathBuf,
     process::{Child, Command, Stdio},
@@ -30,10 +31,17 @@ const STOP_TIME: Duration = Duration::from_secs(1);
 #[derive(Debug, Clone)]
 pub struct Place {
     pub python: PathBuf,
-    /// The folder that contains `niyeay_voice`, or `None` if it is installed
-    /// together with Python.
-    pub source: Option<PathBuf>,
+    pub source: Source,
     pub model: PathBuf,
+}
+
+/// Where Python finds the service.
+#[derive(Debug, Clone)]
+pub enum Source {
+    /// The folder of a developer that contains `niyeay_voice`.
+    Code(PathBuf),
+    /// The folder that `install.rs` made for Python and everything it needs.
+    Installed(PathBuf),
 }
 
 /// A running service. Dropping it ends the program and frees its memory.
@@ -74,14 +82,22 @@ impl Connection {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
-        match (&place.source, place.python.parent()) {
-            (Some(source), _) => {
+        match &place.source {
+            Source::Code(source) => {
                 command.env("PYTHONPATH", source);
             }
-            (None, Some(runtime)) => {
+            Source::Installed(runtime) => {
                 install::write_service(runtime).map_err(|_| VoiceError::Service)?;
+                // On Windows, a file beside Python does this.
+                if !cfg!(windows) {
+                    let folders = [install::LIBRARIES, install::SERVICE_FOLDER];
+                    let folders = env::join_paths(folders.map(|folder| runtime.join(folder)))
+                        .map_err(|_| VoiceError::Service)?;
+                    command
+                        .env("PYTHONPATH", folders)
+                        .env("PYTHONNOUSERSITE", "1");
+                }
             }
-            (None, None) => return Err(VoiceError::Service),
         }
         #[cfg(windows)]
         {

@@ -82,6 +82,11 @@ impl Recording {
     /// `microphone` is the `id` of a [`Microphone`]. Returns when it really
     /// records, so that nothing is lost of what the user says from then on.
     pub fn start(microphone: Option<&str>) -> Result<Self, VoiceError> {
+        // Without it, a Mac would only record silence.
+        #[cfg(target_os = "macos")]
+        if !super::permission::ask() {
+            return Err(VoiceError::NotAllowed);
+        }
         let device = find(microphone).ok_or(VoiceError::NoMicrophone)?;
         let supported = device
             .default_input_config()

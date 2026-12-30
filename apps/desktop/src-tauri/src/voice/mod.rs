@@ -10,6 +10,8 @@ mod english;
 mod install;
 mod numbers;
 mod parts;
+#[cfg(target_os = "macos")]
+mod permission;
 mod question;
 mod recorder;
 mod replace;
@@ -29,7 +31,7 @@ use std::{
 use niyeay_user_data::SavedWord;
 use recorder::{Microphone, Recording};
 use serde::{Serialize, Serializer};
-use service::{Connection, Place};
+use service::{Connection, Place, Source};
 use setup::{InstallState, Installer};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
@@ -212,7 +214,7 @@ fn development_service() -> Option<Place> {
     let model = folder.join(model);
     (python.is_file() && model.is_dir()).then(|| Place {
         python,
-        source: Some(folder.join("src")),
+        source: Source::Code(folder.join("src")),
         model,
     })
 }

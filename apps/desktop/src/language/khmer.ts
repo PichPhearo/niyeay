@@ -63,6 +63,8 @@ export const KHMER = {
   "Niyeay is ready as soon as you sign in.": "Niyeay បើកដោយខ្លួនឯង ពេលអ្នកចូល Windows។",
   "Only works in an installed copy of Niyeay, not in a development build.":
     "ប្រើបានតែលើ Niyeay ដែលបានដំឡើង មិនមែនលើកំណែសាកល្បងទេ។",
+  "Only works after you move Niyeay into the “Applications” folder.":
+    "ប្រើបានតែក្រោយពេលអ្នកដាក់ Niyeay ចូលក្នុង folder «Applications»។",
   "Theme": "រូបរាង",
   "System follows the colours of Windows.": "«ប្រព័ន្ធ» ប្រើពណ៌ដូច Windows។",
   "System": "ប្រព័ន្ធ",
@@ -430,4 +432,5 @@ export const KHMER_MESSAGES = {
   "The files could not be saved: {error}": "រក្សាទុកឯកសារមិនបាន៖ {error}",
   "Voice typing needs the Visual C++ Redistributable from Microsoft. Install it from https://aka.ms/vs/17/release/vc_redist.x64.exe and try again.":
     "ការវាយដោយសំឡេងត្រូវការ Visual C++ Redistributable ពី Microsoft។ សូមដំឡើងវាពី https://aka.ms/vs/17/release/vc_redist.x64.exe រួចព្យាយាមម្ដងទៀត។",
+  "Voice typing needs macOS 14 or newer.": "ការវាយដោយសំឡេងត្រូវការ macOS 14 ឬថ្មីជាងនេះ។",
 } as const;

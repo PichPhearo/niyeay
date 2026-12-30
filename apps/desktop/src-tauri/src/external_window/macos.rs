@@ -1,7 +1,5 @@
 //! The macOS version. A program counts as one window here, because macOS brings
 //! whole programs to the front.
-//!
-//! Converting selected text does not work yet, so nothing reads from other programs.
 
 use std::{
     ptr::NonNull,
@@ -16,8 +14,8 @@ use objc2::{
     ClassType, MainThreadMarker, define_class, ffi::object_setClass, runtime::NSObjectProtocol, sel,
 };
 use objc2_app_kit::{
-    NSApplication, NSApplicationActivationOptions, NSPanel, NSRunningApplication, NSWindow,
-    NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
+    NSApplication, NSApplicationActivationOptions, NSApplicationActivationPolicy, NSPanel,
+    NSRunningApplication, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
     NSWorkspaceDidActivateApplicationNotification,
 };
 use objc2_core_graphics::{
@@ -31,12 +29,26 @@ use super::InFront;
 use crate::home_window;
 
 /// The places of the keys on the keyboard.
+const KEY_C: u16 = 8;
 const KEY_V: u16 = 9;
 const KEY_RETURN: u16 = 36;
+const KEY_COMMAND: u16 = 55;
 
 /// The page of the system settings where the user allows Niyeay to press keys.
 const SETTINGS: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
+
+/// Programs with a command line. Pasting would run or add something there, instead of
+/// replacing the selection.
+const TERMINALS: [&str; 7] = [
+    "com.apple.Terminal",
+    "com.github.wez.wezterm",
+    "com.googlecode.iterm2",
+    "com.mitchellh.ghostty",
+    "dev.warp.Warp-Stable",
+    "net.kovidgoyal.kitty",
+    "org.alacritty",
+];
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 /// Whether the user is in the main window. macOS only knows which program is in
@@ -115,30 +127,55 @@ impl ExternalWindow {
 
     /// Presses Command+V, but only if this program is in front.
     pub fn paste(self) -> bool {
+        self.press_with_command(KEY_V)
+    }
+
+    /// Presses Command+C, but only if this program is in front.
+    pub fn copy(self) -> bool {
+        self.press_with_command(KEY_C)
+    }
+
+    fn press_with_command(self, key: u16) -> bool {
         let home = self.is_home.then_some(self);
         if in_front(home) != InFront::Other(self) || !can_insert() {
             return false;
         }
-        let press = |is_down| {
-            let event = CGEvent::new_keyboard_event(None, KEY_V, is_down);
-            CGEvent::set_flags(event.as_deref(), CGEventFlags::MaskCommand);
+        // Command has to be let go of too. Otherwise macOS thinks that it is still held,
+        // and the next click or key of the user would mean something else.
+        let command = CGEventFlags::MaskCommand;
+        let steps = [
+            (KEY_COMMAND, true, command),
+            (key, true, command),
+            (key, false, command),
+            (KEY_COMMAND, false, CGEventFlags::empty()),
+        ];
+        let events = steps.map(|(key, is_down, flags)| {
+            let event = CGEvent::new_keyboard_event(None, key, is_down);
+            CGEvent::set_flags(event.as_deref(), flags);
             event
-        };
-        let (Some(down), Some(up)) = (press(true), press(false)) else {
+        });
+        if events.iter().any(Option::is_none) {
             return false;
-        };
-        CGEvent::post(CGEventTapLocation::HIDEventTap, Some(&down));
-        CGEvent::post(CGEventTapLocation::HIDEventTap, Some(&up));
+        }
+        for event in &events {
+            CGEvent::post(CGEventTapLocation::HIDEventTap, event.as_deref());
+        }
         true
     }
 
-    /// Selected text cannot be converted yet.
-    pub fn copy(self) -> bool {
-        false
+    /// Whether it is in the Dock. A question of macOS, such as the one about the
+    /// microphone, is not. Nobody types there.
+    fn is_usual_program(self) -> bool {
+        self.program().is_some_and(|program| {
+            program.activationPolicy() == NSApplicationActivationPolicy::Regular
+        })
     }
 
     pub fn is_terminal(self) -> bool {
-        false
+        let program = self.program().filter(|_| !self.is_home);
+        program
+            .and_then(|program| program.bundleIdentifier())
+            .is_some_and(|name| TERMINALS.contains(&name.to_string().as_str()))
     }
 
     fn program(self) -> Option<objc2::rc::Retained<NSRunningApplication>> {
@@ -222,7 +259,9 @@ pub fn watch(app: &AppHandle, on_change: impl Fn(&AppHandle, ExternalWindow) + '
     }
     let app = app.clone();
     let on_activation = RcBlock::new(move |_: NonNull<NSNotification>| {
-        if let InFront::Other(window) = in_front(None) {
+        if let InFront::Other(window) = in_front(None)
+            && window.is_usual_program()
+        {
             on_change(&app, window);
         }
     });
@@ -264,42 +303,4 @@ pub fn shortcut_keys_are_up() -> bool {
         | CGEventFlags::MaskCommand;
     !CGEventSource::flags_state(state).intersects(held)
         && !CGEventSource::key_state(state, KEY_RETURN)
-}
-
-/// The clipboard of macOS. Only text can be put there so far.
-pub mod clipboard {
-    use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
-    use objc2_foundation::NSString;
-
-    use super::ExternalWindow;
-
-    pub struct Saved;
-
-    pub fn version() -> u32 {
-        0
-    }
-
-    pub fn belongs_to(_owner: ExternalWindow) -> bool {
-        false
-    }
-
-    pub fn text() -> Option<String> {
-        None
-    }
-
-    pub fn save() -> Option<Saved> {
-        None
-    }
-
-    pub fn put_text(_owner: ExternalWindow, text: &str) -> bool {
-        let clipboard = NSPasteboard::generalPasteboard();
-        clipboard.clearContents();
-        // SAFETY: a constant of macOS.
-        let kind = unsafe { NSPasteboardTypeString };
-        clipboard.setString_forType(&NSString::from_str(text), kind)
-    }
-
-    pub fn restore(_owner: ExternalWindow, _saved: &Saved) -> bool {
-        false
-    }
 }

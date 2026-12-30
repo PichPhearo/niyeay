@@ -133,7 +133,7 @@ pub fn install_voice(app: AppHandle) -> Result<(), String> {
     if !install::is_possible() {
         return Err("Voice typing is not available for this computer.".to_owned());
     }
-    install::check_windows().map_err(|error| error.to_string())?;
+    install::check_system().map_err(|error| error.to_string())?;
     let folder = folder(&app).ok_or("The folder for the files was not found.")?;
     if !app.state::<Installer>().begin() {
         return Ok(());

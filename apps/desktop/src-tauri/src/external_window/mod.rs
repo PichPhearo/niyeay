@@ -6,6 +6,9 @@
 #[cfg(windows)]
 pub mod clipboard;
 #[cfg(target_os = "macos")]
+#[path = "mac_clipboard.rs"]
+pub mod clipboard;
+#[cfg(target_os = "macos")]
 mod macos;
 #[cfg(not(any(windows, target_os = "macos")))]
 mod unsupported;
@@ -14,8 +17,8 @@ mod windows;
 
 #[cfg(target_os = "macos")]
 pub use macos::{
-    ExternalWindow, ask_to_insert, can_insert, clipboard, float_everywhere, in_front,
-    is_niyeay_active, keep_menus_closed, set_in_home, shortcut_keys_are_up, watch,
+    ExternalWindow, ask_to_insert, can_insert, float_everywhere, in_front, is_niyeay_active,
+    keep_menus_closed, set_in_home, shortcut_keys_are_up, watch,
 };
 #[cfg(not(any(windows, target_os = "macos")))]
 pub use unsupported::{

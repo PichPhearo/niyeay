@@ -16,8 +16,9 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::{
     external_window::{
-        ExternalWindow, InFront, clipboard, keep_menus_closed, shortcut_keys_are_up,
+        ExternalWindow, InFront, can_insert, clipboard, keep_menus_closed, shortcut_keys_are_up,
     },
+    home_window,
     insertion::{RELEASE_TIME, front, open_box, wait_until},
     suggestions::Suggestions,
     user_data,
@@ -46,9 +47,9 @@ struct TextPart {
 #[derive(Default)]
 pub struct Converting(AtomicBool);
 
-/// Only Windows can do this so far.
+/// Not every system can do this yet.
 pub const fn is_possible() -> bool {
-    cfg!(windows)
+    cfg!(any(windows, target_os = "macos"))
 }
 
 /// The shortcut was pressed or let go.
@@ -121,6 +122,11 @@ fn convert_selection(app: &AppHandle) -> Result<Option<Previous>, String> {
         .get_webview_window("main")
         .ok_or("The window is closed.")?;
     let owner = ExternalWindow::of(&window).map_err(|error| error.to_string())?;
+    if !can_insert() {
+        // The settings explain what the user has to allow.
+        home_window::open_settings(app);
+        return Err("macOS does not let Niyeay copy and paste yet.".to_owned());
+    }
     let InFront::Other(target) = front(app) else {
         return Err("No other program is in front.".to_owned());
     };

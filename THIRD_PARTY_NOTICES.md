@@ -126,7 +126,7 @@ the user installs voice typing, together with their own licenses.
 
 [Krama Khmer ASR v3](https://huggingface.co/Nukthean/krama-asr-khmer-onnx) by Nukthean, Apache License 2.0.
 
-[Python](https://www.python.org) by the Python Software Foundation, PSF License.
+[Python](https://www.python.org) by the Python Software Foundation, PSF License. For the Mac it is the version of [python-build-standalone](https://github.com/astral-sh/python-build-standalone) by Astral, together with the licenses of the libraries inside.
 
 [NumPy](https://numpy.org) by the NumPy Developers, BSD 3-Clause License.
 

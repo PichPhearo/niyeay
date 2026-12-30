@@ -1,14 +1,16 @@
-//! Starts Niyeay together with Windows.
+//! Starts Niyeay together with Windows or macOS.
 //!
-//! Windows itself keeps this setting. Niyeay does not save it a second time,
-//! because the user can also change it in the Task Manager.
+//! The system itself keeps this setting. Niyeay does not save it a second time,
+//! because the user can also change it there, such as in the Task Manager.
 
 use std::env;
 
+#[cfg(target_os = "macos")]
+pub use on_mac::{is_on, turn};
 #[cfg(windows)]
 pub use on_windows::{is_on, turn};
 
-/// Tells Niyeay that Windows started it, not the user.
+/// Tells Niyeay that Windows or macOS started it, not the user.
 const BY_WINDOWS: &str = "--by-windows";
 
 /// Whether the user opened Niyeay and expects to see its main window.
@@ -16,20 +18,134 @@ pub fn is_opened_by_user() -> bool {
     !env::args().any(|argument| argument == BY_WINDOWS)
 }
 
-/// Whether this copy of Niyeay can start with Windows. A development build
+/// Whether this copy of Niyeay can start with the system. A development build
 /// cannot, because it needs its development server.
 pub fn is_possible() -> bool {
-    cfg!(windows) && !tauri::is_dev()
+    #[cfg(target_os = "macos")]
+    let is_possible = on_mac::is_installed();
+    #[cfg(not(target_os = "macos"))]
+    let is_possible = cfg!(windows);
+    is_possible && !tauri::is_dev()
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn is_on() -> bool {
     false
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn turn(_on: bool) -> std::io::Result<()> {
     Err(std::io::ErrorKind::Unsupported.into())
+}
+
+/// macOS starts what is described by a file in `~/Library/LaunchAgents`.
+#[cfg(target_os = "macos")]
+mod on_mac {
+    use std::{
+        env, fs,
+        io::{self, ErrorKind},
+        path::{Path, PathBuf},
+    };
+
+    use super::BY_WINDOWS;
+
+    /// The same as `identifier` in `tauri.conf.json`.
+    const NAME: &str = "io.github.pichphearo.niyeay";
+
+    /// False for an app that was not moved to its place yet. macOS then runs it from
+    /// a folder that is gone after the next start.
+    pub fn is_installed() -> bool {
+        env::current_exe().is_ok_and(|program| {
+            let program = program.to_string_lossy();
+            program.contains(".app/Contents/MacOS/") && !program.contains("/AppTranslocation/")
+        })
+    }
+
+    pub fn is_on() -> bool {
+        let there = folder().and_then(|folder| Ok(is_on_in(&folder, &env::current_exe()?)));
+        there.unwrap_or(false)
+    }
+
+    pub fn turn(on: bool) -> io::Result<()> {
+        turn_in(&folder()?, &env::current_exe()?, on)
+    }
+
+    fn folder() -> io::Result<PathBuf> {
+        let home = env::home_dir().ok_or(ErrorKind::NotFound)?;
+        Ok(home.join("Library/LaunchAgents"))
+    }
+
+    fn file(folder: &Path) -> PathBuf {
+        folder.join(format!("{NAME}.plist"))
+    }
+
+    fn is_on_in(folder: &Path, program: &Path) -> bool {
+        fs::read_to_string(file(folder)).is_ok_and(|text| text == description(program))
+    }
+
+    fn turn_in(folder: &Path, program: &Path, on: bool) -> io::Result<()> {
+        if on {
+            fs::create_dir_all(folder)?;
+            return fs::write(file(folder), description(program));
+        }
+        match fs::remove_file(file(folder)) {
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+            other => other,
+        }
+    }
+
+    fn description(program: &Path) -> String {
+        let program = program.to_string_lossy();
+        let program = program.replace('&', "&amp;").replace('<', "&lt;");
+        format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>{NAME}</string>
+    <key>AssociatedBundleIdentifiers</key>
+    <string>{NAME}</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>{program}</string>
+        <string>{BY_WINDOWS}</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>ProcessType</key>
+    <string>Interactive</string>
+</dict>
+</plist>
+"#
+        )
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use std::process;
+
+        use super::*;
+
+        /// Uses its own folder, not the real one.
+        #[test]
+        fn turns_on_and_off() {
+            let folder = env::temp_dir().join(format!("niyeay-autostart-{}", process::id()));
+            let program = Path::new("/Applications/A & B.app/Contents/MacOS/Niyeay");
+            turn_in(&folder, program, false).unwrap();
+            turn_in(&folder, program, true).unwrap();
+            assert!(is_on_in(&folder, program));
+            assert!(!is_on_in(&folder, Path::new("/Applications/Other")));
+            let check = process::Command::new("plutil")
+                .arg("-lint")
+                .arg(file(&folder))
+                .status();
+            assert!(check.unwrap().success());
+            turn_in(&folder, program, false).unwrap();
+            assert!(!is_on_in(&folder, program));
+            fs::remove_dir(&folder).unwrap();
+        }
+    }
 }
 
 #[cfg(windows)]

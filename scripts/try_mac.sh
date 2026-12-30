@@ -77,6 +77,26 @@ sleep 1.5
 keys 'keystroke "x"'
 expect "typing after Esc" "បងបងបងបងxend"
 
+# Converts all text of the note. What was copied before must come back.
+printf 'mine' | pbcopy
+convert() {
+  keys 'keystroke "a" using command down'
+  sleep 0.5
+  keys 'keystroke "l" using {control down, option down}'
+  sleep 3
+}
+keys 'key code 51' # Delete
+keys 'keystroke "a" using command down'
+keys 'keystroke "knhom tov salarien"'
+sleep 1
+convert
+picture 6-convert
+[ "$(pbpaste)" = "mine" ] && echo "ok: the clipboard" || { echo "FAILED: the clipboard: $(pbpaste)"; failed=1; }
+keys 'key code 36 using command down' # Enter
+sleep 2.5
+picture 7-converted
+expect "converting selected text" "ខ្ញុំទៅសាលារៀន"
+
 kill -0 "$niyeay" || { echo "FAILED: Niyeay has stopped"; failed=1; }
 cat "$pictures/niyeay.log"
 kill "$niyeay"

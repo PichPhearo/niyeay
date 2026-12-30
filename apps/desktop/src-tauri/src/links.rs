@@ -20,6 +20,9 @@ impl Link {
     const fn address(self) -> &'static str {
         match self {
             Self::VoiceModel => "https://huggingface.co/Nukthean/krama-asr-khmer-onnx",
+            Self::Python if cfg!(target_os = "macos") => {
+                "https://github.com/astral-sh/python-build-standalone/releases/tag/20261215"
+            }
             Self::Python => "https://www.python.org/downloads/release/python-31311/",
             Self::NumPy => "https://pypi.org/project/numpy/2.5.5/",
             Self::OnnxRuntime => "https://pypi.org/project/onnxruntime/1.32.0/",
