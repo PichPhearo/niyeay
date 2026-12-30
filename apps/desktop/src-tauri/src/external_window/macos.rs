@@ -2,6 +2,7 @@
 //! whole programs to the front.
 
 use std::{
+    process::Command,
     ptr::NonNull,
     sync::{
         OnceLock,
@@ -20,9 +21,9 @@ use objc2_app_kit::{
 };
 use objc2_core_graphics::{
     CGEvent, CGEventFlags, CGEventSource, CGEventSourceStateID, CGEventTapLocation,
-    CGPreflightPostEventAccess, CGRequestPostEventAccess,
+    CGPreflightPostEventAccess,
 };
-use objc2_foundation::NSNotification;
+use objc2_foundation::{NSDictionary, NSNotification, NSNumber, NSString};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 use super::InFront;
@@ -58,6 +59,8 @@ static IS_IN_HOME: AtomicBool = AtomicBool::new(false);
 #[link(name = "ApplicationServices", kind = "framework")]
 unsafe extern "C" {
     safe fn AXIsProcessTrusted() -> u8;
+    fn AXIsProcessTrustedWithOptions(options: &NSDictionary<NSString, NSNumber>) -> u8;
+    static kAXTrustedCheckOptionPrompt: &'static NSString;
 }
 
 define_class!(
@@ -285,9 +288,45 @@ pub fn can_insert() -> bool {
 
 /// Puts Niyeay on the list of the system settings and shows it to the user.
 pub fn ask_to_insert() -> Result<(), String> {
-    CGRequestPostEventAccess();
+    if !can_insert() {
+        forget_permission();
+    }
+    // `CGRequestPostEventAccess` does nothing here if macOS has refused this process before.
+    // SAFETY: a dictionary and a string of Foundation can be used as those of Core
+    // Foundation.
+    unsafe {
+        let ask = NSDictionary::from_slices(
+            &[kAXTrustedCheckOptionPrompt],
+            &[&*NSNumber::new_bool(true)],
+        );
+        AXIsProcessTrustedWithOptions(&ask);
+    }
     tauri_plugin_opener::open_url(SETTINGS, None::<&str>)
         .map_err(|error| format!("The system settings could not be opened: {error}"))
+}
+
+/// Removes what macOS remembers about the permission. It belongs to one exact build, as
+/// long as Apple does not sign Niyeay. After an update the list still shows it as turned
+/// on, but macOS refuses it.
+fn forget_permission() {
+    let Some(app) = APP.get() else { return };
+    // A development build is not an app. This would hit the installed Niyeay.
+    if tauri::is_dev() {
+        return;
+    }
+    for service in ["Accessibility", "PostEvent"] {
+        let result = Command::new("/usr/bin/tccutil")
+            .args(["reset", service, &app.config().identifier])
+            .output();
+        match result {
+            Ok(output) if output.status.success() => {}
+            Ok(output) => eprintln!(
+                "The old permission stays: {}",
+                String::from_utf8_lossy(&output.stderr)
+            ),
+            Err(error) => eprintln!("The old permission stays: {error}"),
+        }
+    }
 }
 
 /// Menus do not open from a single key on a Mac.
