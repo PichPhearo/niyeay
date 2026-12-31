@@ -39,7 +39,10 @@ export const KHMER = {
     "ចុច Key ទាំងនេះ ហើយនិយាយភាសាខ្មែរ។ ចុចម្ដងទៀត នោះ Niyeay នឹងសរសេរអ្វីដែលអ្នកបាននិយាយ។",
   "Hold these keys and speak Khmer. Let go, and Niyeay writes what you said.":
     "ចុច Key ទាំងនេះឱ្យជាប់ ហើយនិយាយភាសាខ្មែរ។ ពេលលែងដៃ Niyeay នឹងសរសេរអ្វីដែលអ្នកបាននិយាយ។",
-  "First, download {size} once on the page “Voice”.": "ដំបូងត្រូវទាញយកម្ដង ទំហំ {size} នៅទំព័រ «សំឡេង»។",
+  "Voice typing needs one download": "ដើម្បីប្រើសំឡេង ត្រូវទាញយក AI ម្ដងសិន",
+  "Then it works without the internet.": "បន្ទាប់មក វាដំណើរការដោយមិនប្រើអ៊ីនធឺណិត។",
+  "Voice typing is ready.": "ការវាយដោយសំឡេងប្រើបានហើយ។",
+  "Download it on the page “Voice”": "ទាញយកនៅទំព័រ «សំឡេង»",
   "You are ready": "រួចរាល់ហើយ",
   "Click the Niyeay icon on your screen at any time, or use these keys. If you close this window, Niyeay stays near the clock.":
     "ចុចរូប Niyeay នៅលើអេក្រង់ពេលណាក៏បាន ឬប្រើ Key ទាំងនេះ។ បើបិទផ្ទាំងនេះ Niyeay នៅតែមាននៅលើ Laptop។",
@@ -160,7 +163,7 @@ export const KHMER = {
   "Remove…": "លុប…",
   "Speak Khmer instead of typing": "និយាយភាសាខ្មែរជំនួសការវាយ",
   "Voice typing needs one download of {size}. After that it works without the internet, and your voice never leaves this computer.":
-    "ការវាយដោយសំឡេងត្រូវទាញយកម្ដង ទំហំ {size}។ បន្ទាប់មក វាដំណើរការដោយមិនប្រើអ៊ីនធឺណិត ហើយសំឡេងរបស់អ្នកមិនចេញពីកុំព្យូទ័រនេះទេ។",
+    "ដើម្បីប្រើសំឡេង ត្រូវទាញយក AI ម្ដងសិន ទំហំ {size}។ បន្ទាប់មក វាដំណើរការដោយមិនប្រើអ៊ីនធឺណិត ហើយសំឡេងរបស់អ្នកមិនចេញពីកុំព្យូទ័រនេះទេ។",
   "AI model: {model} by {author}, {license} license":
     "ម៉ូដែល AI៖ {model} ដោយ {author}, អាជ្ញាបណ្ណ {license}",
   "Try again": "ព្យាយាមម្ដងទៀត",

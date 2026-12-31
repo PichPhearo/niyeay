@@ -1,11 +1,11 @@
-import { invoke } from "@tauri-apps/api/core";
-import { useState } from "react";
 import { Button } from "../Button";
 import { Phrase, useTexts } from "../language/LanguageProvider";
+import { DownloadBar, DownloadStatus } from "../voice/DownloadProgress";
+import { useVoiceDownload } from "../voice/useVoiceDownload";
 import type { InstallState } from "../voice/useVoiceSetup";
 import { ExternalLink } from "./ExternalLink";
 import { Help } from "./Help";
-import { megabytes, progressText } from "./bytes";
+import { megabytes } from "./bytes";
 import { ModelFilm } from "./films/VoiceFilms";
 import { VOICE_MODEL } from "./voiceModel";
 
@@ -16,20 +16,8 @@ interface Props {
 
 /** Explains voice typing and downloads it when the user wants that. */
 export function VoiceInstall({ install, downloadSize }: Props) {
-  const texts = useTexts();
-  const { t, message } = texts;
-  const [problem, setProblem] = useState<string | null>(null);
-  const { stage, done } = install;
-  const error = problem ?? install.error;
-
-  const start = async () => {
-    setProblem(null);
-    try {
-      await invoke("install_voice");
-    } catch (reason) {
-      setProblem(String(reason));
-    }
-  };
+  const { t, message } = useTexts();
+  const { error, start, cancel } = useVoiceDownload(install);
 
   return (
     <section aria-labelledby="install-title" className="max-w-prose leading-6">
@@ -57,7 +45,7 @@ export function VoiceInstall({ install, downloadSize }: Props) {
           }}
         />
       </p>
-      {stage === "idle" ? (
+      {install.stage === "idle" ? (
         <>
           {error && (
             <p role="alert" className="mt-4 select-text text-danger">
@@ -65,7 +53,7 @@ export function VoiceInstall({ install, downloadSize }: Props) {
             </p>
           )}
           <div className="mt-5">
-            <Button isMain onClick={() => void start()}>
+            <Button isMain onClick={start}>
               {error
                 ? t("Try again")
                 : t("Download {size}", { size: megabytes(downloadSize) })}
@@ -74,30 +62,16 @@ export function VoiceInstall({ install, downloadSize }: Props) {
         </>
       ) : (
         <div className="mt-5">
-          <div
-            role="progressbar"
-            aria-labelledby="install-status"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.floor((done / downloadSize) * 100)}
-            className="h-1.5 overflow-hidden rounded-full bg-accent-soft"
-          >
-            <div
-              className="h-full origin-left rounded-full bg-accent transition-transform duration-150 ease-linear motion-reduce:transition-none"
-              style={{ transform: `scaleX(${Math.min(1, done / downloadSize)})` }}
-            />
-          </div>
+          <DownloadBar
+            install={install}
+            downloadSize={downloadSize}
+            labelledBy="install-status"
+          />
           <div className="mt-2 flex min-h-8 items-center justify-between gap-4">
             <p id="install-status" className="text-muted tabular-nums">
-              {stage === "unpacking"
-                ? t("Installing…")
-                : stage === "stopping"
-                  ? t("Stopping…")
-                  : progressText(done, downloadSize, texts)}
+              <DownloadStatus install={install} downloadSize={downloadSize} />
             </p>
-            {stage === "downloading" && (
-              <Button onClick={() => void invoke("cancel_voice_install")}>{t("Cancel")}</Button>
-            )}
+            {install.stage === "downloading" && <Button onClick={cancel}>{t("Cancel")}</Button>}
           </div>
         </div>
       )}

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "../Button";
 import { WindowBar } from "../home/WindowBar";
-import { megabytes } from "../home/bytes";
 import { useTexts } from "../language/LanguageProvider";
 import type { Language } from "../language/texts";
 import type { Preferences } from "../preferences/usePreferences";
@@ -11,6 +10,7 @@ import { useVoiceSetup } from "../voice/useVoiceSetup";
 import { Keys } from "./Keys";
 import { LanguageStep } from "./LanguageStep";
 import { PermissionStep } from "./PermissionStep";
+import { VoiceDownload } from "./VoiceDownload";
 import {
   ConvertScene,
   LanguageScene,
@@ -59,9 +59,17 @@ export function WelcomeDialog({ preferences, onLanguage, onClose }: Props) {
     dialog.current?.focus();
   }, []);
 
-  const shortcut = (keys: string, isTaken: boolean, page: "Typing" | "Voice") => (
+  // Without its download, voice typing does not work yet.
+  const missingVoice = setup?.status === "notInstalled" ? setup : null;
+
+  const shortcut = (
+    keys: string,
+    isTaken: boolean,
+    page: "Typing" | "Voice",
+    isLarge = true,
+  ) => (
     <div className="flex flex-col items-center gap-2">
-      <Keys shortcut={keys} isLarge />
+      <Keys shortcut={keys} isLarge={isLarge} />
       {isTaken && (
         <p className="text-[13px] text-danger">
           {t("Another app already uses these keys. Choose others on the page “{page}”.", {
@@ -104,20 +112,32 @@ export function WelcomeDialog({ preferences, onLanguage, onClose }: Props) {
     },
     speaking: {
       title: t("Speak instead of typing"),
-      text: (
-        <>
-          {t(
-            preferences.holdToTalk
-              ? "Hold these keys and speak Khmer. Let go, and Niyeay writes what you said."
-              : "Press these keys and speak Khmer. Press them again, and Niyeay writes what you said.",
-          )}{" "}
-          {setup?.status === "notInstalled" &&
-            t("First, download {size} once on the page “Voice”.", {
-              size: megabytes(setup.downloadSize),
-            })}
-        </>
+      text: t(
+        preferences.holdToTalk
+          ? "Hold these keys and speak Khmer. Let go, and Niyeay writes what you said."
+          : "Press these keys and speak Khmer. Press them again, and Niyeay writes what you said.",
       ),
-      more: shortcut(preferences.talkShortcut, preferences.talkShortcutTaken, "Voice"),
+      more: (
+        <div className="flex w-full flex-col items-center gap-2">
+          {shortcut(
+            preferences.talkShortcut,
+            preferences.talkShortcutTaken,
+            "Voice",
+            !missingVoice,
+          )}
+          {missingVoice && (
+            <VoiceDownload
+              install={missingVoice.install}
+              downloadSize={missingVoice.downloadSize}
+            />
+          )}
+          {setup?.status === "ready" && (
+            <p role="status" className="font-medium">
+              ✓ {t("Voice typing is ready.")}
+            </p>
+          )}
+        </div>
+      ),
     },
     ready: {
       title: t("You are ready"),
@@ -135,10 +155,19 @@ export function WelcomeDialog({ preferences, onLanguage, onClose }: Props) {
           )
             .filter(([name]) => steps.includes(name))
             .map(([name, label, keys]) => (
-              <div key={name} className="flex items-center justify-between gap-4">
+              <div key={name} className="flex min-h-7 items-center justify-between gap-4">
                 <dt>{t(label)}</dt>
                 <dd>
-                  <Keys shortcut={keys} />
+                  {name === "speaking" && missingVoice ? (
+                    // The keys do nothing yet.
+                    <span className="text-muted">
+                      {missingVoice.install.stage === "idle"
+                        ? t("Download it on the page “Voice”")
+                        : t("Downloading…")}
+                    </span>
+                  ) : (
+                    <Keys shortcut={keys} />
+                  )}
                 </dd>
               </div>
             ))}
