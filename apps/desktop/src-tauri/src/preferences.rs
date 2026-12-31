@@ -5,7 +5,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 use crate::{
-    autostart, insertion, picks, selection, sentence_model,
+    autostart, corrections, insertion, picks, selection, sentence_model,
     shortcuts::{self, Action},
     tray, updates, user_data, voice,
 };
@@ -40,6 +40,8 @@ pub struct Preferences {
     khmer_numbers: bool,
     /// A small AI model helps to choose the words of a sentence.
     sentence_model: bool,
+    /// Get words that were corrected for everybody once a day.
+    use_corrections: bool,
     /// False if selected text cannot be converted on this system yet.
     can_convert: bool,
     /// The keys that convert the selected text.
@@ -77,6 +79,11 @@ pub fn checks_updates(app: &AppHandle) -> bool {
     user_data::with(app, |store| store.settings()).is_ok_and(|settings| settings.check_updates)
 }
 
+/// Whether Niyeay may download corrected words and use them.
+pub fn uses_corrections(app: &AppHandle) -> bool {
+    user_data::with(app, |store| store.settings()).is_ok_and(|settings| settings.use_corrections)
+}
+
 fn window_theme(theme: Theme) -> Option<tauri::Theme> {
     match theme {
         Theme::System => None,
@@ -105,6 +112,7 @@ fn current(app: &AppHandle) -> Result<Preferences, String> {
         remember_picks: settings.remember_picks,
         khmer_numbers: settings.khmer_numbers,
         sentence_model: settings.sentence_model,
+        use_corrections: settings.use_corrections,
         can_convert: selection::is_possible(),
         convert_shortcut,
         convert_shortcut_taken,
@@ -264,6 +272,17 @@ pub fn set_khmer_numbers(on: bool, app: AppHandle) -> Result<Preferences, String
 pub fn set_sentence_model(on: bool, app: AppHandle) -> Result<Preferences, String> {
     save(&app, |settings| settings.sentence_model = on)?;
     sentence_model::use_in_suggestions(&app);
+    announce(&app)
+}
+
+#[tauri::command(async)]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "commands own their arguments"
+)]
+pub fn set_use_corrections(on: bool, app: AppHandle) -> Result<Preferences, String> {
+    save(&app, |settings| settings.use_corrections = on)?;
+    corrections::on_setting_changed(&app);
     announce(&app)
 }
 

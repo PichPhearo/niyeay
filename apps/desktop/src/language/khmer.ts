@@ -114,6 +114,9 @@ export const KHMER = {
   "Read the whole sentence": "អានប្រយោគទាំងមូល",
   "A small AI model on this computer chooses words that fit together. Turn it off if typing feels slow.":
     "AI តូចមួយក្នុងកុំព្យូទ័រនេះ ជ្រើសពាក្យដែលត្រូវនឹងប្រយោគ។ បិទវា បើការវាយយឺត។",
+  "Get corrected words": "ទទួលពាក្យដែលបានកែ",
+  "Once a day, Niyeay downloads words that were corrected for everyone. Nothing you type is sent.":
+    "មួយថ្ងៃម្ដង Niyeay ទាញយកពាក្យដែលបានកែសម្រាប់អ្នកទាំងអស់គ្នា។ អ្វីដែលអ្នកវាយមិនត្រូវបានផ្ញើទេ។",
   "Remember my choices": "ចងចាំជម្រើសរបស់ខ្ញុំ",
   "A word you pick from the suggestions comes first next time. Only saved on this computer.":
     "ពាក្យដែលអ្នកជ្រើស នឹងមកមុនគេនៅលើកក្រោយ។ រក្សាទុកតែក្នុងកុំព្យូទ័រនេះប៉ុណ្ណោះ។",

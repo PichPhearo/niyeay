@@ -7,7 +7,7 @@
 
 use std::{collections::HashMap, fmt, sync::Arc};
 
-use niyeay_dictionary::khmer;
+use niyeay_dictionary::{Pick, khmer};
 
 use crate::{
     Candidate, CandidateSource, Composition, EarlierWord, Engine, SentenceWord, engine::Match,
@@ -273,6 +273,7 @@ impl Engine {
         (our == typed && (is_name || is_english))
             || is_shortcut
             || self.has_pick(&letters)
+            || self.corrected(&letters).is_some_and(Pick::keeps_letters)
             || self.index.has_own_words(letters.as_bytes())
     }
 
@@ -319,7 +320,8 @@ impl Engine {
             .map(|(_, texts)| self.with_usual_words(start, &expected, texts))
     }
 
-    /// Uses the [`USUAL_WORDS`] where nothing speaks for another word.
+    /// Uses the corrections and the [`USUAL_WORDS`] where nothing speaks for
+    /// another word.
     fn with_usual_words(
         &self,
         start: Context,
@@ -329,7 +331,8 @@ impl Engine {
         for (place, word) in words.iter().enumerate() {
             let letters = word.typed.to_ascii_lowercase();
             let usual = USUAL_WORDS.iter().find(|(typed, _)| *typed == letters);
-            if let Some(&(_, usual)) = usual
+            let usual = usual.map(|&(_, text)| text);
+            if let Some(usual) = self.corrected(&letters).map(Pick::text).or(usual)
                 && word.fixed.is_none()
                 && !self.suits_better(start, words, &texts, place, usual)
             {
@@ -348,6 +351,10 @@ impl Engine {
         place: usize,
         usual: &str,
     ) -> bool {
+        if !self.index.is_in_dictionary(usual) {
+            // Nobody knows its neighbours, so they say nothing against it.
+            return false;
+        }
         let before = match place {
             0 => start,
             _ => self.context_after(&texts[place - 1]),

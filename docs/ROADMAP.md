@@ -42,6 +42,7 @@
 - [x] Choose English or Khmer for the app
 - [x] Guide for new users
 - [x] Report a wrong word
+- [x] Corrected words reach everybody without a new version
 - [ ] Improved text insertion
 
 ## Phase 3 - Voice Recognition

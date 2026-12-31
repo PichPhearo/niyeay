@@ -6,6 +6,7 @@
 //! - [`Engine::convert_text`] converts a whole text, such as a message.
 //! - [`Engine::convert_sentence`] chooses the words of a sentence together.
 //! - [`Engine::set_own_words`] adds the words of the user.
+//! - [`Engine::set_corrections`] adds words that were corrected for everybody.
 //! - [`Engine::set_picks`] prefers what the user picked before.
 //! - [`Engine::set_reader`] lets a [`SentenceReader`] help with sentences.
 //!

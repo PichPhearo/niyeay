@@ -1,6 +1,7 @@
 mod about;
 mod autostart;
 mod click_area;
+mod corrections;
 mod external_window;
 mod home_window;
 mod insertion;
@@ -68,6 +69,7 @@ pub fn run() {
             thread::spawn(move || {
                 own_words::use_in_suggestions(&handle);
                 picks::use_in_suggestions(&handle);
+                corrections::use_in_suggestions(&handle);
                 sentence_model::use_in_suggestions(&handle);
             });
             if let Err(error) = tray::create(app.handle(), preferences::language(app.handle())) {
@@ -81,6 +83,7 @@ pub fn run() {
                 home_window::open(app.handle());
             }
             updates::keep_looking(app.handle().clone());
+            corrections::keep_current(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -126,6 +129,7 @@ pub fn run() {
             preferences::set_remember_picks,
             preferences::set_khmer_numbers,
             preferences::set_sentence_model,
+            preferences::set_use_corrections,
             preferences::set_convert_shortcut,
             preferences::set_convert_in_box,
             preferences::set_start_with_windows,

@@ -28,6 +28,8 @@ export interface Preferences {
   khmerNumbers: boolean;
   /** A small AI model helps to choose the words of a sentence. */
   sentenceModel: boolean;
+  /** Get words that were corrected for everybody once a day. */
+  useCorrections: boolean;
   /** False if selected text cannot be converted on this system yet. */
   canConvert: boolean;
   /** The keys that convert the selected text. */
@@ -56,6 +58,7 @@ interface Changes {
   set_remember_picks: { on: boolean };
   set_khmer_numbers: { on: boolean };
   set_sentence_model: { on: boolean };
+  set_use_corrections: { on: boolean };
   set_convert_shortcut: { shortcut: string };
   set_convert_in_box: { on: boolean };
   set_welcomed: { on: boolean };

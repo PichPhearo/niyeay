@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use niyeay_dictionary::{Dictionary, DictionaryFiles, OwnWord, Pick};
+use niyeay_dictionary::{Correction, Dictionary, DictionaryFiles, OwnWord, Pick};
 use niyeay_transliteration::{
     Advice, Candidate, CandidateSource, Composition, EarlierWord, Engine, SentenceReader,
     SentenceWord, Typing,
@@ -834,4 +834,77 @@ fn a_picked_word_stays_even_if_it_sounds_different() {
     picked.set_picks(vec![Pick::new("der", "ដើរ", 1).unwrap()]);
     let near = &[("ដែរ", 1.0), ("ចង់", 1.0), ("ទៅ", 1.0), ("ខ្ញុំ", 1.0)];
     assert_eq!(heard(picked, "der", near)[0], "ដើរ");
+}
+
+fn corrections(words: &[(&str, &str)]) -> Vec<Correction> {
+    let words = words.iter();
+    words
+        .map(|(latin, text)| Correction::new(latin, text).unwrap())
+        .collect()
+}
+
+#[test]
+fn corrected_words_come_first_but_the_user_wins() {
+    let mut engine = engine();
+    let first = |engine: &Arc<Engine>, typed: &str| engine.convert(typed, 5).remove(0).text;
+    let change = |engine: &mut Arc<Engine>, change: &dyn Fn(&mut Engine)| {
+        change(Arc::get_mut(engine).unwrap());
+    };
+    let before = ["der", "zuzu", "tov", "game"].map(|typed| texts_of(&engine, typed));
+
+    // `zuzu` and its word are not in the dictionary at all.
+    let words = [
+        ("der", "ដើរ"),
+        ("zuzu", "ស៊ូស៊ូ"),
+        ("tov", "tov"),
+        ("game", "ហ្គេម"),
+    ];
+    change(&mut engine, &|e| e.set_corrections(corrections(&words)));
+    for (typed, text) in words {
+        assert_eq!(first(&engine, typed), text);
+    }
+    assert_eq!(first(&engine, "Der"), "ដើរ");
+    assert_eq!(first(&engine, "knhom"), "ខ្ញុំ");
+
+    // The user has the last word, in any order of loading.
+    let pick = || vec![Pick::new("der", "ដែរ", 1).unwrap()];
+    change(&mut engine, &|e| e.set_picks(pick()));
+    assert_eq!(first(&engine, "der"), "ដែរ");
+    let own = [OwnWord::new("zuzu", &["ចង់"]).unwrap()];
+    change(&mut engine, &|e| e.set_own_words(&own));
+    assert_eq!(first(&engine, "zuzu"), "ចង់");
+    change(&mut engine, &|e| e.set_corrections(corrections(&words)));
+    assert_eq!(first(&engine, "zuzu"), "ចង់");
+    assert_eq!(first(&engine, "game"), "ហ្គេម");
+
+    // Everything is as before when they are gone.
+    change(&mut engine, &|e| {
+        e.set_corrections(Vec::new());
+        e.set_own_words(&[]);
+        e.set_picks(Vec::new());
+    });
+    let after = ["der", "zuzu", "tov", "game"].map(|typed| texts_of(&engine, typed));
+    assert_eq!(after, before);
+}
+
+fn texts_of(engine: &Arc<Engine>, typed: &str) -> Vec<String> {
+    let found = engine.convert(typed, 5).into_iter();
+    found.map(|candidate| candidate.text).collect()
+}
+
+#[test]
+fn a_reader_does_not_undo_a_correction() {
+    let mut engine = advised_engine(Sure("ទៅដែរ"));
+    assert_eq!(sentence_of(engine, "tov der"), ["ទៅ", "ដែរ"]);
+    engine = advised_engine(Sure("ទៅដែរ"));
+    engine.set_corrections(corrections(&[("der", "ដើរ")]));
+    assert_eq!(sentence_of(engine, "tov der"), ["ទៅ", "ដើរ"]);
+    // `ខ្ញុំដើរ` is known, so a neighbour can still ask for the other word.
+    engine = advised_engine(Sure("ខ្ញុំដើរ"));
+    engine.set_corrections(corrections(&[("der", "ដែរ")]));
+    assert_eq!(sentence_of(engine, "knhom der"), ["ខ្ញុំ", "ដើរ"]);
+    // Nothing is known about a new word, so it is simply used.
+    engine = advised_engine(Sure("ខ្ញុំដើរ"));
+    engine.set_corrections(corrections(&[("der", "ឌែរ")]));
+    assert_eq!(sentence_of(engine, "knhom der"), ["ខ្ញុំ", "ឌែរ"]);
 }

@@ -115,6 +115,18 @@ export function TypingPage() {
               onChange={(on) => void change("set_sentence_model", { on })}
             />
           </SettingRow>
+          <SettingRow
+            id="corrections"
+            title={t("Get corrected words")}
+            description={t("Once a day, Niyeay downloads words that were corrected for everyone. Nothing you type is sent.")}
+            error={errorOf("set_use_corrections")}
+          >
+            <Switch
+              id="corrections"
+              isOn={preferences.useCorrections}
+              onChange={(on) => void change("set_use_corrections", { on })}
+            />
+          </SettingRow>
           <RememberPicks
             isOn={preferences.rememberPicks}
             error={errorOf("set_remember_picks")}

@@ -11,12 +11,14 @@
 
 #![forbid(unsafe_code)]
 
+mod correction;
 mod dictionary;
 mod error;
 pub mod khmer;
 mod own_word;
 mod pick;
 
+pub use correction::Correction;
 pub use dictionary::{
     Dictionary, DictionaryFiles, MAX_RULE_LETTERS, Source, Spelling, SpellingKind, SpellingRule,
     Status, Word, WordPair,

@@ -1,4 +1,4 @@
-//! How Niyeay talks to other computers. Only after a click of the user.
+//! How Niyeay talks to other computers.
 
 use std::time::Duration;
 
@@ -7,6 +7,8 @@ use ureq::{
     tls::{RootCerts, TlsConfig, TlsProvider},
 };
 
+/// The only thing that the website hears about this computer, besides its address.
+pub const NAME: &str = concat!("Niyeay/", env!("CARGO_PKG_VERSION"));
 const CONNECT_TIME: Duration = Duration::from_secs(20);
 /// A connection that sends nothing for this long is given up.
 const SILENCE: Duration = Duration::from_secs(30);

@@ -69,8 +69,8 @@ You can change the three `Ctrl+Alt` shortcuts in the settings. Click a converted
 
 - What you type and say stays on your computer. Niyeay has no account.
 - Recordings are never saved.
-- You can report a wrong word. Niyeay first shows the whole message, and only sends it when you click “Send”. It goes through our website to the Telegram of the makers of Niyeay, without your name, and the website does not save it.
-- The internet is used only when you download voice typing, open a link, report a word, or update Niyeay. Once a day, Niyeay asks GitHub for the newest version number. You can turn this off in the settings.
+- You can report a wrong word. Niyeay first shows the whole message, and only sends it when you click “Send”. It goes through our website to the Telegram of the makers of Niyeay, without your name. The website saves only the corrected word, if we accept it.
+- The internet is used only when you download voice typing, open a link, report a word, or update Niyeay. Once a day, Niyeay asks GitHub for the newest version number (only on Windows), and gets the words that were corrected for everyone from our website. Nothing you type is sent. You can turn off both in the settings.
 
 ## What you need
 

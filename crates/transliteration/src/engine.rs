@@ -1,9 +1,9 @@
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     sync::Arc,
 };
 
-use niyeay_dictionary::{Dictionary, OwnWord, Pick};
+use niyeay_dictionary::{Correction, Dictionary, OwnWord, Pick};
 
 use crate::{
     Composition, SentenceReader,
@@ -180,6 +180,9 @@ pub struct Engine {
     pub(crate) index: Index,
     english: HashSet<String>,
     pub(crate) weights: Weights,
+    own_words: Vec<OwnWord>,
+    /// By the typed letters.
+    corrections: BTreeMap<String, Correction>,
     /// What the user picked before, by the typed letters.
     picks: HashMap<String, Pick>,
     /// [`USUAL_PICKS`]
@@ -199,6 +202,8 @@ impl Engine {
             index: Index::new(dictionary, &weights),
             english: dictionary.english().clone(),
             weights,
+            own_words: Vec::new(),
+            corrections: BTreeMap::new(),
             picks: HashMap::new(),
             usual_picks: USUAL_PICKS
                 .iter()
@@ -212,7 +217,25 @@ impl Engine {
     /// always the best candidate for its letters. Otherwise own words behave
     /// like those of the dictionary. This is much faster than a new engine.
     pub fn set_own_words(&mut self, words: &[OwnWord]) {
-        self.index.set_own_words(words, &self.weights);
+        self.own_words = words.to_vec();
+        self.update_index();
+    }
+
+    /// Replaces the words that were corrected for everybody. A corrected word is
+    /// put ahead of the others for exactly its letters, unless a neighbour says
+    /// that another one is meant. Own words and picks of the user win against it.
+    pub fn set_corrections(&mut self, words: Vec<Correction>) {
+        let by_letters = words.into_iter();
+        self.corrections = by_letters
+            .map(|word| (word.pick().latin().to_owned(), word))
+            .collect();
+        self.update_index();
+    }
+
+    fn update_index(&mut self) {
+        let corrected = self.corrections.values().map(Correction::pick);
+        self.index
+            .set_added_words(&self.own_words, corrected, &self.weights);
     }
 
     /// Replaces what the user picked before. For exactly the same letters, the
@@ -321,8 +344,8 @@ impl Engine {
         cost
     }
 
-    /// Moves what is usually meant by `original`, and then what the user picked
-    /// before, ahead of the rest.
+    /// Moves what is usually meant by `original`, then the correction, and then
+    /// what the user picked before, ahead of the rest.
     pub(crate) fn prefer_picks(&self, original: &str, matches: &mut [Match]) {
         let has_own = matches.iter().any(|m| m.source == CandidateSource::OwnWord);
         if has_own {
@@ -330,7 +353,8 @@ impl Engine {
         }
         let letters = original.to_ascii_lowercase();
         let usual = self.usual_picks.iter().filter(|p| p.latin() == letters);
-        for pick in usual.chain(self.picks.get(&letters)) {
+        let corrected = self.corrected(&letters);
+        for pick in usual.chain(corrected).chain(self.picks.get(&letters)) {
             self.prefer(pick, original, matches);
         }
     }
@@ -361,6 +385,11 @@ impl Engine {
             let wanted = best.min(original_cost) - ahead;
             matches[position].difference -= (cost - wanted).max(0.0);
         }
+    }
+
+    /// What was corrected for everybody for these small letters.
+    pub(crate) fn corrected(&self, letters: &str) -> Option<&Pick> {
+        self.corrections.get(letters).map(Correction::pick)
     }
 
     /// How far ahead `text` must be for `letters`, if the user picked it before.

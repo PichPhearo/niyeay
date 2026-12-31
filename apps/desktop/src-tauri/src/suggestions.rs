@@ -8,7 +8,7 @@ use std::{
     thread,
 };
 
-use niyeay_dictionary::{Dictionary, DictionaryFiles, LoadError, OwnWord, Pick};
+use niyeay_dictionary::{Correction, Dictionary, DictionaryFiles, LoadError, OwnWord, Pick};
 use niyeay_transliteration::{
     Candidate, CandidateSource, ConvertedText, EarlierWord, Engine, MAX_EARLIER_PIECES,
     SentenceReader, SentenceWord, Typing, suggest_signs,
@@ -214,6 +214,16 @@ impl Suggestions {
         // Read only now, so that of two changes the later one wins.
         let words = read()?;
         loaded.change(|engine| engine.set_own_words(&words))
+    }
+
+    /// Uses the corrected words that `read` returns instead of the earlier ones.
+    pub fn refresh_corrections(
+        &self,
+        read: impl FnOnce() -> Result<Vec<Correction>, String>,
+    ) -> Result<(), String> {
+        let mut loaded = self.lock()?.write().unwrap_or_else(PoisonError::into_inner);
+        let words = read()?;
+        loaded.change(|engine| engine.set_corrections(words))
     }
 
     /// Uses the picks that `read` returns instead of the earlier ones.

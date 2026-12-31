@@ -12,7 +12,6 @@ use crate::web;
 
 /// Keep in step with `functions/api/report.ts` of the website.
 const ADDRESS: &str = "https://niyeay.pichphearo.dev/api/report";
-const NAME: &str = concat!("Niyeay/", env!("CARGO_PKG_VERSION"));
 
 /// Only called by a click of the user, who sees the whole `text`.
 #[tauri::command(async)]
@@ -23,7 +22,7 @@ pub fn send_report(text: &str) -> Result<(), String> {
 fn send(agent: &Agent, address: &str, text: &str) -> Result<(), String> {
     let response = agent
         .post(address)
-        .header(header::USER_AGENT, NAME)
+        .header(header::USER_AGENT, web::NAME)
         .header(header::CONTENT_TYPE, "text/plain; charset=utf-8")
         .send(text)
         .map_err(|_| "The report could not be sent. Check the internet and try again.")?;

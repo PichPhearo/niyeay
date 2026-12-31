@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use niyeay_dictionary::{Dictionary, OwnWord, SpellingKind};
+use niyeay_dictionary::{Dictionary, OwnWord, Pick, SpellingKind};
 
 use crate::{Weights, language::Language};
 
@@ -42,15 +42,17 @@ pub(crate) struct Index {
     own: OwnEntries,
 }
 
-/// What the user's own words added to the index, so that it can be taken out
-/// again. Building the whole index takes too long for every change.
+/// What the user's own words and the corrections added to the index, so that it
+/// can be taken out again. Building the whole index takes too long for every change.
 #[derive(Debug, Default)]
 struct OwnEntries {
     /// Where an own spelling ends, with its words in the user's order.
     words: HashMap<NodeId, Vec<WordId>>,
+    /// How many words were added to a node, own ones and corrections.
+    added: HashMap<NodeId, usize>,
     /// Nodes that got a new child, in the order in which that happened.
     new_children: Vec<NodeId>,
-    /// All nodes from the root to the end of each own spelling.
+    /// All nodes from the root to the end of each added spelling.
     path: BTreeSet<NodeId>,
     /// How many nodes and words the dictionary itself has.
     dictionary_nodes: usize,
@@ -104,13 +106,23 @@ impl Index {
         index
     }
 
-    /// Replaces the user's own words. Only touches the parts of the index that
-    /// they need.
-    pub fn set_own_words(&mut self, words: &[OwnWord], weights: &Weights) {
+    /// Replaces the user's own words, and the corrections, which become usual
+    /// spellings. Only touches the parts of the index that they need.
+    pub fn set_added_words<'a>(
+        &mut self,
+        own: &[OwnWord],
+        corrected: impl Iterator<Item = &'a Pick>,
+        weights: &Weights,
+    ) {
         let mut changed = self.remove_own_words();
-        for word in words {
-            let ids = word.khmer().iter().map(|k| self.own_word_id(k)).collect();
-            self.insert_own(word.latin().as_bytes(), ids);
+        for word in corrected.filter(|word| !word.keeps_letters()) {
+            let id = self.own_word_id(word.text());
+            self.insert_added(word.latin().as_bytes(), &[id]);
+        }
+        for word in own {
+            let ids: Vec<WordId> = word.khmer().iter().map(|k| self.own_word_id(k)).collect();
+            let node = self.insert_added(word.latin().as_bytes(), &ids);
+            self.own.words.entry(node).or_default().extend(ids);
         }
         changed.extend(&self.own.path);
         // Children have higher ids, so they are finished before their parent.
@@ -134,9 +146,9 @@ impl Index {
     /// returned nodes.
     fn remove_own_words(&mut self) -> BTreeSet<NodeId> {
         let own = std::mem::take(&mut self.own);
-        for (node, words) in &own.words {
+        for (node, count) in &own.added {
             let known = &mut self.nodes[*node as usize].words;
-            known.truncate(known.len() - words.len());
+            known.truncate(known.len() - count);
         }
         for node in own.new_children.iter().rev() {
             self.nodes[*node as usize].children.pop();
@@ -165,9 +177,10 @@ impl Index {
         })
     }
 
-    /// Adds an own spelling. Its words can then also be completed, joined and
-    /// found with typing mistakes, like those of the dictionary.
-    fn insert_own(&mut self, letters: &[u8], words: Vec<WordId>) {
+    /// Adds a spelling and returns where it ends. Its words can then also be
+    /// completed, joined and found with typing mistakes, like those of the
+    /// dictionary.
+    fn insert_added(&mut self, letters: &[u8], words: &[WordId]) -> NodeId {
         let mut node = ROOT;
         self.own.path.insert(node);
         for &letter in letters {
@@ -179,11 +192,18 @@ impl Index {
         }
         let known = &mut self.nodes[node as usize].words;
         known.extend(words.iter().map(|&word| (word, 0.0)));
-        self.own.words.entry(node).or_default().extend(words);
+        *self.own.added.entry(node).or_default() += words.len();
+        node
     }
 
     pub fn word_id(&self, khmer: &str) -> Option<WordId> {
         self.ids.get(khmer).copied()
+    }
+
+    /// False for words that only the user or a correction added.
+    pub fn is_in_dictionary(&self, khmer: &str) -> bool {
+        let id = self.word_id(khmer);
+        id.is_some_and(|id| (id as usize) < self.own.dictionary_words)
     }
 
     pub fn node(&self, id: NodeId) -> &Node {

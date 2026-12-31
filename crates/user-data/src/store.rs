@@ -106,6 +106,7 @@ mod tests {
             remember_picks: false,
             khmer_numbers: true,
             sentence_model: false,
+            use_corrections: false,
             convert_shortcut: "Ctrl+Shift+L".to_owned(),
             convert_in_box: false,
             welcomed: true,

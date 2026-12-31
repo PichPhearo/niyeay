@@ -86,6 +86,7 @@ Not built yet: the compiled dictionary file.
 - It has no bar of Windows. `WindowBar.tsx` moves the window and has its buttons, for which `capabilities/home.json` gives the permission.
 - The page "Voice" lets the user choose a microphone and try it. The text it shows is not kept.
 - Users can report a word that Niyeay writes wrong (`src/report`, `report.rs`), from the page "My Words" and the menu of the icon. The form shows the whole message, and "Send" sends exactly that. See [ADR 19](ADR/0019-reports-of-wrong-words.md).
+- `corrections.rs` downloads words that were corrected for everybody once a day, if the setting `use corrections` allows it, and gives them to the engine. Own words and picks win against them. See [ADR 20](ADR/0020-corrected-words-for-everybody.md).
 - Links open in the browser of the user. The page only names one of the links in `links.rs`, so it cannot open other addresses.
 - The page "About" shows the licenses of Niyeay and of the works in `THIRD_PARTY_NOTICES.md`. Both files are part of the program (`about.rs`).
 - `preferences.rs` saves each change and sends it to both windows. Tauri sets the light or dark theme, and `styles.css` follows it.

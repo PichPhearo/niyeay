@@ -12,6 +12,7 @@ const HOLD_TO_TALK: &str = "hold to talk";
 const REMEMBER_PICKS: &str = "remember picks";
 const KHMER_NUMBERS: &str = "khmer numbers";
 const SENTENCE_MODEL: &str = "sentence model";
+const USE_CORRECTIONS: &str = "use corrections";
 const CONVERT_SHORTCUT: &str = "convert shortcut";
 const CONVERT_IN_BOX: &str = "convert in box";
 const WELCOMED: &str = "welcomed";
@@ -91,6 +92,8 @@ pub struct Settings {
     pub khmer_numbers: bool,
     /// Let a small AI model help to choose the words of a sentence.
     pub sentence_model: bool,
+    /// Get words that were corrected for everybody once a day.
+    pub use_corrections: bool,
     /// The keys that convert the selected text.
     pub convert_shortcut: String,
     /// Show the converted selection in the typing box instead of replacing it at
@@ -115,6 +118,7 @@ impl Default for Settings {
             remember_picks: true,
             khmer_numbers: false,
             sentence_model: true,
+            use_corrections: true,
             convert_shortcut: "Ctrl+Alt+L".to_owned(),
             convert_in_box: true,
             welcomed: false,
@@ -165,6 +169,9 @@ impl Store {
                 SENTENCE_MODEL => {
                     settings.sentence_model = value.parse().unwrap_or(settings.sentence_model);
                 }
+                USE_CORRECTIONS => {
+                    settings.use_corrections = value.parse().unwrap_or(settings.use_corrections);
+                }
                 _ => {}
             }
         }
@@ -190,6 +197,7 @@ impl Store {
             (REMEMBER_PICKS, name_of(settings.remember_picks)),
             (KHMER_NUMBERS, name_of(settings.khmer_numbers)),
             (SENTENCE_MODEL, name_of(settings.sentence_model)),
+            (USE_CORRECTIONS, name_of(settings.use_corrections)),
             (CONVERT_SHORTCUT, &settings.convert_shortcut),
             (CONVERT_IN_BOX, name_of(settings.convert_in_box)),
             (WELCOMED, name_of(settings.welcomed)),
