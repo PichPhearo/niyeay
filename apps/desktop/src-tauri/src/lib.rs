@@ -10,6 +10,7 @@ mod mac;
 mod own_words;
 mod picks;
 mod preferences;
+mod report;
 mod saved_place;
 mod selection;
 mod sentence_model;
@@ -20,6 +21,7 @@ mod tray;
 mod updates;
 mod user_data;
 mod voice;
+mod web;
 mod window_mode;
 
 use std::thread;
@@ -84,6 +86,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             suggestions::suggest,
             suggestions::convert_sentence,
+            suggestions::convert_text,
             suggestions::dictionary_info,
             window_mode::window_state,
             window_mode::set_page_scale,
@@ -110,7 +113,9 @@ pub fn run() {
             voice::finish_recording,
             voice::cancel_recording,
             home_window::open_home,
+            home_window::open_report,
             links::open_link,
+            report::send_report,
             preferences::preferences,
             preferences::set_language,
             preferences::set_theme,

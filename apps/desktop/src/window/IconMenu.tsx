@@ -16,12 +16,14 @@ interface Props {
   newVersion: string | null;
   /** Opens the main window. */
   onOpen: () => void;
+  /** Opens the main window with the form for a wrong word. */
+  onReport: () => void;
   onHide: () => void;
   onClose: () => void;
 }
 
 /** The menu of the floating icon. It opens beside the icon. */
-export function IconMenu({ isShown, corner, newVersion, onOpen, onHide, onClose }: Props) {
+export function IconMenu({ isShown, corner, newVersion, onOpen, onReport, onHide, onClose }: Props) {
   const { t } = useTexts();
   const menu = useRef<HTMLDivElement>(null);
 
@@ -78,6 +80,9 @@ export function IconMenu({ isShown, corner, newVersion, onOpen, onHide, onClose 
         )}
         <Item label={t("Open Niyeay")} onClick={onOpen}>
           <path d="M4 3h8a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 4 3ZM6 3v10" />
+        </Item>
+        <Item label={t("Report a wrong word")} onClick={onReport}>
+          <path d="M4 14V2.75M4 3.25h8L10.25 6.5 12 9.75H4" />
         </Item>
         <Item label={t("Hide to tray")} onClick={onHide}>
           <path d="M8 3v6M5.25 6.5 8 9.25l2.75-2.75M3 12.75h10" />

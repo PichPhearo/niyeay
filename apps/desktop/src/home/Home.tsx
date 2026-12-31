@@ -1,6 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
 import { usePreferences } from "../preferences/usePreferences";
+import { ReportDialog } from "../report/ReportDialog";
 import { WelcomeDialog } from "../welcome/WelcomeDialog";
 import { NiyeaySymbol } from "../window/NiyeaySymbol";
 import { AboutPage } from "./AboutPage";
@@ -28,12 +29,21 @@ export function Home() {
   const { preferences, change } = usePreferences();
   // If it cannot be saved, the guide comes back next time, but not before.
   const [isDismissed, setIsDismissed] = useState(false);
+  const isGuideShown = preferences !== null && !preferences.welcomed && !isDismissed;
+  // `home_window.rs` adds this to the address of a new window.
+  const [isReporting, setIsReporting] = useState(location.hash === "#report");
 
   useEffect(() => {
-    // The item "Settings" of the tray menu.
-    const stop = listen("show-settings", () => setPage("general"));
+    const stops = [
+      // The item "Settings" of the tray menu.
+      listen("show-settings", () => setPage("general")),
+      // The item "Report a wrong word" of the icon.
+      listen("show-report", () => setIsReporting(true)),
+    ];
     return () => {
-      stop.then((unlisten) => unlisten()).catch(() => undefined);
+      for (const stop of stops) {
+        stop.then((unlisten) => unlisten()).catch(() => undefined);
+      }
     };
   }, []);
 
@@ -59,12 +69,16 @@ export function Home() {
           </main>
         </div>
       </div>
-      {preferences && !preferences.welcomed && !isDismissed && (
+      {preferences && isGuideShown && (
         <WelcomeDialog
           preferences={preferences}
           onLanguage={(language) => void change("set_language", { language })}
           onClose={async () => setIsDismissed(!(await change("set_welcomed", { on: true })))}
         />
+      )}
+      {/* New users see the guide first. */}
+      {preferences && !isGuideShown && isReporting && (
+        <ReportDialog onClose={() => setIsReporting(false)} />
       )}
     </div>
   );

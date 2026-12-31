@@ -26,6 +26,7 @@ export interface Point {
 
 type Command =
   | "open_home"
+  | "open_report"
   | "open_box"
   | "close_box"
   | "show_icon"

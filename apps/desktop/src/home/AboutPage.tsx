@@ -56,7 +56,7 @@ export function AboutPage() {
         <p>{t("Niyeay helps you type Khmer with Latin letters and with your voice.")}</p>
         <p className="text-muted">
           {t(
-            "It works without the internet, and nothing you type is ever sent. Niyeay saves only your settings, your own words and the words you pick from the suggestions, all on this computer.",
+            "It works without the internet, and what you type stays on this computer. Only a report of a wrong word is sent, when you click “Send”. Niyeay saves only your settings, your own words and the words you pick from the suggestions, all on this computer.",
           )}
         </p>
         <div>

@@ -14,7 +14,9 @@ use niyeay_transliteration::{
     SentenceReader, SentenceWord, Typing, suggest_signs,
 };
 use serde::{Deserialize, Serialize};
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
+
+use crate::user_data;
 
 /// Khmer words offered for one typed word, besides the original text.
 const MAX_SUGGESTIONS: usize = 5;
@@ -301,6 +303,15 @@ pub fn convert_sentence(
     suggestions: State<'_, Suggestions>,
 ) -> Result<Vec<String>, String> {
     suggestions.with(|loaded| loaded.convert_sentence(before, &words))
+}
+
+/// What Niyeay writes for a text. For the report of a wrong word.
+#[tauri::command(async)]
+pub fn convert_text(text: &str, app: AppHandle) -> Result<String, String> {
+    let khmer_numbers =
+        user_data::with(&app, |data| data.settings()).is_ok_and(|settings| settings.khmer_numbers);
+    let suggestions = app.state::<Suggestions>();
+    Ok(suggestions.convert_text(text, khmer_numbers)?.text)
 }
 
 #[tauri::command(async)]

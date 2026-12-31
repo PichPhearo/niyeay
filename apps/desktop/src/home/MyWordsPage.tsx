@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Button } from "../Button";
 import { useTexts } from "../language/LanguageProvider";
+import { ReportDialog } from "../report/ReportDialog";
 import { Page } from "./Page";
 import { WordDialog } from "./WordDialog";
 import { WordRow } from "./WordRow";
@@ -15,6 +16,7 @@ export function MyWordsPage() {
   const { words, error, notice, save, remove, exportAll, importFile } = useOwnWords(search);
   /** The word in the dialog, "new" for another one, or `null` when it is closed. */
   const [edited, setEdited] = useState<OwnWord | "new" | null>(null);
+  const [isReporting, setIsReporting] = useState(false);
   const isEmpty = words?.length === 0 && search === "";
 
   return (
@@ -36,7 +38,15 @@ export function MyWordsPage() {
       <p className="-mt-4 mb-6 text-muted">
         {t(
           "Choose what Niyeay writes for your own spellings, names and short forms. Voice typing uses the Khmer words too.",
-        )}
+        )}{" "}
+        {t("Is a common word wrong?")}{" "}
+        <button
+          type="button"
+          onClick={() => setIsReporting(true)}
+          className="rounded-sm text-ink underline decoration-muted/50 underline-offset-3 transition-colors hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          {t("Report it")}
+        </button>
       </p>
       <input
         ref={searchField}
@@ -86,6 +96,7 @@ export function MyWordsPage() {
           onClose={() => setEdited(null)}
         />
       )}
+      {isReporting && <ReportDialog onClose={() => setIsReporting(false)} />}
     </Page>
   );
 }

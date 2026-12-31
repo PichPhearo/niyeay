@@ -210,12 +210,28 @@ export const KHMER = {
   "{count} lines could not be used.": "ប្រើមិនបាន {count} បន្ទាត់។",
   "There are no words in this file.": "គ្មានពាក្យក្នុងឯកសារនេះទេ។",
 
+  // Reporting a wrong word
+  "Is a common word wrong?": "ឃើញពាក្យទូទៅខុសមែនទេ?",
+  "Report it": "ប្រាប់យើង",
+  "Report a wrong word": "រាយការណ៍ពាក្យខុស",
+  "Tell us, and we can correct it for everybody in a new version.":
+    "ប្រាប់យើង ដើម្បីឱ្យយើងកែវាសម្រាប់អ្នកទាំងអស់គ្នា នៅកំណែថ្មី។",
+  "What I typed": "អ្វីដែលខ្ញុំបានវាយ",
+  "What it should be": "ពាក្យដែលត្រឹមត្រូវ",
+  "In Khmer, or explain it": "ជាអក្សរខ្មែរ ឬពន្យល់ក៏បាន",
+  "Your message": "សាររបស់អ្នក",
+  "Only this message is sent to the makers of Niyeay, without your name.":
+    "មានតែសារនេះទេ ដែលត្រូវផ្ញើទៅអ្នកបង្កើត Niyeay ដោយគ្មានឈ្មោះរបស់អ្នក។",
+  "Send": "ផ្ញើ",
+  "Sending…": "កំពុងផ្ញើ…",
+  "Sent. Thank you!": "បានផ្ញើហើយ។ អរគុណ!",
+
   // About
   "Version {version}": "កំណែ {version}",
   "Niyeay helps you type Khmer with Latin letters and with your voice.":
     "Niyeay ជួយអ្នកវាយអក្សរខ្មែរ ដោយប្រើអក្សរឡាតាំង និងសំឡេងរបស់អ្នក។",
-  "It works without the internet, and nothing you type is ever sent. Niyeay saves only your settings, your own words and the words you pick from the suggestions, all on this computer.":
-    "វាដំណើរការដោយមិនប្រើអ៊ីនធឺណិត ហើយអ្វីដែលអ្នកវាយមិនត្រូវបានផ្ញើទៅណាឡើយ។ Niyeay រក្សាទុកតែការកំណត់ ពាក្យផ្ទាល់ខ្លួន និងពាក្យដែលអ្នកជ្រើស ហើយទាំងអស់នៅក្នុងកុំព្យូទ័រនេះ។",
+  "It works without the internet, and what you type stays on this computer. Only a report of a wrong word is sent, when you click “Send”. Niyeay saves only your settings, your own words and the words you pick from the suggestions, all on this computer.":
+    "វាដំណើរការដោយមិនប្រើអ៊ីនធឺណិត ហើយអ្វីដែលអ្នកវាយនៅតែក្នុងកុំព្យូទ័រនេះ។ Niyeay ផ្ញើតែរបាយការណ៍ពាក្យខុស ពេលអ្នកចុច «ផ្ញើ»។ វា រក្សាទុកតែការកំណត់ ពាក្យផ្ទាល់ខ្លួន និងពាក្យដែលអ្នកជ្រើស ហើយទាំងអស់នៅក្នុងកុំព្យូទ័រនេះ។",
   "Dictionary": "វចនានុក្រម",
   "AI model for voice": "ម៉ូដែល AI សម្រាប់សំឡេង",
   "License": "អាជ្ញាបណ្ណ",
@@ -408,6 +424,14 @@ export const KHMER_MESSAGES = {
     "ការវាយដោយសំឡេងចំណាយពេលយូរពេក ហើយត្រូវបានបញ្ឈប់។",
   "Voice typing did not work. Please try again.":
     "ការវាយដោយសំឡេងមិនបានសម្រេចទេ។ សូមព្យាយាមម្ដងទៀត។",
+
+  // Reporting a wrong word
+  "The report could not be sent. Check the internet and try again.":
+    "ផ្ញើរបាយការណ៍មិនបាន។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្ដងទៀត។",
+  "Too many reports at once. Please wait a moment and try again.":
+    "របាយការណ៍ច្រើនពេកក្នុងពេលតែមួយ។ សូមរង់ចាំបន្តិច រួចព្យាយាមម្ដងទៀត។",
+  "The report could not be sent. Please try again later.":
+    "ផ្ញើរបាយការណ៍មិនបាន។ សូមព្យាយាមម្ដងទៀតពេលក្រោយ។",
 
   // Updates
   "Niyeay could not look for a newer version. Check the internet and try again.":

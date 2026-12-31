@@ -50,7 +50,7 @@ Not built yet: the compiled dictionary file.
 - `useTyping.ts` watches the word at the caret and asks the engine for suggestions. `composition.ts` and `sentence.ts` hold the rules without any browser code, with tests.
 - After each word, earlier words that the user did not pick may change to fit the sentence.
 - The engine loads in the background when the app starts. It remembers the word being typed, so each letter costs one step. If the user types faster than the sentence model reads, only the newest letters wait for it.
-- Typed text is never sent anywhere. Only a word that the user picks instead of the first suggestion is saved, if "Remember my choices" is on. `picks.rs` does that.
+- Typed text is never sent anywhere, except in a report that the user writes and sends. Only a word that the user picks instead of the first suggestion is saved, if "Remember my choices" is on. `picks.rs` does that.
 - Words from "My Words" are used at once. `own_words.rs` saves them and gives them to the engine.
 - "My Words" can be exported and imported as a CSV file (`words_file.rs`). An import never removes or reorders a word of the user. Rust opens the file dialog, so the pages have no access to files.
 - The word list is built into the app from `data/dictionary`, in development builds as well. See [ADR 13](ADR/0013-publishable-word-list.md).
@@ -85,6 +85,7 @@ Not built yet: the compiled dictionary file.
 - New users see a guide (`src/welcome`) that first asks for the language and then shows the shortcuts they really have. The setting `welcomed` remembers that it was finished or skipped. The page "About" shows it again. Its drawings have the same style as those of the website.
 - It has no bar of Windows. `WindowBar.tsx` moves the window and has its buttons, for which `capabilities/home.json` gives the permission.
 - The page "Voice" lets the user choose a microphone and try it. The text it shows is not kept.
+- Users can report a word that Niyeay writes wrong (`src/report`, `report.rs`), from the page "My Words" and the menu of the icon. The form shows the whole message, and "Send" sends exactly that. See [ADR 19](ADR/0019-reports-of-wrong-words.md).
 - Links open in the browser of the user. The page only names one of the links in `links.rs`, so it cannot open other addresses.
 - The page "About" shows the licenses of Niyeay and of the works in `THIRD_PARTY_NOTICES.md`. Both files are part of the program (`about.rs`).
 - `preferences.rs` saves each change and sends it to both windows. Tauri sets the light or dark theme, and `styles.css` follows it.

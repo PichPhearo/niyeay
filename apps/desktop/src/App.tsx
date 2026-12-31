@@ -114,6 +114,16 @@ export default function App() {
     window.addEventListener("blur", onBlur);
     return () => window.removeEventListener("blur", onBlur);
   }, [isMenuShown, closeMenu]);
+  /** Opens the main window from the menu of the icon. */
+  const openHome = (command: "open_home" | "open_report") => {
+    run(command);
+    if (menuOver === "icon") {
+      // At once, because the box was never shown. This ends the menu too.
+      run("show_icon");
+    } else {
+      setMenuOver(null);
+    }
+  };
   const problem = typing.error ?? voice.error ?? formError ?? insertion.error;
   const target = insertion.target === "" ? t("the other app") : insertion.target;
 
@@ -215,15 +225,8 @@ export default function App() {
         isShown={isMenuShown}
         corner={corner}
         newVersion={newVersion}
-        onOpen={() => {
-          run("open_home");
-          if (menuOver === "icon") {
-            // At once, because the box was never shown. This ends the menu too.
-            run("show_icon");
-          } else {
-            setMenuOver(null);
-          }
-        }}
+        onOpen={() => openHome("open_home")}
+        onReport={() => openHome("open_report")}
         onHide={() => run("hide_window")}
         onClose={closeMenu}
       />

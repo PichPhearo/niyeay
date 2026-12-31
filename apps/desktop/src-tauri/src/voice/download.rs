@@ -12,14 +12,11 @@ use sha2::{Digest, Sha256};
 use ureq::{
     Agent,
     http::{StatusCode, header},
-    tls::{RootCerts, TlsConfig, TlsProvider},
 };
 
 use super::{install::InstallError, parts::Part};
+use crate::web;
 
-const CONNECT_TIME: Duration = Duration::from_secs(20);
-/// A connection that sends nothing for this long is given up.
-const SILENCE: Duration = Duration::from_secs(30);
 /// Tries in a row without a single new byte.
 const MAX_TRIES: u32 = 3;
 const PAUSE: Duration = Duration::from_secs(2);
@@ -42,22 +39,8 @@ impl Downloader {
     }
 
     fn with(https_only: bool, pause: Duration) -> Self {
-        let tls = TlsConfig::builder()
-            .provider(TlsProvider::NativeTls)
-            // The certificates of Windows, so it also works in company networks.
-            .root_certs(RootCerts::PlatformVerifier)
-            .build();
-        let config = Agent::config_builder()
-            .tls_config(tls)
-            .https_only(https_only)
-            .http_status_as_error(false)
-            .timeout_resolve(Some(CONNECT_TIME))
-            .timeout_connect(Some(CONNECT_TIME))
-            .timeout_recv_response(Some(SILENCE))
-            .timeout_per_read(Some(SILENCE))
-            .build();
         Self {
-            agent: config.into(),
+            agent: web::agent(https_only),
             pause,
         }
     }
