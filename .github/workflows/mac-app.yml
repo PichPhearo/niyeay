@@ -6,13 +6,15 @@ on:
   push:
     branches: [mac]
   workflow_dispatch:
+  # For release.yml.
+  workflow_call:
 
 # It only reads the code. It needs no secrets.
 permissions:
   contents: read
 
 concurrency:
-  group: mac-app-${{ github.ref }}
+  group: mac-app-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

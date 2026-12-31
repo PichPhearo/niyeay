@@ -1,0 +1,242 @@
+# Makes a release of Niyeay for Windows and the Mac, without a developer's computer.
+#
+# The key that signs updates is only in the environment "release". A job can use it
+# only after the maintainer approved it, and only on the branch `main`. The jobs that
+# build the app run a lot of code of others, so they never see the key.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the release. Without it, everything is only tried.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  version:
+    name: Look at the version
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      # The long numbers are exact versions, so that nobody can swap them.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read it
+        id: read
+        run: |
+          version=$(jq -er .version apps/desktop/src-tauri/tauri.conf.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Is it new, and are there notes?
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.read.outputs.version }}
+        run: |
+          if [ ! -s "docs/releases/$VERSION.md" ]; then
+            echo "::error::docs/releases/$VERSION.md is missing."
+            exit 1
+          fi
+          newest=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          if [ "v$VERSION" = "$newest" ] || [ "$(printf '%s\n' "v$VERSION" "$newest" | sort -V | tail -1)" = "$newest" ]; then
+            echo "::error::$VERSION is not newer than $newest."
+            exit 1
+          fi
+
+  test:
+    name: Test on Windows
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Prepare Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup default stable
+      - name: Test the pages
+        working-directory: apps/desktop
+        shell: bash
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          npm test
+      - name: Test the app
+        run: cargo test --workspace --locked
+      - name: Look for warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Are all licenses listed?
+        run: python -X utf8 scripts/list_libraries.py --check
+
+  test-mac:
+    name: Test on a Mac
+    needs: version
+    uses: ./.github/workflows/mac.yml
+
+  windows:
+    name: Make the setup file
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Prepare Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Make it
+        working-directory: apps/desktop
+        shell: bash
+        run: |
+          npm ci --ignore-scripts
+          npm run tauri build
+      - name: Install it, start it and remove it
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: ./scripts/try_windows.ps1 "target/release/bundle/nsis/Niyeay_$($env:VERSION)_x64-setup.exe" $env:VERSION
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Niyeay-Windows
+          path: target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 30
+
+  mac:
+    name: Make the Mac app
+    needs: version
+    uses: ./.github/workflows/mac-app.yml
+
+  overview:
+    name: Show what would be signed
+    needs: [version, test, test-mac, windows, mac]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: Niyeay-*
+          merge-multiple: true
+      - name: Write it on the page of this run
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          {
+            if [ "$PUBLISH" = true ]; then
+              echo "## Niyeay $VERSION will be signed and published"
+            else
+              echo "## Only a try: Niyeay $VERSION will be signed, but not published"
+            fi
+            echo
+            echo "Started by $GITHUB_TRIGGERING_ACTOR from the code [${GITHUB_SHA:0:7}]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)."
+            echo
+            echo "**Only approve this if you started it yourself.**"
+            echo
+            echo '```'
+            sha256sum Niyeay_*
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  sign:
+    name: Sign the setup file
+    needs: [version, overview]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Waits for the approval.
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Get the signing tool
+        # Only the tool of Tauri, in the exact version of the lock file.
+        working-directory: apps/desktop
+        run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: Niyeay-*
+          merge-multiple: true
+          path: target/release/bundle/nsis
+      - name: Sign it
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || [ -z "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" ]; then
+            echo "::error::The key or its password is missing in the environment \"release\"."
+            exit 1
+          fi
+          apps/desktop/node_modules/.bin/tauri signer sign --app-version "$VERSION" \
+            "target/release/bundle/nsis/Niyeay_${VERSION}_x64-setup.exe" > /dev/null
+      - name: Would installed copies accept it?
+        run: |
+          python3 scripts/update_info.py
+          python3 scripts/check_signature.py
+      - name: Finish the notes
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mkdir release
+          cp target/release/bundle/nsis/{latest.json,"Niyeay_${VERSION}_x64-setup.exe","Niyeay_${VERSION}_mac-arm64.zip"} release
+          cd release
+          {
+            cat "../docs/releases/$VERSION.md" || echo "No notes yet."
+            printf '\n## Check your download\n\nSHA-256:\n\n```\n'
+            sha256sum Niyeay_*
+            echo '```'
+          } > ../notes.md
+          cp ../notes.md .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Release
+          path: release
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish the release
+    needs: [version, sign]
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Release
+          path: release
+      - name: Publish it
+        # GitHub locks the release then, so nobody can change its files later.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mv release/notes.md .
+          gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Niyeay $VERSION" --notes-file notes.md --latest release/*

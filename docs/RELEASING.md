@@ -1,73 +1,70 @@
 # Make a release
 
-This builds the setup file for Windows on x86-64. GitHub makes the app for the Mac.
+GitHub tests, builds, signs and publishes Niyeay for Windows on x86-64 and for Macs with an Apple chip. See [ADR 21](ADR/0021-releases-made-on-github.md).
 
-## Build
+## Prepare
 
-1. Set the new version in `apps/desktop/src-tauri/tauri.conf.json`. Use the same one in `apps/desktop/package.json` and `apps/desktop/src-tauri/Cargo.toml`.
-2. Run the tests.
-
-   ```powershell
-   cargo test --workspace
-   npm --prefix apps/desktop test
-   ```
-
-3. Check that the licenses of all libraries are listed. If not, run the script without `--check` and look at what changed.
+1. Set the new version in `apps/desktop/src-tauri/tauri.conf.json`. Use the same one in `apps/desktop/package.json` and `apps/desktop/src-tauri/Cargo.toml`. It must be higher than the one before.
+2. Write what is new in `docs/releases/`, in a file with the name of the version, such as `0.2.0.md`. Use the last one as an example. The SHA-256 values are added by themselves.
+3. If a library was added or updated, run `python scripts/list_libraries.py` and look at what changed.
+4. Run the tests of voice typing. GitHub does not run them.
 
    ```powershell
-   python scripts/list_libraries.py --check
+   uv run --project services/voice pytest services/voice tests
    ```
 
-4. Build and sign the setup file. PowerShell asks for the password of the key, so that it is not saved in the history.
+5. Push everything to `main`.
+
+## Release
+
+1. Try everything first. This signs the setup file, but publishes nothing.
 
    ```powershell
-   $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\niyeay.key"
-   $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = [Net.NetworkCredential]::new("", (Read-Host "Password of the key" -AsSecureString)).Password
-   npm --prefix apps/desktop run tauri build -- --config src-tauri/tauri.release.json
+   gh workflow run release.yml
    ```
 
-   Without the key, leave out `--config src-tauri/tauri.release.json`. The setup file then works, but installed copies cannot update to it.
-
-5. Write `latest.json`, which tells installed copies about the new version.
+2. When GitHub asks for the approval, look at the page of the run. It shows the version, the code and the SHA-256 values. **Only approve it if you started it yourself.** Otherwise reject it, change the password of GitHub, and sign out all other devices.
+3. Publish it, and approve it again.
 
    ```powershell
-   python scripts/update_info.py
+   gh workflow run release.yml -f publish=true
    ```
 
-Everything is written to `target/release/bundle/nsis`. The first build downloads NSIS, which makes the setup file, from the Tauri project.
+GitHub locks a published release, so nobody can add or change a file. A mistake needs a new version. Installed copies on Windows find the new version within a day.
 
-## The Mac app
+The Mac app is not signed by Apple, and installed copies do not update. `latest.json` only knows Windows. See [ADR 18](ADR/0018-mac-test-version.md).
 
-It is made without a Mac, by the workflow "Mac app" on GitHub. Use the same commit as for the setup file.
+## Set it up once
 
-1. Start it, and also the check that runs all tests on a Mac. A push to the branch `mac` starts the first one by itself.
+In the settings of the repository, the environment "release" needs:
 
-   ```powershell
-   gh workflow run mac-app.yml
-   gh workflow run mac.yml
-   ```
+- The maintainer as required reviewer, and `main` as the only branch.
+- The secret `TAURI_SIGNING_PRIVATE_KEY`: the content of the private key.
+- The secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: its password.
 
-2. When both are done, download the file `Niyeay_…_mac-arm64.zip`. Its SHA-256 value is in the log of the step "Check and pack the app".
+They must be secrets of the environment, not of the repository. Every workflow could read those.
 
-   ```powershell
-   gh run download --name Niyeay-Mac
-   ```
+## Without GitHub
 
-The app is not signed by Apple, and installed copies do not update. `latest.json` only knows Windows. See [ADR 18](ADR/0018-mac-test-version.md).
+If GitHub cannot make the release, build it on Windows with the copy of the key. PowerShell asks for the password, so that it is not saved in the history.
 
-## Publish
+```powershell
+$env:TAURI_SIGNING_PRIVATE_KEY = "path of the key"
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = [Net.NetworkCredential]::new("", (Read-Host "Password of the key" -AsSecureString)).Password
+npm --prefix apps/desktop run tauri build -- --config src-tauri/tauri.release.json
+python scripts/update_info.py
+python scripts/check_signature.py
+```
 
-1. Make a release on GitHub with the tag `v` and the version, such as `v0.2.0`.
-2. Upload the setup file, `latest.json` and the Mac app. Build and sign again if you change the setup file, because the signature belongs to exactly one file.
-3. Do not mark it as a pre-release. Installed copies look at the latest release, and GitHub leaves out drafts and pre-releases.
+Everything is written to `target/release/bundle/nsis`. Then make a release with the tag `v` and the version, and upload the setup file and `latest.json`. Do not mark it as a pre-release, because installed copies would not find it.
 
-Installed copies find the new version within a day. The version must be higher than the one before.
+To only build a setup file for yourself, run `npm --prefix apps/desktop run tauri build`. It works, but installed copies cannot update to it.
 
 ## The signing key
 
 Installed copies only accept an update that was signed with the private key of Niyeay. The public key is `pubkey` in `tauri.conf.json`. This signature is not the certificate that Windows asks for.
 
-- Keep the private key and its password out of the repository, and keep a copy of both in a safe place.
+- Keep the private key and its password out of the repository, and off computers that are used every day. Keep a copy of both in safe places, but never together.
 - If the private key is lost, installed copies can never update again. Users then have to install the next version by hand.
 - If somebody else gets it, they could sign a harmful update. They would also need to upload it to the releases.
 
@@ -100,9 +97,3 @@ Use a Windows 11 computer that never had Niyeay or any development tools.
 ## Warning from Windows
 
 The setup file is not signed, so Windows shows "Windows protected your PC". Users have to choose **More info** and **Run anyway**. Only a certificate for signing programs removes this.
-
-Publish the SHA-256 value with the file, so that users can check their download:
-
-```powershell
-Get-FileHash target/release/bundle/nsis/*.exe
-```

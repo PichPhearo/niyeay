@@ -6,13 +6,16 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # For release.yml.
+  workflow_call:
 
 # The check only reads the code. It needs no secrets.
 permissions:
   contents: read
 
 concurrency:
-  group: mac-${{ github.ref }}
+  # A push must not stop the check of a release.
+  group: mac-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
