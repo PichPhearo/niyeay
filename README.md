@@ -6,13 +6,13 @@
 
 **Type Khmer with Latin letters or your voice, in any app on Windows or a Mac.**
 
-Works offline · Free and open source · [ភាសាខ្មែរ](#khmer)
+**[Website](https://niyeay.pichphearo.dev/)** · Works offline · Free and open source · [ភាសាខ្មែរ](#khmer)
 
 <img src="docs/images/typing-box.png" alt="The typing box. “knhom tv” is already ខ្ញុំទៅ, and “psar” shows Khmer suggestions, first ផ្សារ." width="420">
 
 </div>
 
-Many people type Khmer in chats with Latin letters, like `knhom tv psar`. Niyeay turns that into ខ្ញុំទៅផ្សារ while you type. There is no keyboard layout to learn.
+Many people type Khmer in chats with Latin letters, like `knhom tv psar`. Niyeay turns that into ខ្ញុំទៅផ្សារ while you type. There is no keyboard layout to learn. You can [try it in your browser](https://niyeay.pichphearo.dev/#try) before you install anything.
 
 **[Download Niyeay](https://github.com/PichPhearo/niyeay/releases/latest)** for Windows 11 (about 11 MB), or as a test version for Macs with an Apple chip (about 12 MB)
 
@@ -121,7 +121,7 @@ Niyeay is built on the open work of others:
 
 **វាយអក្សរខ្មែរដោយប្រើអក្សរឡាតាំង ឬសំឡេងរបស់អ្នក ក្នុងកម្មវិធីណាក៏បាន លើ Windows ឬ Mac។**
 
-អ្នកវាយ `knhom tv psar` ហើយ Niyeay សរសេរ ខ្ញុំទៅផ្សារ។ អ្នកមិនចាំបាច់រៀនក្ដារចុចខ្មែរទេ។
+អ្នកវាយ `knhom tv psar` ហើយ Niyeay សរសេរ ខ្ញុំទៅផ្សារ។ អ្នកមិនចាំបាច់រៀនក្ដារចុចខ្មែរទេ។ អ្នកអាច[សាកល្បងលើ website](https://niyeay.pichphearo.dev/km/#try) មុនពេលដំឡើង។
 
 - **វាយដូចពេលឆាត។** Niyeay ស្គាល់ពាក្យខ្មែរ 26,587 ពាក្យ ហើយទុកពាក្យអង់គ្លេសនៅដដែល។
 - **ប្រើក្នុងកម្មវិធីណាក៏បាន។** ចុច `Ctrl+Alt+K` វាយអក្សរ រួចចុច `Ctrl+Enter` ដើម្បីបញ្ចូលអត្ថបទ។
